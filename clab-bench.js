@@ -53,15 +53,15 @@
       var rightN = ["rb", "lb", "cb", "va", "cc"].filter(function (k) { return inst.indexOf(k) > -1; }).length +
         (top3 ? ["tp", "wm"].filter(function (k) { return inst.indexOf(k) > -1; }).length + (inst.indexOf("pm") > -1 ? 236 / 214 : 0) : 0);
       var rhN = ["r1", "r2", "r3"].filter(function (k) { return inst.indexOf(k) > -1; }).length;
-      H = Math.max(H, 282 + rightN * 214 + (inst.indexOf("cc") > -1 ? 126 : 0) + rhN * 164 + 10, 654 + TRAY_H + 16);
+      H = Math.max(H, 282 + rightN * 214 + (inst.indexOf("cc") > -1 ? 178 : 0) + rhN * 164 + 10, 654 + TRAY_H + 16);
     }
     var W = MAINS || ["rb", "lb", "cb", "sc", "va", "cc", "tp", "wm", "pm", "r1"].some(function (k) { return inst.indexOf(k) > -1; }) ? 1600 : 1206;
     var xmOK = !!opts.extraMeters;   // the free lab can put more multimeters on the desk (state.xm lists them)
     if (xmOK) H = Math.max(H, 956 + 356 + 16);
     var marks = [], state = load() || fresh(), sel = null, undo = [], P = {}, SLOT = {}, R = null, drag = null, hold = {};
     var vb = { x: 0, y: 0, w: W, h: H };
-    function fresh() { return { parts: {}, leads: [], inst: S.defaults(), xm: [] }; }
-    function load() { try { var s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.inst) { s.xm = xmOK && Array.isArray(s.xm) ? s.xm.filter(function (x) { return ["d3", "d4", "d5", "d6"].indexOf(x) > -1; }) : []; var d = S.defaults(); Object.keys(d).forEach(function (k) { if (!s.inst[k]) s.inst[k] = d[k]; }); return s; } } catch (e) {} return null; }
+    function fresh() { return { parts: {}, leads: [], inst: S.defaults(), xm: [], cc: { m: false, x: 0, y: 0, f: false } }; }
+    function load() { try { var s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.inst) { if (!s.cc) s.cc = { m: false, x: 0, y: 0, f: false }; s.xm = xmOK && Array.isArray(s.xm) ? s.xm.filter(function (x) { return ["d3", "d4", "d5", "d6"].indexOf(x) > -1; }) : []; var d = S.defaults(); Object.keys(d).forEach(function (k) { if (!s.inst[k]) s.inst[k] = d[k]; }); return s; } } catch (e) {} return null; }
     function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
     function allInst() { return inst.concat(state.xm || []); }
     function has(k) { return allInst().indexOf(k) > -1; }
@@ -75,7 +75,7 @@
       '<ul class="wb-warn" aria-live="polite"></ul><p class="wb-rot">للمساحة الأكبر اقلب الجهاز بالعرض</p></div>';
     var wrap0 = host.querySelector(".wb"); try { if (localStorage.getItem(KEY + ".thin")) { wrap0.classList.add("wb-thin"); var tb = wrap0.querySelector('[data-a="thin"]'); tb.setAttribute("aria-pressed", "true"); tb.classList.add("on"); } } catch (e) {}
     var wrap = host.querySelector(".wb"), svg = host.querySelector(".wb-svg"), stage = host.querySelector(".wb-stage"), pop = host.querySelector(".wb-pop"), tool = host.querySelector(".wb-tool"), toastEl = host.querySelector(".wb-toast"), hint = host.querySelector(".wb-hint");
-    hint.textContent = MAINS ? "اسحب من مقبس إلى مقبس لتوصيل سلك · اضغط أي مفتاح أو مقبض لضبطه" : "اسحب القطعة من الدرج إلى اللوحة · اسحب من فتحة إلى فتحة لتوصيل سلك · اضغط القطعة لتدويرها أو حذفها" + (opts.edit ? " أو تغيير قيمتها (✎ غيّر القيمة)" : "");
+    hint.textContent = MAINS ? "اسحب من مقبس إلى مقبس لتوصيل سلك · اضغط أي مفتاح أو مقبض لضبطه" : "اسحب القطعة من الدرج إلى اللوحة · اسحب من فتحة إلى فتحة لتوصيل سلك · اضغط القطعة لتدويرها أو حذفها" + (opts.edit ? " أو تغيير قيمتها (✎ غيّر القيمة)" : "") + (inst.indexOf("cc") > -1 ? " · وحدة الملفين: اسحبها إلى اللوحة، واضغط عليها لقلبها أو فكها" : "");
 
     /* ---------- drawing helpers ---------- */
     var out = [];
@@ -348,40 +348,50 @@
       button("va.on", x + 214, y + 62, 46, 26, va.on ? "ON" : "OFF", "mnkey" + (va.on ? " in" : "")); led(x + 274, y + 75, va.on, "red");
       jack("va.L", x + 236, y + 146, "red", "L", 28); jack("va.N", x + 316, y + 146, "blue", "N", 28);
     }
-    /* the coupled-coil unit as it stands on the lab's plug-in board: a white T-shaped carrier with two windows, a copper coil on each outer
-       leg (N1 = 1000 left, N2 = 500 right), two black plug feet, and the four coil ends coming out to sockets of the board (drawn after the photo) */
-    var CCH = 340;   // the unit is taller than the other boxes of the right column
-    function csock(id, x, y, color) {
-      P[id] = [x, y];
-      o('<g class="wb-pt" data-p="' + id + '"><circle class="wb-cc-ring wb-' + color + '" cx="' + x + '" cy="' + y + '" r="9.5"/><circle class="wb-so" cx="' + x + '" cy="' + y + '" r="6"/><circle class="wb-so-in" cx="' + x + '" cy="' + y + '" r="3.4"/><circle class="wb-hit" cx="' + x + '" cy="' + y + '" r="18"/></g>');
-    }
-    function drawCoils(x, y) {
-      var w = 378, h = CCH, s = 0.234, i, j, cx, cy;
-      rect(x + 3, y + 5, w, h, "wb-sh", 10); rect(x, y, w, h, "wb-board", 10);
-      text("COUPLED COILS · ملفان على قلب حديدي", x + 18, y + 26, "wb-lbl", "start"); text("1000 / 500 TURNS", x + w - 16, y + 26, "wb-tiny", "end");
-      for (cx = x + 21; cx < x + w - 10; cx += 21) for (cy = y + 44; cy < y + h - 8; cy += 21) {   // the board's sockets around the unit
-        if (cx > x + 105 && cx < x + 273 && cy > y + 38 && cy < y + 312) continue;
-        o('<circle class="wb-cc-dot" cx="' + cx + '" cy="' + cy + '" r="2.1"/>');
-      }
-      var g = '<g transform="translate(' + r2(x + 113 - 350 * s) + ' ' + r2(y + 44 - 925 * s) + ') scale(' + s + ')">';   // drawn in the photo's own coordinates
+    /* the coupled-coil unit of Circuits 2, Lab 3, drawn after the photo of the real one: a white T-shaped carrier with two windows, a copper coil
+       on each outer leg (N1 = 1000, N2 = 500) and two black plug feet. It is a loose piece: the student drags it from the desk onto the plug-in
+       board, can flip it (the two coils swap sides) or take it off again. Its four sockets (1 ●, 1', A, B) sit on the carrier. state.cc = { m: on the board?, x, y, f: flipped } */
+    var CCH = 392, CCS = 0.27, CCOX = 675, CCOY = 1482.5, CCPARK = [0, 0];
+    function ccDefault() { return [BX + 57 + PT / 2 + 3 * PT, BY + 62 + 4 * (PT / 2)]; }
+    function ccXY(px, py, f, cx, cy) { return [r2(cx + (f ? -1 : 1) * (px - CCOX) * CCS), r2(cy + (py - CCOY) * CCS)]; }
+    function ccPos() { var c = state.cc; return c.m ? [c.x, c.y] : CCPARK; }
+    function ccBody(cx, cy, f, cls) {   // the carrier, coils and feet, no sockets; drawn in the photo's own coordinates, mirrored when flipped
+      var g = '<g class="wb-cc ' + cls + '"' + (cls ? "" : ' data-u="1"') + '><g transform="translate(' + r2(cx) + ' ' + r2(cy) + ') scale(' + (f ? -CCS : CCS) + ' ' + CCS + ') translate(' + -CCOX + ' ' + -CCOY + ')">', i, j;
       g += '<rect x="360" y="940" width="650" height="1115" rx="26" fill="rgba(20,30,50,.22)"/><rect class="wb-cc-body" x="350" y="925" width="650" height="1115" rx="26"/>';
-      [[405, 972], [500, 972], [580, 972], [675, 972], [770, 972], [855, 972], [950, 972], [490, 1985], [572, 1985], [755, 1985], [838, 1985], [930, 1985]].forEach(function (q) { g += '<circle class="wb-cc-hole" cx="' + q[0] + '" cy="' + q[1] + '" r="9"/>'; });
+      [[500, 972], [580, 972], [675, 972], [770, 972], [855, 972], [490, 1985], [572, 1985], [755, 1985], [838, 1985], [930, 1985]].forEach(function (q) { g += '<circle class="wb-cc-hole" cx="' + q[0] + '" cy="' + q[1] + '" r="9"/>'; });
       for (j = 1090; j < 1900; j += 118) g += '<circle class="wb-cc-hole" cx="675" cy="' + j + '" r="9"/>';
-      for (j = 1330; j < 2000; j += 115) g += '<circle class="wb-cc-hole" cx="405" cy="' + j + '" r="9"/><circle class="wb-cc-hole" cx="940" cy="' + j + '" r="9"/>';
+      for (j = 1445; j < 2000; j += 115) g += '<circle class="wb-cc-hole" cx="405" cy="' + j + '" r="9"/><circle class="wb-cc-hole" cx="940" cy="' + j + '" r="9"/>';
       g += '<rect class="wb-cc-win" x="455" y="1030" width="160" height="900" rx="6"/><rect class="wb-cc-win" x="735" y="1030" width="150" height="900" rx="6"/>';
-      for (j = 1135; j < 1900; j += 95) g += '<circle class="wb-cc-wdot" cx="490" cy="' + j + '" r="13"/><circle class="wb-cc-wdot" cx="570" cy="' + j + '" r="13"/><circle class="wb-cc-wdot" cx="760" cy="' + j + '" r="13"/><circle class="wb-cc-wdot" cx="835" cy="' + j + '" r="13"/>';
       g += '<rect class="wb-cc-plug" x="495" y="2040" width="58" height="85" rx="8"/><rect class="wb-cc-plug" x="758" y="2040" width="58" height="85" rx="8"/>';
       [[300, 200, 205], [848, 182, 198]].forEach(function (c) {   // the two copper coils on the outer legs
         g += '<rect class="wb-cc-coil" x="' + c[0] + '" y="1035" width="' + c[1] + '" height="' + c[2] + '" rx="14"/>';
         for (i = 22; i < c[1] - 8; i += 22) g += '<line class="wb-cc-wind" x1="' + (c[0] + i) + '" y1="1045" x2="' + (c[0] + i) + '" y2="' + (1025 + c[2]) + '"/>';
         g += '<rect x="' + (c[0] + c[1] * 0.3) + '" y="1050" width="' + c[1] * 0.2 + '" height="' + (c[2] - 30) + '" rx="8" fill="rgba(255,190,130,.3)"/><rect x="' + c[0] + '" y="1035" width="26" height="' + c[2] + '" rx="12" fill="rgba(25,6,0,.42)"/>';
       });
-      o(g + '</g>');
-      [[101, 80, 84, 65], [101, 112, 84, 128], [272, 80, 294, 65], [272, 112, 294, 128]].forEach(function (q) { o('<path class="wb-cc-lead" d="M' + (x + q[0]) + ' ' + (y + q[1]) + 'Q' + (x + (q[0] + q[2]) / 2) + ' ' + (y + q[3]) + ' ' + (x + q[2]) + ' ' + (y + q[3]) + '"/>'); });
-      csock("cc.1", x + 84, y + 65, "red"); csock("cc.1'", x + 84, y + 128, "black"); csock("cc.A", x + 294, y + 65, "red"); csock("cc.B", x + 294, y + 128, "black");
-      var HALO = ' style="paint-order:stroke;stroke:#ecebe3;stroke-width:5px;stroke-linejoin:round"';   // keeps the labels clear of the board's dots
-      text("1 ●", x + 66, y + 69, "wb-lbl", "end", HALO); text("1'", x + 66, y + 132, "wb-lbl", "end", HALO); text("A", x + 312, y + 69, "wb-lbl", "start", HALO); text("B", x + 312, y + 132, "wb-lbl", "start", HALO);
-      text("N1 = 1000", x + 52, y + 172, "wb-tiny", "middle", HALO); text("N2 = 500", x + 328, y + 172, "wb-tiny", "middle", HALO);
+      return g + '<rect class="wb-hit" x="300" y="925" width="730" height="1200" fill="transparent"/></g></g>';
+    }
+    function csock(id, x, y, color) {
+      P[id] = [x, y];
+      o('<g class="wb-pt" data-p="' + id + '"><circle class="wb-cc-ring wb-' + color + '" cx="' + x + '" cy="' + y + '" r="10"/><circle class="wb-so" cx="' + x + '" cy="' + y + '" r="6.4"/><circle class="wb-so-in" cx="' + x + '" cy="' + y + '" r="3.6"/><circle class="wb-hit" cx="' + x + '" cy="' + y + '" r="16"/></g>');
+    }
+    function ccPill(t, x, y, side) { var w = t.length * 6.6 + 9; o('<rect class="wb-cc-pill" x="' + r2(side < 0 ? x - w : x) + '" y="' + (y - 10) + '" width="' + w + '" height="19" rx="5"/>'); text(t, side < 0 ? x - 4.5 : x + 4.5, y + 4, "wb-lbl", side < 0 ? "end" : "start"); }
+    function drawCoils(x, y) {
+      var w = 378, h = CCH, c = state.cc, f = !!c.f, cx, cy;
+      rect(x + 3, y + 5, w, h, "wb-sh", 10); rect(x, y, w, h, "wb-case", 10);
+      text("COUPLED COILS · ملفان على قلب حديدي", x + 18, y + 26, "wb-lbl", "start"); text("1000 / 500 TURNS", x + w - 16, y + 26, "wb-tiny", "end");
+      CCPARK = [x + w / 2, y + 205];
+      if (c.m) { o('<rect class="wb-cc-slot" x="' + (x + 100) + '" y="' + (y + 52) + '" width="178" height="310" rx="14"/>'); text("الوحدة على اللوحة", x + w / 2, y + 200, "wb-tiny"); text("اضغط عليها لقلبها أو فكها", x + w / 2, y + 216, "wb-tiny"); }
+      else text("اسحب الوحدة إلى اللوحة", x + w / 2, y + h - 8, "wb-tiny");
+      cx = c.m ? c.x : CCPARK[0]; cy = c.m ? c.y : CCPARK[1];
+      o(ccBody(cx, cy, f, ""));
+      [["cc.1", 405, 972, "red", "1 ●"], ["cc.1'", 405, 1335, "black", "1'"], ["cc.A", 950, 972, "red", "A"], ["cc.B", 945, 1335, "black", "B"]].forEach(function (k) {
+        var q = ccXY(k[1], k[2], f, cx, cy), left = q[0] < cx; csock(k[0], q[0], q[1], k[3]); ccPill(k[4], q[0] + (left ? -15 : 15), q[1], left ? -1 : 1);
+      });
+      [[535, "N1 = 1000"], [810, "N2 = 500"]].forEach(function (n) { var q = ccXY(n[0], 1600, f, cx, cy); o('<text class="wb-cc-n" transform="translate(' + q[0] + ' ' + q[1] + ') rotate(-90)" text-anchor="middle">' + n[1] + '</text>'); });
+    }
+    function snapUnit(q) {   // the unit sits on the board between two columns of fields, on the half-field rows
+      var hx = BX + 57 + PT / 2, y0 = BY + 62, qx = clamp(q[0], hx, hx + 7 * PT), qy = clamp(q[1], BY + 170, BY + BH - 180);
+      return [hx + Math.round((qx - hx) / PT) * PT, y0 + Math.round((qy - y0) / (PT / 2)) * (PT / 2)];
     }
     var LTR = ' direction="ltr" unicode-bidi="embed"';
     /* the LD three-phase extra-low-voltage transformer of the lab: two stars (6 V / 10 V and 23 V / 40 V) with one neutral */
@@ -601,6 +611,7 @@
       else if ((el = t.closest("[data-t]"))) { var it = TRAY[+el.dataset.t]; if (it && !it.gone) { drag.k = "tray"; drag.pc = it.pc; } else drag.k = "none"; }
       else if ((el = t.closest("[data-p]"))) { drag.k = "lead"; drag.from = el.dataset.p; }
       else if ((el = t.closest("[data-l]"))) { drag.k = "leadsel"; drag.i = +el.dataset.l; }
+      else if (t.closest("[data-u]")) { drag.k = "unit"; }
       else { var np = nearestPoint(q, Math.max(13, px(22))); if (np) { drag.k = "lead"; drag.from = np; } else { drag.k = "pan"; drag.vb0 = { x: vb.x, y: vb.y }; } }
       evt.preventDefault();
     });
@@ -622,6 +633,10 @@
         drag.slot = sl; moving(true);
         ghost((sl ? '<rect class="wb-target" x="' + (g.x - (g.h ? 32 : 18)) + '" y="' + (g.y - (g.h ? 18 : 32)) + '" width="' + (g.h ? 64 : 36) + '" height="' + (g.h ? 36 : 64) + '" rx="6"/>' : "") + partSvg(pc, g, "drag"));
         if (drag.k === "part") { var me = svg.querySelector('[data-s="' + drag.id + '"]'); if (me) me.style.opacity = ".25"; }
+      } else if (drag.k === "unit") {
+        var onb = onBoard(q), to = onb ? snapUnit(q) : null, gp = to || q; drag.to = to; moving(true);
+        ghost((to ? '<rect class="wb-target" x="' + (to[0] - 92) + '" y="' + (to[1] - 154) + '" width="184" height="328" rx="12"/>' : "") + ccBody(gp[0], gp[1], !!state.cc.f, "drag"));
+        var me2 = svg.querySelector('[data-u]'); if (me2) me2.style.opacity = ".25";
       } else if (drag.k === "ctl" && drag.canDrag) { dragCtl(drag.c, drag.v0, dxp - dyp, q); }
       else if (drag.k === "pan") { var rr = svg.getBoundingClientRect(); vb.x = drag.vb0.x - dxp * vb.w / rr.width; vb.y = drag.vb0.y - dyp * vb.h / rr.height; setVB(); }
     });
@@ -644,6 +659,9 @@
         else if (d.slot && d.slot !== d.id) { snap(); state.parts[d.slot] = state.parts[d.id]; delete state.parts[d.id]; sel = null; commit(); }
         else if (!d.slot) { snap(); delete state.parts[d.id]; sel = null; commit(); }
         else render();
+      } else if (d.k === "unit") {
+        if (!d.moved) { sel = sel && sel.k === "unit" ? null : { k: "unit" }; render(); }
+        else { snap(); state.cc = { m: !!d.to, x: d.to ? d.to[0] : 0, y: d.to ? d.to[1] : 0, f: !!state.cc.f }; sel = null; commit(); }
       } else if (d.k === "tray") {
         if (d.moved && d.slot) {
           snap(); var np = JSON.parse(JSON.stringify(d.pc));
@@ -805,7 +823,9 @@
     function placeTool() {
       if (!sel || sel.k === "pt") { tool.hidden = true; markSel(); return; }
       var q, html;
-      if (sel.k === "part") { var g = slotGeom(sel.id); if (!g || !state.parts[sel.id]) { sel = null; tool.hidden = true; return; } q = [g.x, g.y - 30]; var sp = state.parts[sel.id];
+      if (sel.k === "unit") { var up = ccPos(); q = [up[0], up[1] - 156];
+        html = '<button type="button" data-t="flip">⇄ اقلب الجهتين</button>' + (state.cc.m ? '<button type="button" data-t="off" class="bad">فك من اللوحة</button>' : '<button type="button" data-t="on" class="pri">ركّبها على اللوحة</button>'); }
+      else if (sel.k === "part") { var g = slotGeom(sel.id); if (!g || !state.parts[sel.id]) { sel = null; tool.hidden = true; return; } q = [g.x, g.y - 30]; var sp = state.parts[sel.id];
         html = (sp.t === "S" ? '<button type="button" data-t="sw">' + (sp.on ? "افتح المفتاح" : "سكّر المفتاح") + '</button>' : opts.edit && /^[RLC]$/.test(sp.t) ? '<button type="button" data-t="val" class="pri">✎ غيّر القيمة · ' + esc(si(sp.v, sp.t === "R" ? "Ω" : sp.t === "L" ? "H" : "F")) + '</button>' : "") +
           '<button type="button" data-t="rot">↻ تدوير</button><button type="button" data-t="del" class="bad">حذف</button>'; }
       else { var l = state.leads[sel.i]; if (!l) { sel = null; tool.hidden = true; return; } var a = P[l[0]], b = P[l[1]]; q = sel.e === undefined ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 10] : [P[l[sel.e]][0], P[l[sel.e]][1] - 26];
@@ -817,6 +837,10 @@
     function markSel() { if (sel && sel.k === "pt" && P[sel.p]) ghost('<circle class="wb-target on" cx="' + P[sel.p][0] + '" cy="' + P[sel.p][1] + '" r="15"/>'); }
     tool.addEventListener("click", function (evt) {
       var b = evt.target.closest("[data-t]"); if (!b || !sel) return; var t = b.dataset.t;
+      if (sel.k === "unit") {
+        snap(); if (t === "flip") state.cc.f = !state.cc.f; else if (t === "off") state.cc.m = false; else if (t === "on") { var dm = ccDefault(); state.cc.m = true; state.cc.x = dm[0]; state.cc.y = dm[1]; }
+        return commit();
+      }
       if (sel.k === "part") {
         if (t === "del") { snap(); delete state.parts[sel.id]; sel = null; return commit(); }
         if (t === "sw") { snap(); state.parts[sel.id].on = !state.parts[sel.id].on; return commit(); }
@@ -856,6 +880,7 @@
         snap();
         state.parts = JSON.parse(JSON.stringify(layout.parts || {})); state.leads = JSON.parse(JSON.stringify(layout.leads || []));
         if (layout.set) deepSet(state.inst, layout.set);
+        if (has("cc")) { var dm = ccDefault(); state.cc = { m: true, x: dm[0], y: dm[1], f: false }; }
         sel = null; commit();
       },
       set: function (s) { deepSet(state.inst, s); commit(); },
