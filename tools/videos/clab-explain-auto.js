@@ -9,7 +9,7 @@
   function en(s) { s = String(s || ""); AR.forEach(function (p) { s = s.split(p[0]).join(p[1]); }); return s.replace(/\s+/g, " ").trim(); }
   var JACK = { "ps.m+": "MASTER +", "ps.m-": "MASTER −", "ps.s+": "SLAVE +", "ps.s-": "SLAVE −", "fg.out": "generator output", "fg.com": "generator ground", "sc.1": "CH1 probe", "sc.1g": "CH1 clip", "sc.2": "CH2 probe", "sc.2g": "CH2 clip",
     "d1.V": "Fluke VΩ", "d1.COM": "Fluke COM", "d1.A": "Fluke A", "d2.V": "PeakTech VΩ", "d2.COM": "PeakTech COM", "d2.mA": "PeakTech mA", "d2.10A": "PeakTech 10A", "rb.a": "decade box red", "rb.b": "decade box blue",
-    "lb.a": "inductor box red", "lb.b": "inductor box blue", "cb.a": "capacitor box red", "cb.b": "capacitor box blue", "mn.L": "power meter L", "mn.N": "power meter N", "lamp.a": "lamp L", "lamp.b": "lamp N", "va.L": "variac L", "va.N": "variac N", "cc.1": "coil 1 terminal 1 (dot)", "cc.1'": "coil 1 terminal 1'", "cc.A": "coil 2 terminal A", "cc.B": "coil 2 terminal B",
+    "lb.a": "inductor box red", "lb.b": "inductor box blue", "cb.a": "capacitor box red", "cb.b": "capacitor box blue", "mn.L": "power meter L", "mn.N": "power meter N", "lamp.a": "lamp L", "lamp.b": "lamp N", "va.L": "variac L", "va.N": "variac N", "cc.1": "unit field 1 ● (coil 1, top)", "cc.1'": "unit field 1' (coil 1, bottom)", "cc.A": "unit field A (coil 2, top)", "cc.B": "unit field B (coil 2, bottom)",
     "tp.A": "transformer L1", "tp.B": "transformer L2", "tp.C": "transformer L3", "tp.N": "transformer N", "pm.1": "panel L1 in", "pm.2": "panel L2 in", "pm.3": "panel L3 in", "pm.N": "panel N in", "pm.1'": "panel L1 out", "pm.2'": "panel L2 out", "pm.3'": "panel L3 out", "pm.N'": "panel N out",
     "r1.a": "rheostat 1 a", "r1.w": "rheostat 1 w", "r2.a": "rheostat 2 a", "r2.w": "rheostat 2 w", "r3.a": "rheostat 3 a", "r3.w": "rheostat 3 w" };
   function jack(p) { if (JACK[p]) return JACK[p]; var m = /^t:(\d+):(\d+):(\d+)/.exec(p); if (m) return "board " + String.fromCharCode(64 + +m[2]) + m[1] + "·" + m[3]; return p; }
@@ -41,6 +41,7 @@
       while (i + run.length < n) { var q = P[i + run.length]; if (q.panel.table && s.panel.table && q.panel.table.title === s.panel.table.title && same(q.state.parts, st.parts) && same(q.state.leads, st.leads) && !same(q.state.inst, P[run[run.length - 1]].state.inst)) run.push(i + run.length); else break; }
       var added = Object.keys(st.parts).filter(function (k) { return !prev.parts[k] || !same(prev.parts[k], st.parts[k]); }), newL = st.leads.filter(function (l) { return !prev.leads.some(function (m) { return (m[0] === l[0] && m[1] === l[1]) || (m[0] === l[1] && m[1] === l[0]); }); });
       var d = instDiff(prev.inst, st.inst), bt = [], pn = s.panel, lines = (pn.lines || []).slice(), ar = (pn.steps || []).concat(lines);
+      if (pn.beats) pn.beats.forEach(function (b) { bt.push(b); });   // a scene can bring its own English beats
       if (added.length) bt.push("Place " + added.map(function (k) { return lbl(st.parts[k]); }).join(", ") + " on the board.");
       if (newL.length) bt.push("Connect " + newL.slice(0, 3).map(function (l) { return jack(l[0]) + " to " + jack(l[1]); }).join("; ") + (newL.length > 3 ? "; and " + (newL.length - 3) + " more." : "."));
       if (d.length && run.length < 2) bt.push(sentence(d.slice(0, 3).join(", ")));

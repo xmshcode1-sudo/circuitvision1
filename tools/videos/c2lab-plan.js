@@ -87,7 +87,7 @@ function marksFor(e, L, now) {
   if (used(/^sc\./)) m.push({ p: "sc.1" }, { p: "sc.2" });
   ["d1", "d2"].forEach((d) => { if (now[d] && now[d].mode !== "off" && used(new RegExp("^" + d + "\\."))) m.push({ p: d + ".COM" }); });
   if (used(/^pm\./)) m.push({ p: "pm.1" });
-  if (used(/^cc\./)) m.push({ p: "cc.1" });
+  ["cc.1", "cc.1'", "cc.A", "cc.B"].forEach((k) => { if ((L.leads || []).some((l) => l.indexOf(k) > -1)) m.push({ p: k }); });   // every field of the coil unit that has a lead, so the camera shows the whole unit
   if (!m.length && used(/^fg\./)) m.push({ p: "fg.out" });
   return m;
 }
@@ -130,6 +130,9 @@ function plan(e) {
   add({ kind: "card", eyebrow: "Circuits 2 · Lab " + e.n, title: e.title, en: e.en, lines: e.objective, dur: 6 });
   add({ kind: "bench", inst: e.inst, state: { parts: {}, leads: [], inst: S.defaults() }, focus: "all", marks: lib.instMarks(e.inst),
     panel: { title: "الأدوات على الطاولة", lines: e.equipment, note: "كل جهاز هنا بنفس شكل جهاز المعمل وأزراره." }, dur: 7 });
+  if (e.id === "c2e3") add({ kind: "bench", inst: e.inst, state: { parts: {}, leads: [], inst: S.defaults() }, focus: "board", marks: [{ p: "cc.1" }, { p: "cc.1'" }, { p: "cc.A" }, { p: "cc.B" }],
+    panel: { title: "The coil unit on the plug-in board", beats: ["The coil unit stands on the plug-in board, like the one in the lab.", "Its two windows leave four fields of the board free: 1 ● and 1' for coil 1, A and B for coil 2.", "You plug the leads into those fields. The unit can be flipped, and each coil slides along its leg."],
+      lines: ["وحدة الملفين تتركب على لوحة التوصيل مثل اللي في المعمل.", "نافذتاها تتركان أربعة حقول حرة: 1● و 1' للملف 1، و A و B للملف 2.", "توصّل الأسلاك على هذي الحقول. وتقدر تقلب الوحدة وتحرّك كل ملف على ساقه."] }, dur: 12 });
   let cur = null;
   e.procs.forEach((p) => {
     const meas = p.tables.filter((T) => T.cols.some((c) => c.src === "meas")), nL = p.layouts.length;
