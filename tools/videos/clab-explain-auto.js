@@ -24,7 +24,12 @@
     if (nps.mode && ps.mode && nps.mode !== ps.mode) out.push("supply mode " + nps.mode);
     if (ps.on !== nps.on && nps.on !== undefined) out.push(nps.on ? "press OUTPUT" : "output off");
     ["d1", "d2"].forEach(function (k) { if (a[k] && b[k] && a[k].mode !== b[k].mode) out.push((k === "d1" ? "Fluke" : "PeakTech") + " to " + (MODE[b[k].mode] || b[k].mode)); });
-    if (a.fg && b.fg && (a.fg.f !== b.fg.f || a.fg.vpp !== b.fg.vpp || a.fg.w !== b.fg.w || a.fg.on !== b.fg.on)) out.push("generator " + b.fg.f + " Hz, " + b.fg.vpp + " Vpp " + b.fg.w);
+    if (a.fg && b.fg && (a.fg.f !== b.fg.f || a.fg.vpp !== b.fg.vpp || a.fg.w !== b.fg.w || a.fg.on !== b.fg.on)) {
+      /* a generator that is being switched off (the «clear the board» beat) keeps its old dial values in the state: say "off",
+         never read those stale values out as if they were the setting for the next circuit (e.g. 15.18 Vpp before the 14.39 Vpp circuit) */
+      if (b.fg.on === false) { if (a.fg.on) out.push("generator off"); }
+      else out.push("generator " + b.fg.f + " Hz, " + b.fg.vpp + " Vpp " + b.fg.w);
+    }
     ["rb", "lb", "cb"].forEach(function (k) { if (a[k] && b[k] && !same(a[k].d, b[k].d)) out.push({ rb: "resistance", lb: "inductance", cb: "capacitance" }[k] + " box set"); });
     if (a.va && b.va && a.va.v !== b.va.v) out.push("variac " + b.va.v + " V");
     if (a.sc && b.sc && !same(a.sc, b.sc)) out.push("oscilloscope adjusted");
