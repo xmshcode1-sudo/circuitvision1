@@ -76,6 +76,7 @@ function instLines(prev, now, L) {   // Arabic lines for the instrument changes 
   const out = [], p = prev || {};
   ["d1", "d2"].forEach((d) => { if (now[d] && now[d].mode !== "off" && (!p[d] || p[d].mode !== now[d].mode)) out.push("اضبط الملتيميتر " + (d === "d1" ? "Fluke" : "PeakTech") + " على " + (MODE_AR[now[d].mode] || now[d].mode) + "."); });
   if (now.sc && !same(now.sc, p.sc) && (L.leads || []).some((l) => l.some((x) => /^sc\./.test(x)))) out.push("اضبط الأوسيلوسكوب: الفولت لكل تقسيم وزمن المسح، وشغّل قياس القمم.");
+  if (now.fg && now.fg.on && !(p.fg && p.fg.on) && (L.leads || []).some((l) => l.some((x) => /^fg\./.test(x)))) out.push("شغّل مولّد الإشارات: موجة " + (now.fg.w === "sq" ? "مربعة" : "جيبية") + " بتردد " + now.fg.f + " Hz، وعدّل السعة لين يقرأ الفولتميتر الجهد المطلوب.");
   if (now.va && now.va.on && !(p.va && p.va.on)) out.push("شغّل الفارياك على " + now.va.v + " V.");
   if (now.tp && now.tp.on && !(p.tp && p.tp.on)) out.push("شغّل محول المعمل ثلاثي الطور.");
   if (now.pm && p.pm && now.pm.pg !== p.pm.pg) out.push("اضغط ▲ أو ▼ في لوحة القياس لين تظهر الصفحة المطلوبة.");
