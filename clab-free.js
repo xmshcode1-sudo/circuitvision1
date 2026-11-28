@@ -79,9 +79,7 @@
      colour bands (the resistor colour code) keeps its own parts, because reading the bands is the exercise. */
   function benchOpts(e) {
     var banded = (e.kit || []).some(function (p) { return p.bands; });
-    var o = banded ? { kit: e.kit, extraMeters: true } : { kit: kitFrom(), edit: true, extraMeters: true };
-    if (e.fixedAC) o.fixedAC = e.fixedAC;
-    return o;
+    return banded ? { kit: e.kit, extraMeters: true } : { kit: kitFrom(), edit: true, extraMeters: true };
   }
   /* the «add a multimeter» bar for a bench mounted with extraMeters (guided experiments); it lives inside the bench host */
   function meterBar(host, bench) {

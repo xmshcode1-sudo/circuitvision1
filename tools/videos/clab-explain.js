@@ -165,7 +165,7 @@
     if (bench) bench.destroy();
     try { localStorage.clear(); } catch (e) {}
     var e = CV.clabExps.list.filter(function (x) { return x.id === LX.S[id].exp; })[0] || (CV.c2lab && CV.c2lab.list.filter(function (x) { return x.id === LX.S[id].exp; })[0]);
-    bench = CV.clabBench.mount(document.getElementById("bench"), { key: "video-" + LX.S[id].exp, inst: inst, kit: e ? e.kit : [], fixedAC: e && e.fixedAC });
+    bench = CV.clabBench.mount(document.getElementById("bench"), { key: "video-" + LX.S[id].exp, inst: inst, kit: e ? e.kit : [] });
     benchKey = key; curKey = ""; curMarks = "";
   }
   function dropEl(el, a) {   // a part drops onto the board: a sag from above and a fade
