@@ -164,7 +164,7 @@
     };
     EXPS.push({ id: "c2e3", n: 3, en: "Magnetically Coupled Circuits", title: "الدوائر المقترنة مغناطيسيًا",
       objective: ["التعرف على الاقتران المغناطيسي: المحاثة الذاتية والمتبادلة، وقاعدة النقطة، ومعامل الاقتران.", "حساب مقاومة الملف."],
-      equipment: ["ملفان مقترنان (1000 و 500 لفة) على قلب حديدي", "أميتران وثلاثة فولتميترات", "مصدر جهد متناوب متغير (Variac) 60 Hz"],
+      equipment: ["ملفان مقترنان (1000 و 500 لفة) على قلب حديدي", "أميتران وثلاثة فولتميترات", "مولّد إشارات (function generator) على 60 Hz"],
       theory: [
         "<span class='ltr'>v = L di/dt</span>" + " ووحدة L الهنري (H). وإذا مر i₁ في الملف 1 والملف 2 مفتوح: " + "<span class='ltr'>v₂ = M di₁/dt</span>" + "، وبالعكس " + "<span class='ltr'>v₁ = M di₂/dt</span>" + "، و M بالهنري أيضًا.",
         "توالي: " + "<span class='ltr'>Leq = L1 + L2 + 2M</span>" + " إذا دخل التيار من النقطتين (aiding)، و " + "<span class='ltr'>L1 + L2 − 2M</span>" + " إذا تعاكسا.",
@@ -531,16 +531,16 @@
   B(2, ["fg", "sc", "rb", "d1"], ["C47n", "C1n", "C10n"], [[lay("L1", "RC بموجة ±10 V", { "v:1:2": P("C47n", "C") }, rcLeads, mix(SQ(200, 20, 0), { rb: { d: [1, 0, 0, 0, 0] } }, SC(5, 5, 5e-4)), { rb: "R" })]]);
   // Lab 3: the coupled-coil unit (terminals 1 ● and 1' of coil 1, A and B of coil 2)
   var dcSet = function () { return { ps: { on: true, mode: "normal", m: { v: 5, i: 2 } }, d1: { mode: "adc" }, d2: { mode: "vdc" } }; };
-  var acSet = { va: { on: true, v: 5 }, d1: { mode: "aac" }, d2: { mode: "vac" } };
-  B(3, ["ps", "va", "d1", "d2", "cc"], [], [
+  var acSet = { fg: { on: true, w: "sin", f: 60 }, fgTerm: 5 * 2 * Math.SQRT2, d1: { mode: "aac" }, d2: { mode: "vac" } };
+  B(3, ["ps", "fg", "d1", "d2", "cc"], [], [
     [lay("L1", "الملف 1", {}, [["ps.m+", "d1.A"], ["d1.COM", "cc.1"], ["cc.1'", "ps.m-"], ["d2.V", "cc.1"], ["d2.COM", "cc.1'"]], dcSet()),
      lay("L2", "الملف 2", {}, [["ps.m+", "d1.A"], ["d1.COM", "cc.A"], ["cc.B", "ps.m-"], ["d2.V", "cc.A"], ["d2.COM", "cc.B"]], dcSet())],
-    [lay("L3", "الملف 1", {}, [["va.L", "d1.A"], ["d1.COM", "cc.1"], ["cc.1'", "va.N"], ["d2.V", "cc.1"], ["d2.COM", "cc.1'"]], acSet),
-     lay("L4", "الملف 2", {}, [["va.L", "d1.A"], ["d1.COM", "cc.A"], ["cc.B", "va.N"], ["d2.V", "cc.A"], ["d2.COM", "cc.B"]], acSet)],
-    [lay("L5", "V2 على الملف 2 المفتوح", {}, [["va.L", "d1.A"], ["d1.COM", "cc.1"], ["cc.1'", "va.N"], ["d2.V", "cc.A"], ["d2.COM", "cc.B"]], acSet)],
-    [lay("L6", "1' موصول بـ B، و VT بين 1 و A", {}, [["va.L", "cc.1"], ["cc.1'", "va.N"], ["cc.1'", "cc.B"], ["d1.V", "cc.1"], ["d1.COM", "cc.A"], ["d2.V", "cc.A"], ["d2.COM", "cc.B"]], { va: { on: true, v: 5 }, d1: { mode: "vac" }, d2: { mode: "vac" } })],
-    [lay("L7", "توالي aiding (1' ← B)", {}, [["va.L", "d1.A"], ["d1.COM", "cc.1"], ["cc.1'", "cc.B"], ["cc.A", "va.N"], ["d2.V", "cc.1"], ["d2.COM", "cc.A"]], acSet),
-     lay("L8", "توالي opposing (1' ← A)", {}, [["va.L", "d1.A"], ["d1.COM", "cc.1"], ["cc.1'", "cc.A"], ["cc.B", "va.N"], ["d2.V", "cc.1"], ["d2.COM", "cc.B"]], acSet)]]);
+    [lay("L3", "الملف 1", {}, [["fg.out", "d1.A"], ["d1.COM", "cc.1"], ["cc.1'", "fg.com"], ["d2.V", "cc.1"], ["d2.COM", "cc.1'"]], acSet),
+     lay("L4", "الملف 2", {}, [["fg.out", "d1.A"], ["d1.COM", "cc.A"], ["cc.B", "fg.com"], ["d2.V", "cc.A"], ["d2.COM", "cc.B"]], acSet)],
+    [lay("L5", "V2 على الملف 2 المفتوح", {}, [["fg.out", "d1.A"], ["d1.COM", "cc.1"], ["cc.1'", "fg.com"], ["d2.V", "cc.A"], ["d2.COM", "cc.B"]], acSet)],
+    [lay("L6", "1' موصول بـ B، و VT بين 1 و A", {}, [["fg.out", "cc.1"], ["cc.1'", "fg.com"], ["cc.1'", "cc.B"], ["d1.V", "cc.1"], ["d1.COM", "cc.A"], ["d2.V", "cc.A"], ["d2.COM", "cc.B"]], { fg: { on: true, w: "sin", f: 60 }, fgTerm: 5 * 2 * Math.SQRT2, d1: { mode: "vac" }, d2: { mode: "vac" } })],
+    [lay("L7", "توالي aiding (1' ← B)", {}, [["fg.out", "d1.A"], ["d1.COM", "cc.1"], ["cc.1'", "cc.B"], ["cc.A", "fg.com"], ["d2.V", "cc.1"], ["d2.COM", "cc.A"]], acSet),
+     lay("L8", "توالي opposing (1' ← A)", {}, [["fg.out", "d1.A"], ["d1.COM", "cc.1"], ["cc.1'", "cc.A"], ["cc.B", "fg.com"], ["d2.V", "cc.1"], ["d2.COM", "cc.B"]], acSet)]]);
   // Lab 4: generator → decade box R → L (h:1:2) → C (v:1:3); CH1 on C. The generator's own 50 Ω adds to the box.
   var rlcLeads = [["fg.out", "rb.a"], ["rb.b", "t:1:2:3"], ["t:2:3:5", "fg.com"], ["sc.1", "t:1:3:1"], ["sc.1g", "t:2:3:3"], ["sc.2", "fg.out"], ["sc.2g", "t:2:3:7"]], rlcParts = { "h:1:2": P("L10m", "L"), "v:1:3": P("C1n", "C") };
   B(4, ["fg", "sc", "rb", "d1"], ["L10m", "C1n", "C10n"], [[
