@@ -60,8 +60,8 @@
     if (xmOK) H = Math.max(H, 956 + 356 + 16);
     var marks = [], state = load() || fresh(), sel = null, undo = [], P = {}, SLOT = {}, R = null, drag = null, hold = {};
     var vb = { x: 0, y: 0, w: W, h: H };
-    function fresh() { return { parts: {}, leads: [], inst: S.defaults(), xm: [], cc: { m: false, r: 0, c: 0, f: false } }; }
-    function load() { try { var s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.inst) { if (!s.cc || s.cc.r === undefined) s.cc = { m: false, r: 0, c: 0, f: false }; s.leads = (s.leads || []).filter(function (l) { return !/^cc\./.test(l[0] + "") || s.cc.m; }); s.xm = xmOK && Array.isArray(s.xm) ? s.xm.filter(function (x) { return ["d3", "d4", "d5", "d6"].indexOf(x) > -1; }) : []; var d = S.defaults(); Object.keys(d).forEach(function (k) { if (!s.inst[k]) s.inst[k] = d[k]; }); return s; } } catch (e) {} return null; }
+    function fresh() { return { parts: {}, leads: [], inst: S.defaults(), xm: [], cc: { m: false, r: 0, c: 0, f: false, o: [0, 0] } }; }
+    function load() { try { var s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.inst) { if (!s.cc || s.cc.r === undefined) s.cc = { m: false, r: 0, c: 0, f: false, o: [0, 0] }; if (!s.cc.o) s.cc.o = [0, 0]; s.leads = (s.leads || []).filter(function (l) { return !/^cc\./.test(l[0] + "") || s.cc.m; }); s.xm = xmOK && Array.isArray(s.xm) ? s.xm.filter(function (x) { return ["d3", "d4", "d5", "d6"].indexOf(x) > -1; }) : []; var d = S.defaults(); Object.keys(d).forEach(function (k) { if (!s.inst[k]) s.inst[k] = d[k]; }); return s; } } catch (e) {} return null; }
     function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
     function allInst() { return inst.concat(state.xm || []); }
     function has(k) { return allInst().indexOf(k) > -1; }
@@ -75,7 +75,7 @@
       '<ul class="wb-warn" aria-live="polite"></ul><p class="wb-rot">للمساحة الأكبر اقلب الجهاز بالعرض</p></div>';
     var wrap0 = host.querySelector(".wb"); try { if (localStorage.getItem(KEY + ".thin")) { wrap0.classList.add("wb-thin"); var tb = wrap0.querySelector('[data-a="thin"]'); tb.setAttribute("aria-pressed", "true"); tb.classList.add("on"); } } catch (e) {}
     var wrap = host.querySelector(".wb"), svg = host.querySelector(".wb-svg"), stage = host.querySelector(".wb-stage"), pop = host.querySelector(".wb-pop"), tool = host.querySelector(".wb-tool"), toastEl = host.querySelector(".wb-toast"), hint = host.querySelector(".wb-hint");
-    hint.textContent = MAINS ? "اسحب من مقبس إلى مقبس لتوصيل سلك · اضغط أي مفتاح أو مقبض لضبطه" : "اسحب القطعة من الدرج إلى اللوحة · اسحب من فتحة إلى فتحة لتوصيل سلك · اضغط القطعة لتدويرها أو حذفها" + (opts.edit ? " أو تغيير قيمتها (✎ غيّر القيمة)" : "") + (inst.indexOf("cc") > -1 ? " · وحدة الملفين: اسحبها إلى اللوحة، واضغط عليها لقلبها أو فكها" : "");
+    hint.textContent = MAINS ? "اسحب من مقبس إلى مقبس لتوصيل سلك · اضغط أي مفتاح أو مقبض لضبطه" : "اسحب القطعة من الدرج إلى اللوحة · اسحب من فتحة إلى فتحة لتوصيل سلك · اضغط القطعة لتدويرها أو حذفها" + (opts.edit ? " أو تغيير قيمتها (✎ غيّر القيمة)" : "") + (inst.indexOf("cc") > -1 ? " · وحدة الملفين: اسحبها إلى اللوحة، واضغط عليها لقلبها أو فكها، واسحب أي ملف نحاسي لفوق أو لتحت" : "");
 
     /* ---------- drawing helpers ---------- */
     var out = [];
@@ -355,7 +355,7 @@
        windows sit over fields), flipped (the coils swap sides) or taken off again. state.cc = { m: on the board?, r, c: first field row / left window
        column, f: flipped }. The simulator reads the same state (clab-sim.js) to know which fields the coil ends are joined to. */
     var CCH = 420, CCS = PT / 275, CCOX = 672.5, CCOY = 1482.5, CCPARK = [0, 0], CCROWS = [0, 2];
-    function ccDefault() { return { m: true, r: 1, c: 3, f: false }; }
+    function ccDefault() { return { m: true, r: 1, c: 3, f: false, o: [0, 0] }; }   // o: how far each coil has been slid down its leg (photo units)
     function ccCentre(r, c) { var t = tc(r, c); return [t[0] + PT / 2, t[1] + (CCOY - 1305) * CCS]; }
     function ccPos() { var c = state.cc; return c.m ? ccCentre(c.r, c.c) : CCPARK; }
     function ccBody(cx, cy, f, cls) {   // the carrier, coils and feet, drawn in the photo's own coordinates, mirrored when flipped
@@ -366,10 +366,10 @@
       [[500, 972], [580, 972], [675, 972], [770, 972], [855, 972], [490, 2000], [572, 2000], [755, 2000], [838, 2000], [930, 2000]].forEach(function (q) { g += '<circle class="wb-cc-hole" cx="' + q[0] + '" cy="' + q[1] + '" r="9"/>'; });
       for (j = 1090; j < 1960; j += 118) g += '<circle class="wb-cc-hole" cx="672" cy="' + j + '" r="9"/>';
       g += '<rect class="wb-cc-plug" x="495" y="2040" width="58" height="85" rx="8"/><rect class="wb-cc-plug" x="758" y="2040" width="58" height="85" rx="8"/>';
-      [[300, 170, 205], [870, 160, 198]].forEach(function (c) {   // the two copper coils on the outer legs
-        g += '<rect class="wb-cc-coil" x="' + c[0] + '" y="1035" width="' + c[1] + '" height="' + c[2] + '" rx="14"/>';
+      [[295, 155, 205], [905, 145, 198]].forEach(function (c, ci) {   // the two copper coils on the outer legs; each slides up and down its leg
+        g += '<g' + (cls ? "" : ' data-cc="' + ci + '"') + ' transform="translate(0 ' + clamp(((state.cc && state.cc.o) || [0, 0])[ci] || 0, 0, 700) + ')"><rect class="wb-cc-coil" x="' + c[0] + '" y="1035" width="' + c[1] + '" height="' + c[2] + '" rx="14"/>';
         for (i = 22; i < c[1] - 8; i += 22) g += '<line class="wb-cc-wind" x1="' + (c[0] + i) + '" y1="1045" x2="' + (c[0] + i) + '" y2="' + (1025 + c[2]) + '"/>';
-        g += '<rect x="' + (c[0] + c[1] * 0.3) + '" y="1050" width="' + c[1] * 0.2 + '" height="' + (c[2] - 30) + '" rx="8" fill="rgba(255,190,130,.3)"/><rect x="' + c[0] + '" y="1035" width="26" height="' + c[2] + '" rx="12" fill="rgba(25,6,0,.42)"/>';
+        g += '<rect x="' + (c[0] + c[1] * 0.3) + '" y="1050" width="' + c[1] * 0.2 + '" height="' + (c[2] - 30) + '" rx="8" fill="rgba(255,190,130,.3)"/><rect x="' + c[0] + '" y="1035" width="26" height="' + c[2] + '" rx="12" fill="rgba(25,6,0,.42)"/></g>';
       });
       return g + '</g></g>';
     }
@@ -379,7 +379,7 @@
       rect(x + 3, y + 5, w, h, "wb-sh", 10); rect(x, y, w, h, "wb-case", 10);
       text("COUPLED COILS · ملفان على قلب حديدي", x + 18, y + 26, "wb-lbl", "start"); text("1000 / 500 TURNS", x + w - 16, y + 26, "wb-tiny", "end");
       CCPARK = [x + w / 2, y + 212];
-      if (c.m) { o('<rect class="wb-cc-slot" x="' + (x + 84) + '" y="' + (y + 46) + '" width="210" height="350" rx="14"/>'); text("الوحدة على اللوحة", x + w / 2, y + 206, "wb-tiny"); text("اضغط عليها لقلبها أو فكها", x + w / 2, y + 222, "wb-tiny"); }
+      if (c.m) { o('<rect class="wb-cc-slot" x="' + (x + 84) + '" y="' + (y + 46) + '" width="210" height="350" rx="14"/>'); text("الوحدة على اللوحة", x + w / 2, y + 206, "wb-tiny"); text("اضغط عليها لقلبها أو فكها", x + w / 2, y + 222, "wb-tiny"); text("واسحب أي ملف لفوق أو لتحت", x + w / 2, y + 238, "wb-tiny"); }
       else text("اسحب الوحدة إلى اللوحة", x + w / 2, y + h - 8, "wb-tiny");
       pos = c.m ? ccCentre(c.r, c.c) : CCPARK;
       o(ccBody(pos[0], pos[1], f, ""));
@@ -395,7 +395,7 @@
     }
     function snapUnit(q) {   // the unit sits with its windows over two neighbouring columns of fields; r is the first free field row
       var c0 = tc(0, 0), cc = clamp(Math.round((q[0] - PT / 2 - c0[0]) / PT), 0, COLS - 2), rr = clamp(Math.round((q[1] - (CCOY - 1305) * CCS - c0[1]) / PT), 0, ROWS - 3);
-      return { m: true, r: rr, c: cc, f: !!state.cc.f };
+      return { m: true, r: rr, c: cc, f: !!state.cc.f, o: (state.cc.o || [0, 0]).slice() };
     }
     var LTR = ' direction="ltr" unicode-bidi="embed"';
     /* the LD three-phase extra-low-voltage transformer of the lab: two stars (6 V / 10 V and 23 V / 40 V) with one neutral */
@@ -615,6 +615,7 @@
       else if ((el = t.closest("[data-t]"))) { var it = TRAY[+el.dataset.t]; if (it && !it.gone) { drag.k = "tray"; drag.pc = it.pc; } else drag.k = "none"; }
       else if ((el = t.closest("[data-p]"))) { drag.k = "lead"; drag.from = el.dataset.p; }
       else if ((el = t.closest("[data-l]"))) { drag.k = "leadsel"; drag.i = +el.dataset.l; }
+      else if ((el = t.closest("[data-cc]"))) { drag.k = "coil"; drag.i = +el.dataset.cc; drag.y0 = q[1]; drag.o0 = (state.cc.o || [0, 0])[drag.i] || 0; }
       else if (t.closest("[data-u]")) { drag.k = "unit"; }
       else { var np = nearestPoint(q, Math.max(13, px(22))); if (np) { drag.k = "lead"; drag.from = np; } else { drag.k = "pan"; drag.vb0 = { x: vb.x, y: vb.y }; } }
       evt.preventDefault();
@@ -637,6 +638,10 @@
         drag.slot = sl; moving(true);
         ghost((sl ? '<rect class="wb-target" x="' + (g.x - (g.h ? 32 : 18)) + '" y="' + (g.y - (g.h ? 18 : 32)) + '" width="' + (g.h ? 64 : 36) + '" height="' + (g.h ? 36 : 64) + '" rx="6"/>' : "") + partSvg(pc, g, "drag"));
         if (drag.k === "part") { var me = svg.querySelector('[data-s="' + drag.id + '"]'); if (me) me.style.opacity = ".25"; }
+      } else if (drag.k === "coil") {   // slide one coil up or down its leg
+        if (!drag.snapped) { snap(); drag.snapped = true; }
+        if (!state.cc.o) state.cc.o = [0, 0];
+        state.cc.o[drag.i] = Math.round(clamp(drag.o0 + (q[1] - drag.y0) / CCS, 0, 700)); render();
       } else if (drag.k === "unit") {
         var to = onBoard(q) ? snapUnit(q) : null, gp = to ? ccCentre(to.r, to.c) : q; drag.to = to; moving(true);
         ghost((to ? '<rect class="wb-target" x="' + (gp[0] - 100) + '" y="' + (gp[1] - 172) + '" width="200" height="364" rx="12"/>' : "") + ccBody(gp[0], gp[1], !!state.cc.f, "drag"));
@@ -663,9 +668,11 @@
         else if (d.slot && d.slot !== d.id) { snap(); state.parts[d.slot] = state.parts[d.id]; delete state.parts[d.id]; sel = null; commit(); }
         else if (!d.slot) { snap(); delete state.parts[d.id]; sel = null; commit(); }
         else render();
+      } else if (d.k === "coil") {
+        if (!d.moved) { sel = sel && sel.k === "unit" ? null : { k: "unit" }; render(); } else commit();
       } else if (d.k === "unit") {
         if (!d.moved) { sel = sel && sel.k === "unit" ? null : { k: "unit" }; render(); }
-        else { snap(); state.cc = d.to || { m: false, r: 0, c: 0, f: !!state.cc.f }; sel = null; commit(); }
+        else { snap(); state.cc = d.to || { m: false, r: 0, c: 0, f: !!state.cc.f, o: (state.cc.o || [0, 0]).slice() }; sel = null; commit(); }
       } else if (d.k === "tray") {
         if (d.moved && d.slot) {
           snap(); var np = JSON.parse(JSON.stringify(d.pc));
