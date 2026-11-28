@@ -340,6 +340,10 @@
     /* ---------- Circuits 2: variac, coupled coils, three-phase supply, wattmeter ---------- */
     function box(x, y, title, sub) { var w = 378, h = 200; rect(x + 3, y + 5, w, h, "wb-sh", 10); rect(x, y, w, h, "wb-case", 10); text(title, x + 18, y + 26, "wb-lbl", "start"); if (sub) text(sub, x + w - 16, y + 26, "wb-tiny", "end"); }
     function drawVariac(x, y) {
+      if (opts.fixedAC) {   // the bench AC outlet of the coupled-coil lab: two jacks, always on, nothing to set
+        rect(x + 3, y + 5, 378, 120, "wb-sh", 10); rect(x, y, 378, 120, "wb-case", 10); text("AC · مصدر الطاولة", x + 18, y + 26, "wb-lbl", "start"); text(opts.fixedAC + " V rms · 60 Hz", x + 362, y + 26, "wb-tiny", "end");
+        jack("va.L", x + 120, y + 78, "red", "L", 28); jack("va.N", x + 258, y + 78, "blue", "N", 28); return;
+      }
       var va = I.va; box(x, y, "VARIAC · محول متغير", "0–30 V rms · 60 Hz");
       o('<circle cx="' + (x + 118) + '" cy="' + (y + 110) + '" r="58" fill="#f4f1e8" stroke="#8a8f98" stroke-width="2"/>');
       for (var k = 0; k <= 6; k++) { var a = (-140 + 280 * k / 6) * Math.PI / 180; text("" + k * 5, x + 118 + Math.sin(a) * 46, y + 114 - Math.cos(a) * 46, "wb-tiny"); }
@@ -538,6 +542,7 @@
     /* ---------- render ---------- */
     function render() {
       I = state.inst; P = {}; out = [];
+      if (opts.fixedAC && I.va) { I.va.on = true; I.va.v = opts.fixedAC; }   // a fixed bench AC source (no panel controls), see drawVariac
       if (!I.sc.stop || !R) R = S.read(state, { only: allInst() }); else { var keep = R.sc; R = S.read(state, { only: allInst() }); R.sc = keep; }
       o('<defs><radialGradient id="wb-glow"><stop offset="0" stop-color="#fffbe0" stop-opacity=".85"/><stop offset="1" stop-color="#fffbe0" stop-opacity="0"/></radialGradient>' +
         '<linearGradient id="wb-desk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eceef1"/><stop offset="1" stop-color="#dfe2e7"/></linearGradient></defs>');
@@ -553,7 +558,7 @@
         if (has("rb")) { drawDecade("rb", 1206, by, "RESISTANCE DECADE BOX", rbLabels(I.rb.d.length), "R = " + si(S.rbValue(I), "Ω")); by += 214; }
         if (has("lb")) { drawDecade("lb", 1206, by, "LAB INDUCTANCE DECADE BOX", ["×10 mH", "×1 mH", "×0.1 mH"], "L = " + si(S.lbValue(I), "H")); by += 214; }
         if (has("cb")) { drawDecade("cb", 1206, by, "CAPACITANCE DECADE BOX", ["×1 µF", "×0.1 µF"], "C = " + si(S.cbValue(I), "F")); by += 214; }
-        if (has("va")) { drawVariac(1206, by); by += 214; }
+        if (has("va")) { drawVariac(1206, by); by += opts.fixedAC ? 134 : 214; }
         if (has("cc")) { drawCoils(1206, by); by += CCH + 14; }
         var shelf = !has("fg") && !has("ps") && !has("sc");   // an empty top shelf: the three-phase supply and the wattmeter go there
         if (has("tp")) { if (shelf) drawTP(420, 36); else { drawTP(1206, by); by += 228; } }

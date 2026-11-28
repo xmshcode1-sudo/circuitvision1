@@ -49,7 +49,7 @@
   function benchSvg(e, L) {
     if (!CV.clabBench || !e.inst) return null;
     var d = document.createElement("div"); d.style.cssText = "position:absolute;left:-5000px;width:1220px"; document.body.appendChild(d);
-    var b = CV.clabBench.mount(d, { key: "vid-" + e.id, inst: e.inst, kit: e.kit });
+    var b = CV.clabBench.mount(d, { key: "vid-" + e.id, inst: e.inst, kit: e.kit, fixedAC: e.fixedAC });
     b.reset(); if (e.inst.indexOf("rb") > -1) b.set({ rb: { d: [0, 0, 0, 0, 0] } });
     var set = JSON.parse(JSON.stringify(L.set || {})), term = set.fgTerm; delete set.fgTerm;
     if (term) { var r = CV.clabCheck.solveL(e, L, {}, false); set.fg = set.fg || {}; set.fg.vpp = Math.round(r.state.inst.fg.vpp * 1000) / 1000; }

@@ -26,7 +26,7 @@
   function settingsText(e, L) {
     var st = L.set || {}, out = [];
     if (st.ps && st.ps.on) out.push("المصدر المستمر: MASTER على " + st.ps.m.v + " V.");
-    if (st.va && st.va.on) out.push("الـ Variac على " + st.va.v + " V (RMS).");
+    if (st.va && st.va.on && !e.fixedAC) out.push("الـ Variac على " + st.va.v + " V (RMS).");
     if (st.fg && st.fg.on) out.push("المولّد: موجة " + (st.fg.w === "sq" ? "مربعة" : "جيبية") + " بتردد " + si(st.fg.f, "Hz") + "، و" + (st.fgTerm ? "الجهد على طرفيه " + (+st.fgTerm.toPrecision(3)) + " Vpp وهو موصول بالدائرة" : "السعة " + st.fg.vpp + " Vpp" + (st.fg.off ? " والإزاحة " + st.fg.off + " V" : "")) + ".");
     if (st.tp && st.tp.on) out.push("شغّل المصدر ثلاثي الطور.");
     if (st.rb && used(L, "rb")) out.push("صندوق المقاومات على " + si(S.rbValue({ rb: st.rb }), "Ω") + ".");
