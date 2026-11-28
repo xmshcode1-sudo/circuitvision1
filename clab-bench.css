@@ -226,7 +226,17 @@ html.wb-lock, html.wb-lock body { overflow: hidden; }
 html.wb-lock .lg-ref { top: calc(env(safe-area-inset-top, 0px) + 150px); }
 .wb-pop-tag { display: inline-block; unicode-bidi: isolate; font-weight: 600; color: var(--fg-2, #4a5568); margin-inline-start: 6px; }
 .wb-pop { z-index: 960; }
-.wb-core { fill: #5b6068; stroke: #3c4046; stroke-width: 1.2; } .wb-core-in { fill: #f4f4f1; }
+/* the coupled-coil unit (Circuits 2, Lab 3): white T-shaped carrier, copper coils, black plug feet */
+.wb-cc-body { fill: #f3f3ef; stroke: #c4c3b8; stroke-width: 5; }
+.wb-cc-hole { fill: #c2c0b4; }
+.wb-cc-win { fill: #8b887d; stroke: #6a675d; stroke-width: 4; }
+.wb-cc-wdot { fill: #1d1f22; }
+.wb-cc-plug { fill: #15181c; }
+.wb-cc-coil { fill: #b1451f; stroke: #6d2a10; stroke-width: 6; }
+.wb-cc-wind { stroke: rgba(60, 15, 5, .5); stroke-width: 5; }
+.wb-cc-lead { fill: none; stroke: #a9531f; stroke-width: 2.4; stroke-linecap: round; }
+.wb-cc-dot { fill: #3a3e45; opacity: .75; }
+.wb-cc-ring { stroke: rgba(0, 0, 0, .4); stroke-width: 1; }
 
 /* wires out of the way: while a part is carried, and with the «أسلاك شفافة» button */
 .wb-lead { transition: opacity .15s; }
