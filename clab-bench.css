@@ -228,12 +228,13 @@ html.wb-lock .lg-ref { top: calc(env(safe-area-inset-top, 0px) + 150px); }
 .wb-pop { z-index: 960; }
 /* the coupled-coil unit (Circuits 2, Lab 3): white T-shaped carrier, copper coils, black plug feet */
 .wb-cc-body { fill: #f3f3ef; stroke: #c4c3b8; stroke-width: 5; }
+.wb-cc-edge { fill: rgba(0, 0, 0, .06); stroke: #8e8b80; stroke-width: 4; pointer-events: none; }
+.wb-cc-mark { fill: none; stroke: #c2410c; stroke-width: 1.8; stroke-dasharray: 5 3; pointer-events: none; }
+.wb-cc-t { font-size: 8.5px; font-weight: 800; fill: #1f2937; pointer-events: none; }
 .wb-cc-hole { fill: #c2c0b4; }
-.wb-cc-win { fill: #8b887d; stroke: #6a675d; stroke-width: 4; }
 .wb-cc-plug { fill: #15181c; }
-.wb-cc-coil { fill: #b1451f; stroke: #6d2a10; stroke-width: 6; }
 .wb-cc-wind { stroke: rgba(60, 15, 5, .5); stroke-width: 5; }
-.wb-cc-ring { stroke: rgba(0, 0, 0, .4); stroke-width: 1; }
+.wb-cc-coil { fill: #b1451f; stroke: #6d2a10; stroke-width: 6; }
 
 /* wires out of the way: while a part is carried, and with the «أسلاك شفافة» button */
 .wb-lead { transition: opacity .15s; }
@@ -255,6 +256,6 @@ html.wb-lock .lg-ref { top: calc(env(safe-area-inset-top, 0px) + 150px); }
 .wb-rh-sl { fill: #1b1d22; stroke: #000; cursor: ew-resize; }
 .wb-rh-tick { stroke: #f2c200; stroke-width: 2; }
 .wb-cc-pill { fill: rgba(255, 255, 255, .92); stroke: rgba(0, 0, 0, .18); stroke-width: .8; }
-.wb-cc-n { font-size: 8.5px; font-weight: 700; fill: #fff; letter-spacing: .04em; }
+.wb-cc-n { font-size: 8px; font-weight: 700; fill: #4b5563; pointer-events: none; letter-spacing: .04em; }
 .wb-cc-slot { fill: none; stroke: #b9bcc0; stroke-width: 1.5; stroke-dasharray: 6 5; }
 .wb-cc:not(.drag) { cursor: grab; }

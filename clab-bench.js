@@ -53,15 +53,15 @@
       var rightN = ["rb", "lb", "cb", "va", "cc"].filter(function (k) { return inst.indexOf(k) > -1; }).length +
         (top3 ? ["tp", "wm"].filter(function (k) { return inst.indexOf(k) > -1; }).length + (inst.indexOf("pm") > -1 ? 236 / 214 : 0) : 0);
       var rhN = ["r1", "r2", "r3"].filter(function (k) { return inst.indexOf(k) > -1; }).length;
-      H = Math.max(H, 282 + rightN * 214 + (inst.indexOf("cc") > -1 ? 178 : 0) + rhN * 164 + 10, 654 + TRAY_H + 16);
+      H = Math.max(H, 282 + rightN * 214 + (inst.indexOf("cc") > -1 ? 206 : 0) + rhN * 164 + 10, 654 + TRAY_H + 16);
     }
     var W = MAINS || ["rb", "lb", "cb", "sc", "va", "cc", "tp", "wm", "pm", "r1"].some(function (k) { return inst.indexOf(k) > -1; }) ? 1600 : 1206;
     var xmOK = !!opts.extraMeters;   // the free lab can put more multimeters on the desk (state.xm lists them)
     if (xmOK) H = Math.max(H, 956 + 356 + 16);
     var marks = [], state = load() || fresh(), sel = null, undo = [], P = {}, SLOT = {}, R = null, drag = null, hold = {};
     var vb = { x: 0, y: 0, w: W, h: H };
-    function fresh() { return { parts: {}, leads: [], inst: S.defaults(), xm: [], cc: { m: false, x: 0, y: 0, f: false } }; }
-    function load() { try { var s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.inst) { if (!s.cc) s.cc = { m: false, x: 0, y: 0, f: false }; s.xm = xmOK && Array.isArray(s.xm) ? s.xm.filter(function (x) { return ["d3", "d4", "d5", "d6"].indexOf(x) > -1; }) : []; var d = S.defaults(); Object.keys(d).forEach(function (k) { if (!s.inst[k]) s.inst[k] = d[k]; }); return s; } } catch (e) {} return null; }
+    function fresh() { return { parts: {}, leads: [], inst: S.defaults(), xm: [], cc: { m: false, r: 0, c: 0, f: false } }; }
+    function load() { try { var s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.inst) { if (!s.cc || s.cc.r === undefined) s.cc = { m: false, r: 0, c: 0, f: false }; s.leads = (s.leads || []).filter(function (l) { return !/^cc\./.test(l[0] + "") || s.cc.m; }); s.xm = xmOK && Array.isArray(s.xm) ? s.xm.filter(function (x) { return ["d3", "d4", "d5", "d6"].indexOf(x) > -1; }) : []; var d = S.defaults(); Object.keys(d).forEach(function (k) { if (!s.inst[k]) s.inst[k] = d[k]; }); return s; } } catch (e) {} return null; }
     function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
     function allInst() { return inst.concat(state.xm || []); }
     function has(k) { return allInst().indexOf(k) > -1; }
@@ -349,49 +349,53 @@
       jack("va.L", x + 236, y + 146, "red", "L", 28); jack("va.N", x + 316, y + 146, "blue", "N", 28);
     }
     /* the coupled-coil unit of Circuits 2, Lab 3, drawn after the photo of the real one: a white T-shaped carrier with two windows, a copper coil
-       on each outer leg (N1 = 1000, N2 = 500) and two black plug feet. It is a loose piece: the student drags it from the desk onto the plug-in
-       board, can flip it (the two coils swap sides) or take it off again. Its four sockets (1 ●, 1', A, B) sit on the carrier. state.cc = { m: on the board?, x, y, f: flipped } */
-    var CCH = 392, CCS = 0.27, CCOX = 675, CCOY = 1482.5, CCPARK = [0, 0];
-    function ccDefault() { return [BX + 57 + PT / 2 + 3 * PT, BY + 62 + 4 * (PT / 2)]; }
-    function ccXY(px, py, f, cx, cy) { return [r2(cx + (f ? -1 : 1) * (px - CCOX) * CCS), r2(cy + (py - CCOY) * CCS)]; }
-    function ccPos() { var c = state.cc; return c.m ? [c.x, c.y] : CCPARK; }
-    function ccBody(cx, cy, f, cls) {   // the carrier, coils and feet, no sockets; drawn in the photo's own coordinates, mirrored when flipped
-      var g = '<g class="wb-cc ' + cls + '"' + (cls ? "" : ' data-u="1"') + '><g transform="translate(' + r2(cx) + ' ' + r2(cy) + ') scale(' + (f ? -CCS : CCS) + ' ' + CCS + ') translate(' + -CCOX + ' ' + -CCOY + ')">', i, j;
-      g += '<rect x="360" y="940" width="650" height="1115" rx="26" fill="rgba(20,30,50,.22)"/><rect class="wb-cc-body" x="350" y="925" width="650" height="1115" rx="26"/>';
-      [[500, 972], [580, 972], [675, 972], [770, 972], [855, 972], [490, 1985], [572, 1985], [755, 1985], [838, 1985], [930, 1985]].forEach(function (q) { g += '<circle class="wb-cc-hole" cx="' + q[0] + '" cy="' + q[1] + '" r="9"/>'; });
-      for (j = 1090; j < 1900; j += 118) g += '<circle class="wb-cc-hole" cx="675" cy="' + j + '" r="9"/>';
-      for (j = 1445; j < 2000; j += 115) g += '<circle class="wb-cc-hole" cx="405" cy="' + j + '" r="9"/><circle class="wb-cc-hole" cx="940" cy="' + j + '" r="9"/>';
-      g += '<rect class="wb-cc-win" x="455" y="1030" width="160" height="900" rx="6"/><rect class="wb-cc-win" x="735" y="1030" width="150" height="900" rx="6"/>';
+       on each outer leg (N1 = 1000, N2 = 500) and two black plug feet. It has no sockets of its own: it stands on the plug-in board and its two
+       windows leave four fields of the board free; the coil ends are wired inside to those fields (coil 1 and coil 2 each to the top and the bottom
+       field of their window), and the student plugs leads into the fields. It is a loose piece: dragged from the desk onto the board (snapping so the
+       windows sit over fields), flipped (the coils swap sides) or taken off again. state.cc = { m: on the board?, r, c: first field row / left window
+       column, f: flipped }. The simulator reads the same state (clab-sim.js) to know which fields the coil ends are joined to. */
+    var CCH = 420, CCS = PT / 275, CCOX = 672.5, CCOY = 1482.5, CCPARK = [0, 0], CCROWS = [0, 2];
+    function ccDefault() { return { m: true, r: 1, c: 3, f: false }; }
+    function ccCentre(r, c) { var t = tc(r, c); return [t[0] + PT / 2, t[1] + (CCOY - 1305) * CCS]; }
+    function ccPos() { var c = state.cc; return c.m ? ccCentre(c.r, c.c) : CCPARK; }
+    function ccBody(cx, cy, f, cls) {   // the carrier, coils and feet, drawn in the photo's own coordinates, mirrored when flipped
+      var g = '<g class="wb-cc ' + cls + '"' + (cls ? "" : ' data-u="1"') + '><g transform="translate(' + r2(cx) + ' ' + r2(cy) + ') scale(' + r2(f ? -CCS : CCS) + ' ' + r2(CCS) + ') translate(' + -CCOX + ' ' + -CCOY + ')">', i, j;
+      g += '<rect x="360" y="940" width="650" height="1115" rx="26" fill="rgba(20,30,50,.2)" pointer-events="none"/>';
+      g += '<path class="wb-cc-body" fill-rule="evenodd" d="M376 925h598a26 26 0 0 1 26 26v1063a26 26 0 0 1-26 26h-598a26 26 0 0 1-26-26v-1063a26 26 0 0 1 26-26zM435 1030h200v930h-200zM710 1030h200v930h-200z"/>';
+      g += '<rect class="wb-cc-edge" x="435" y="1030" width="200" height="930"/><rect class="wb-cc-edge" x="710" y="1030" width="200" height="930"/>';
+      [[500, 972], [580, 972], [675, 972], [770, 972], [855, 972], [490, 2000], [572, 2000], [755, 2000], [838, 2000], [930, 2000]].forEach(function (q) { g += '<circle class="wb-cc-hole" cx="' + q[0] + '" cy="' + q[1] + '" r="9"/>'; });
+      for (j = 1090; j < 1960; j += 118) g += '<circle class="wb-cc-hole" cx="672" cy="' + j + '" r="9"/>';
       g += '<rect class="wb-cc-plug" x="495" y="2040" width="58" height="85" rx="8"/><rect class="wb-cc-plug" x="758" y="2040" width="58" height="85" rx="8"/>';
-      [[300, 200, 205], [848, 182, 198]].forEach(function (c) {   // the two copper coils on the outer legs
+      [[300, 170, 205], [870, 160, 198]].forEach(function (c) {   // the two copper coils on the outer legs
         g += '<rect class="wb-cc-coil" x="' + c[0] + '" y="1035" width="' + c[1] + '" height="' + c[2] + '" rx="14"/>';
         for (i = 22; i < c[1] - 8; i += 22) g += '<line class="wb-cc-wind" x1="' + (c[0] + i) + '" y1="1045" x2="' + (c[0] + i) + '" y2="' + (1025 + c[2]) + '"/>';
         g += '<rect x="' + (c[0] + c[1] * 0.3) + '" y="1050" width="' + c[1] * 0.2 + '" height="' + (c[2] - 30) + '" rx="8" fill="rgba(255,190,130,.3)"/><rect x="' + c[0] + '" y="1035" width="26" height="' + c[2] + '" rx="12" fill="rgba(25,6,0,.42)"/>';
       });
-      return g + '<rect class="wb-hit" x="300" y="925" width="730" height="1200" fill="transparent"/></g></g>';
+      return g + '</g></g>';
     }
-    function csock(id, x, y, color) {
-      P[id] = [x, y];
-      o('<g class="wb-pt" data-p="' + id + '"><circle class="wb-cc-ring wb-' + color + '" cx="' + x + '" cy="' + y + '" r="10"/><circle class="wb-so" cx="' + x + '" cy="' + y + '" r="6.4"/><circle class="wb-so-in" cx="' + x + '" cy="' + y + '" r="3.6"/><circle class="wb-hit" cx="' + x + '" cy="' + y + '" r="16"/></g>');
-    }
-    function ccPill(t, x, y, side) { var w = t.length * 6.6 + 9; o('<rect class="wb-cc-pill" x="' + r2(side < 0 ? x - w : x) + '" y="' + (y - 10) + '" width="' + w + '" height="19" rx="5"/>'); text(t, side < 0 ? x - 4.5 : x + 4.5, y + 4, "wb-lbl", side < 0 ? "end" : "start"); }
+    function ccTag(t, x, y) { var w = t.length * 5.6 + 7; o('<rect class="wb-cc-pill" x="' + r2(x - w / 2) + '" y="' + (y - 8) + '" width="' + r2(w) + '" height="16" rx="4"/><text class="wb-cc-t" x="' + x + '" y="' + (y + 3.2) + '" text-anchor="middle">' + t + '</text>'); }
     function drawCoils(x, y) {
-      var w = 378, h = CCH, c = state.cc, f = !!c.f, cx, cy;
+      var w = 378, h = CCH, c = state.cc, f = !!c.f, pos, k;
       rect(x + 3, y + 5, w, h, "wb-sh", 10); rect(x, y, w, h, "wb-case", 10);
       text("COUPLED COILS · ملفان على قلب حديدي", x + 18, y + 26, "wb-lbl", "start"); text("1000 / 500 TURNS", x + w - 16, y + 26, "wb-tiny", "end");
-      CCPARK = [x + w / 2, y + 205];
-      if (c.m) { o('<rect class="wb-cc-slot" x="' + (x + 100) + '" y="' + (y + 52) + '" width="178" height="310" rx="14"/>'); text("الوحدة على اللوحة", x + w / 2, y + 200, "wb-tiny"); text("اضغط عليها لقلبها أو فكها", x + w / 2, y + 216, "wb-tiny"); }
+      CCPARK = [x + w / 2, y + 212];
+      if (c.m) { o('<rect class="wb-cc-slot" x="' + (x + 84) + '" y="' + (y + 46) + '" width="210" height="350" rx="14"/>'); text("الوحدة على اللوحة", x + w / 2, y + 206, "wb-tiny"); text("اضغط عليها لقلبها أو فكها", x + w / 2, y + 222, "wb-tiny"); }
       else text("اسحب الوحدة إلى اللوحة", x + w / 2, y + h - 8, "wb-tiny");
-      cx = c.m ? c.x : CCPARK[0]; cy = c.m ? c.y : CCPARK[1];
-      o(ccBody(cx, cy, f, ""));
-      [["cc.1", 405, 972, "red", "1 ●"], ["cc.1'", 405, 1335, "black", "1'"], ["cc.A", 950, 972, "red", "A"], ["cc.B", 945, 1335, "black", "B"]].forEach(function (k) {
-        var q = ccXY(k[1], k[2], f, cx, cy), left = q[0] < cx; csock(k[0], q[0], q[1], k[3]); ccPill(k[4], q[0] + (left ? -15 : 15), q[1], left ? -1 : 1);
+      pos = c.m ? ccCentre(c.r, c.c) : CCPARK;
+      o(ccBody(pos[0], pos[1], f, ""));
+      if (!c.m) return;
+      var cols = f ? [c.c + 1, c.c] : [c.c, c.c + 1];   // window column of coil 1 and of coil 2
+      [["cc.1", 0, 0, "1 ●"], ["cc.1'", 0, 1, "1'"], ["cc.A", 1, 0, "A"], ["cc.B", 1, 1, "B"]].forEach(function (q) {
+        var col = cols[q[1]], row = c.r + CCROWS[q[2]], t = tc(row, col), hole = P["t:" + row + ":" + col + ":4"];
+        if (hole) P[q[0]] = hole;   // the coil end is the whole field: leads to "cc.1" and so on land on its middle socket
+        o('<rect class="wb-cc-mark" x="' + (t[0] - 27) + '" y="' + (t[1] - 27) + '" width="54" height="54" rx="9"/>');
+        ccTag(q[3], pos[0] + (col === c.c ? -1 : 1) * PT * 1.03, t[1]);
       });
-      [[535, "N1 = 1000"], [810, "N2 = 500"]].forEach(function (n) { var q = ccXY(n[0], 1600, f, cx, cy); o('<text class="wb-cc-n" transform="translate(' + q[0] + ' ' + q[1] + ') rotate(-90)" text-anchor="middle">' + n[1] + '</text>'); });
+      [[0, "N1 = 1000"], [1, "N2 = 500"]].forEach(function (n) { var sx = (cols[n[0]] === c.c ? -1 : 1) * PT * 1.03; o('<text class="wb-cc-n" transform="translate(' + r2(pos[0] + sx) + ' ' + r2(pos[1] + 29) + ') rotate(-90)" text-anchor="middle">' + n[1] + '</text>'); });
     }
-    function snapUnit(q) {   // the unit sits on the board between two columns of fields, on the half-field rows
-      var hx = BX + 57 + PT / 2, y0 = BY + 62, qx = clamp(q[0], hx, hx + 7 * PT), qy = clamp(q[1], BY + 170, BY + BH - 180);
-      return [hx + Math.round((qx - hx) / PT) * PT, y0 + Math.round((qy - y0) / (PT / 2)) * (PT / 2)];
+    function snapUnit(q) {   // the unit sits with its windows over two neighbouring columns of fields; r is the first free field row
+      var c0 = tc(0, 0), cc = clamp(Math.round((q[0] - PT / 2 - c0[0]) / PT), 0, COLS - 2), rr = clamp(Math.round((q[1] - (CCOY - 1305) * CCS - c0[1]) / PT), 0, ROWS - 3);
+      return { m: true, r: rr, c: cc, f: !!state.cc.f };
     }
     var LTR = ' direction="ltr" unicode-bidi="embed"';
     /* the LD three-phase extra-low-voltage transformer of the lab: two stars (6 V / 10 V and 23 V / 40 V) with one neutral */
@@ -634,8 +638,8 @@
         ghost((sl ? '<rect class="wb-target" x="' + (g.x - (g.h ? 32 : 18)) + '" y="' + (g.y - (g.h ? 18 : 32)) + '" width="' + (g.h ? 64 : 36) + '" height="' + (g.h ? 36 : 64) + '" rx="6"/>' : "") + partSvg(pc, g, "drag"));
         if (drag.k === "part") { var me = svg.querySelector('[data-s="' + drag.id + '"]'); if (me) me.style.opacity = ".25"; }
       } else if (drag.k === "unit") {
-        var onb = onBoard(q), to = onb ? snapUnit(q) : null, gp = to || q; drag.to = to; moving(true);
-        ghost((to ? '<rect class="wb-target" x="' + (to[0] - 92) + '" y="' + (to[1] - 154) + '" width="184" height="328" rx="12"/>' : "") + ccBody(gp[0], gp[1], !!state.cc.f, "drag"));
+        var to = onBoard(q) ? snapUnit(q) : null, gp = to ? ccCentre(to.r, to.c) : q; drag.to = to; moving(true);
+        ghost((to ? '<rect class="wb-target" x="' + (gp[0] - 100) + '" y="' + (gp[1] - 172) + '" width="200" height="364" rx="12"/>' : "") + ccBody(gp[0], gp[1], !!state.cc.f, "drag"));
         var me2 = svg.querySelector('[data-u]'); if (me2) me2.style.opacity = ".25";
       } else if (drag.k === "ctl" && drag.canDrag) { dragCtl(drag.c, drag.v0, dxp - dyp, q); }
       else if (drag.k === "pan") { var rr = svg.getBoundingClientRect(); vb.x = drag.vb0.x - dxp * vb.w / rr.width; vb.y = drag.vb0.y - dyp * vb.h / rr.height; setVB(); }
@@ -661,7 +665,7 @@
         else render();
       } else if (d.k === "unit") {
         if (!d.moved) { sel = sel && sel.k === "unit" ? null : { k: "unit" }; render(); }
-        else { snap(); state.cc = { m: !!d.to, x: d.to ? d.to[0] : 0, y: d.to ? d.to[1] : 0, f: !!state.cc.f }; sel = null; commit(); }
+        else { snap(); state.cc = d.to || { m: false, r: 0, c: 0, f: !!state.cc.f }; sel = null; commit(); }
       } else if (d.k === "tray") {
         if (d.moved && d.slot) {
           snap(); var np = JSON.parse(JSON.stringify(d.pc));
@@ -823,7 +827,7 @@
     function placeTool() {
       if (!sel || sel.k === "pt") { tool.hidden = true; markSel(); return; }
       var q, html;
-      if (sel.k === "unit") { var up = ccPos(); q = [up[0], up[1] - 156];
+      if (sel.k === "unit") { var up = ccPos(); q = [up[0], up[1] - 176];
         html = '<button type="button" data-t="flip">⇄ اقلب الجهتين</button>' + (state.cc.m ? '<button type="button" data-t="off" class="bad">فك من اللوحة</button>' : '<button type="button" data-t="on" class="pri">ركّبها على اللوحة</button>'); }
       else if (sel.k === "part") { var g = slotGeom(sel.id); if (!g || !state.parts[sel.id]) { sel = null; tool.hidden = true; return; } q = [g.x, g.y - 30]; var sp = state.parts[sel.id];
         html = (sp.t === "S" ? '<button type="button" data-t="sw">' + (sp.on ? "افتح المفتاح" : "سكّر المفتاح") + '</button>' : opts.edit && /^[RLC]$/.test(sp.t) ? '<button type="button" data-t="val" class="pri">✎ غيّر القيمة · ' + esc(si(sp.v, sp.t === "R" ? "Ω" : sp.t === "L" ? "H" : "F")) + '</button>' : "") +
@@ -838,7 +842,7 @@
     tool.addEventListener("click", function (evt) {
       var b = evt.target.closest("[data-t]"); if (!b || !sel) return; var t = b.dataset.t;
       if (sel.k === "unit") {
-        snap(); if (t === "flip") state.cc.f = !state.cc.f; else if (t === "off") state.cc.m = false; else if (t === "on") { var dm = ccDefault(); state.cc.m = true; state.cc.x = dm[0]; state.cc.y = dm[1]; }
+        snap(); if (t === "flip") state.cc.f = !state.cc.f; else if (t === "off") state.cc.m = false; else if (t === "on") { var dm = ccDefault(); state.cc.m = true; state.cc.r = dm.r; state.cc.c = dm.c; }
         return commit();
       }
       if (sel.k === "part") {
@@ -880,7 +884,7 @@
         snap();
         state.parts = JSON.parse(JSON.stringify(layout.parts || {})); state.leads = JSON.parse(JSON.stringify(layout.leads || []));
         if (layout.set) deepSet(state.inst, layout.set);
-        if (has("cc")) { var dm = ccDefault(); state.cc = { m: true, x: dm[0], y: dm[1], f: false }; }
+        if (has("cc")) state.cc = ccDefault();
         sel = null; commit();
       },
       set: function (s) { deepSet(state.inst, s); commit(); },

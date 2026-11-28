@@ -165,7 +165,15 @@
     if (on("va") && inst.va) {   // variac: adjustable 60 Hz AC, output floating
       if ((inst.va.on || opt.allSrc) && !opt.dead) els.push({ k: "V", a: "va.L", b: "va.N", ac: inst.va.v * Math.SQRT2, f: 60, id: "va", src: "va" });
     }
-    if (on("cc")) els.push({ k: "X", a: "cc.1", b: "cc.1'", c: "cc.B", d: "cc.A", id: "cc" });
+    if (on("cc")) {
+      /* on the bench the unit stands on the plug-in board with no sockets of its own: its coil ends are the board fields left free by its two
+         windows (state.cc = { m, r, c, f }); off the board they are connected to nothing. A state without state.cc (the ready circuits, the
+         checker) keeps the four terminals as plain points. */
+      var cu = state.cc;
+      if (cu && cu.m) { var cl = cu.f ? [cu.c + 1, cu.c] : [cu.c, cu.c + 1], tl = function (r, c) { return "t:" + r + ":" + c; };
+        union("cc.1", tl(cu.r, cl[0])); union("cc.1'", tl(cu.r + 2, cl[0])); union("cc.A", tl(cu.r, cl[1])); union("cc.B", tl(cu.r + 2, cl[1])); }
+      els.push({ k: "X", a: "cc.1", b: "cc.1'", c: "cc.B", d: "cc.A", id: "cc" });
+    }
     if (on("tp") && inst.tp) {   // three-phase supply: A, B, C and the neutral N (earthed)
       union("tp.N", "earth");
       union("tp.n", "tp.N");   // the two stars share the neutral (drawn joined on the panel)
