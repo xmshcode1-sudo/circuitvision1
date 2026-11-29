@@ -25,9 +25,9 @@
         ["@text{first copy: } 0.5 @text{ at } n = 0, 1, 2; @quad @text{second: } 2 @text{ at } n = 1, 2, 3", "Place them.", "نضعهما."],
         ["y[0] = 0.5, @ y[1] = 2.5, @ y[2] = 2.5, @ y[3] = 2", "Add column by column.", "نجمع عمودًا عمودًا."]],
         fig: P({ x: [-2, 5], y: [-0.3, 2.9], xl: "n", yl: "y[n]", items: [{ dt: stems({ 0: 0.5, 1: 2.5, 2: 2.5, 3: 2 }), c: 3 }] }) }],
-      ["quiz", Q(0, "The impulse response $h[n]$ is the output when the input is:", ["$\\delta[n]$", "$u[n]$", "zero"], ["By definition.", "That gives the step response.", "A linear system gives zero."], ["The simplest input.", "أبسط دخل."])],
+      ["quiz", Q(0, "The impulse response $h[n]$ is the output when the input is:", ["$u[n]$", "$\\delta[n]$", "zero"], ["That gives the step response.", "By definition.", "A linear system gives zero."], ["The simplest input.", "أبسط دخل."])],
       ["quiz", Q(1, "$x[n] = 3\\delta[n] + \\delta[n-2]$. Then $y[n] =$", ["$3h[n] + h[n-2]$", "$4h[n]$", "$3h[n] h[n-2]$"], ["Linearity and time invariance.", "The shift matters.", "We add, not multiply."], ["Each impulse gives a shifted $h$.", "كل دفعة تعطي h مزاحة."])],
-      ["quiz", Q(2, "Length of the convolution of signals of lengths 4 and 2:", ["5", "6", "8"], ["$N_1 + N_2 - 1$.", "You forgot the $-1$.", "Lengths do not multiply."], ["$4 + 2 - 1$.", "4 + 2 − 1."])],
+      ["quiz", Q(2, "Length of the convolution of signals of lengths 4 and 2:", ["6", "5", "8"], ["You forgot the $-1$.", "$N_1 + N_2 - 1$.", "Lengths do not multiply."], ["$4 + 2 - 1$.", "4 + 2 − 1."])],
       ["sum", { math: ["y[n] = @Sigma_k x[k] h[n - k]"], beats: [["Impulse response plus LTI gives the output of any input.", "الاستجابة النبضية مع LTI تعطي خرج أي دخل."]] }]
     ]
   });
@@ -54,7 +54,7 @@
         ["y[n] = @Sigma_{k=1}^{n} (1/2)^{k-1} = @Sigma_{r=0}^{n-1} (1/2)^r", "Let $r = k - 1$.", "نضع r = k − 1."],
         ["y[n] = 2[1 - (1/2)^n], @quad n @ge 1", "Geometric sum.", "المجموع الهندسي."]],
         fig: P({ x: [-2, 10], y: [-0.2, 2.2], xl: "n", yl: "y[n]", items: [{ dt: function (n) { return n >= 1 ? 2 * (1 - Math.pow(0.5, n)) : 0; }, c: 3 }, { hline: 2, c: 4 }] }) }],
-      ["quiz", Q(0, "The first step of graphical convolution:", ["flip $h[k]$ to $h[-k]$", "add", "multiply $x$ by $h$ directly"], ["Then shift by $n$.", "Adding is last.", "We multiply $x[k]$ by $h[n-k]$."], ["Fold first.", "الطي أولًا."])],
+      ["quiz", Q(0, "The first step of graphical convolution:", ["add", "flip $h[k]$ to $h[-k]$", "multiply $x$ by $h$ directly"], ["Adding is last.", "Then shift by $n$.", "We multiply $x[k]$ by $h[n-k]$."], ["Fold first.", "الطي أولًا."])],
       ["quiz", Q(1, "If $x[k]$ and $h[n-k]$ do not overlap at some $n$, $y[n]$ is:", ["zero", "1", "undefined"], ["All products vanish.", "Nothing to sum.", "It is defined and zero."], ["Products of zero.", "حاصلات صفرية."])],
       ["quiz", Q(2, "$\\sum_{k=0}^{3} (1/2)^k =$", ["15/8", "2", "7/4"], ["$(1 - 1/16)/(1/2)$.", "That is the sum to infinity.", "There are four terms."], ["Four terms.", "أربعة حدود."])],
       ["sum", { math: ["@text{flip} @to @text{shift} @to @text{multiply} @to @text{sum}"], beats: [["Split into intervals of overlap.", "قسّم إلى فترات التداخل."]] }]
@@ -82,8 +82,8 @@
         ["-2 @lt t @lt 0: @quad @frac{t^2}{2} + 2t + 2", "First interval.", "الفترة الأولى."],
         ["0 @lt t @lt 2: @quad 2 + 2t, @quad t @gt 2: @quad 6", "Then constant.", "ثم ثابتة."]],
         fig: P({ x: [-4, 5], y: [-0.5, 6.6], xl: "t", yl: "y(t)", items: [{ ct: function (t) { return t < -2 ? 0 : t < 0 ? t * t / 2 + 2 * t + 2 : t < 2 ? 2 + 2 * t : 6; }, c: 3 }] }) }],
-      ["quiz", Q(0, "In $\\int x(\\tau)h(t-\\tau)d\\tau$ we integrate over:", ["$\\tau$", "$t$", "both"], ["$\\tau$ is the dummy variable.", "$t$ stays fixed.", "Only $\\tau$."], ["$t$ sets the shift.", "t يحدد الإزاحة."])],
-      ["quiz", Q(1, "$u(t) * u(t) =$", ["$t u(t)$", "$u(t)$", "$\\delta(t)$"], ["$\\int_0^t 1 d\\tau = t$: a ramp.", "The integral grows.", "Not an impulse."], ["Integrate 1 from 0 to $t$.", "كامل 1 من 0 إلى t."])],
+      ["quiz", Q(0, "In $\\int x(\\tau)h(t-\\tau)d\\tau$ we integrate over:", ["$t$", "$\\tau$", "both"], ["$t$ stays fixed.", "$\\tau$ is the dummy variable.", "Only $\\tau$."], ["$t$ sets the shift.", "t يحدد الإزاحة."])],
+      ["quiz", Q(1, "$u(t) * u(t) =$", ["$u(t)$", "$t u(t)$", "$\\delta(t)$"], ["The integral grows.", "$\\int_0^t 1 d\\tau = t$: a ramp.", "Not an impulse."], ["Integrate 1 from 0 to $t$.", "كامل 1 من 0 إلى t."])],
       ["quiz", Q(2, "Why is it called convolution?", ["one signal is folded", "it differentiates", "it only multiplies"], ["Fold then slide.", "No derivative.", "Folding is the key."], ["Reverse then shift.", "عكس ثم إزاحة."])],
       ["sum", { math: ["y(t) = @int x(@tau) h(t - @tau) d@tau"], beats: [["Fold, slide, multiply, integrate; one integral per interval.", "اطوِ ومرّر واضرب وكامل، تكامل لكل فترة."]] }]
     ]
@@ -109,8 +109,8 @@
       ["ex", { title: "Example 2", q: ["Check that $h' = \\delta[n] - \\delta[n-1]$ inverts $h = u[n]$, and decide stability.", "تحقق أن h' = δ[n] − δ[n−1] عكس h = u[n] واحكم على الاستقرار."], steps: [
         ["h * h' = u[n] - u[n-1] = @delta[n]", "The cascade is the identity.", "التوالي هو المحايد."],
         ["@Sigma |u[n]| = @inf @Rightarrow @text{unstable}", "Not absolutely summable.", "غير قابل للجمع المطلق."]] }],
-      ["quiz", Q(0, "Two systems in series: total response", ["$h_1 * h_2$", "$h_1 + h_2$", "$h_1 h_2$"], ["Associativity.", "Addition is for parallel.", "Ordinary product is not convolution."], ["Series means convolve.", "التوالي يعني التفاف."])],
-      ["quiz", Q(1, "$h(t) = e^{2t}u(t)$ is:", ["causal and unstable", "causal and stable", "non-causal"], ["Zero before 0, integral infinite.", "It grows.", "$u(t)$ makes it zero before 0."], ["Is $\\int|h|$ finite?", "هل ∫|h| محدود؟"])],
+      ["quiz", Q(0, "Two systems in series: total response", ["$h_1 + h_2$", "$h_1 * h_2$", "$h_1 h_2$"], ["Addition is for parallel.", "Associativity.", "Ordinary product is not convolution."], ["Series means convolve.", "التوالي يعني التفاف."])],
+      ["quiz", Q(1, "$h(t) = e^{2t}u(t)$ is:", ["causal and stable", "causal and unstable", "non-causal"], ["It grows.", "Zero before 0, integral infinite.", "$u(t)$ makes it zero before 0."], ["Is $\\int|h|$ finite?", "هل ∫|h| محدود؟"])],
       ["quiz", Q(2, "A memoryless LTI system has response:", ["$K\\delta(t)$", "$u(t)$", "$\\delta(t-1)$"], ["$y = Kx$.", "That is an integrator.", "That is a delay."], ["Only the present input.", "الدخل الحالي فقط."])],
       ["sum", { math: ["@text{series: } *, @quad @text{parallel: } +"], beats: [["$h$ tells everything: memory, causality, stability.", "h تخبرنا بكل شيء: الذاكرة والسببية والاستقرار."]] }]
     ]

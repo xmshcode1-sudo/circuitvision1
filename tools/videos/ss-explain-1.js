@@ -26,9 +26,9 @@
         ["@text{the first two: deterministic}", "We know the value at any instant from the formula.", "نعرف قيمتهما من القانون."],
         ["e^{-at}: @text{CT}, @quad n @cos(@pi n/2): @text{DT}", "Their variables are $t$ and $n$.", "متغيراهما t و n."],
         ["@text{noise: random}", "Its value cannot be predicted at a given instant.", "لا يمكن توقع قيمتها."]] }],
-      ["quiz", Q(0, "Which one is a discrete-time signal?", ["$x[n] = (0.5)^n$", "$x(t) = \\cos 2t$", "$v(t)$ across a resistor"], ["Defined at integers only.", "Its variable is $t$.", "It changes continuously."], ["Look at the brackets.", "انظر إلى الأقواس."])],
-      ["quiz", Q(1, "$T_s = 2$ ms. The sample $x[5]$ is the signal at:", ["$t = 10$ ms", "$t = 5$ ms", "$t = 2.5$ ms"], ["$5 \\times 2$ ms.", "$x[n] = x(nT_s)$.", "Multiply, do not divide."], ["Time is $nT_s$.", "الزمن n·Ts."])],
-      ["quiz", Q(2, "Receiver noise in a communication system is:", ["random", "deterministic", "necessarily periodic"], ["Unpredictable.", "Its value is unknown in advance.", "Random signals do not repeat."], ["Can you predict it?", "هل تتوقعها؟"])],
+      ["quiz", Q(0, "Which one is a discrete-time signal?", ["$x(t) = \\cos 2t$", "$x[n] = (0.5)^n$", "$v(t)$ across a resistor"], ["Its variable is $t$.", "Defined at integers only.", "It changes continuously."], ["Look at the brackets.", "انظر إلى الأقواس."])],
+      ["quiz", Q(1, "$T_s = 2$ ms. The sample $x[5]$ is the signal at:", ["$t = 5$ ms", "$t = 10$ ms", "$t = 2.5$ ms"], ["$x[n] = x(nT_s)$.", "$5 \\times 2$ ms.", "Multiply, do not divide."], ["Time is $nT_s$.", "الزمن n·Ts."])],
+      ["quiz", Q(2, "Receiver noise in a communication system is:", ["deterministic", "random", "necessarily periodic"], ["Its value is unknown in advance.", "Unpredictable.", "Random signals do not repeat."], ["Can you predict it?", "هل تتوقعها؟"])],
       ["sum", { math: ["x[n] = x(n T_s)"], beats: [["CT uses round brackets, DT square.", "المستمر بأقواس دائرية والمتقطع بمربعة."], ["Always ask: deterministic? periodic? energy or power? even or odd?", "اسأل دائمًا: محددة؟ دورية؟ طاقة أم قدرة؟ زوجية أم فردية؟"]] }]
     ]
   });
@@ -55,8 +55,8 @@
         ["N_1 = @frac{2@pi}{@pi/3} = 6, @quad N_2 = @frac{2@pi}{@pi/4} = 8", "Each term alone.", "كل حد وحده."],
         ["N_0 = @frac{6 @cdot 8}{@text{gcd}(6, 8)} = @frac{48}{2} = 24", "The sum repeats every 24 samples.", "المجموع يتكرر كل 24 عيّنة."]] }],
       ["quiz", Q(0, "Period of $\\cos(4\\pi t + 1)$:", ["0.5 s", "2 s", "$4\\pi$ s"], ["$2\\pi/4\\pi$.", "You divided the wrong way.", "That is $\\omega_0$."], ["$T_0 = 2\\pi/\\omega_0$.", "T₀ = 2π/ω₀."])],
-      ["quiz", Q(1, "$\\sin 2t + \\sin \\pi t$ is:", ["aperiodic", "periodic with period $\\pi$", "periodic with period 2"], ["The ratio $\\pi/2$ is irrational.", "The ratio is not rational.", "The sum never repeats."], ["Is $T_1/T_2$ rational?", "هل T₁/T₂ كسرية؟"])],
-      ["quiz", Q(2, "$x[n] = \\cos(n/6)$:", ["aperiodic", "periodic with $N = 12\\pi$", "periodic with $N = 12$"], ["$N = 12\\pi k$ is never an integer.", "A DT period must be an integer.", "Here $\\omega_0 = 1/6$, not $\\pi/6$."], ["Is $\\omega_0/\\pi$ rational?", "هل ω₀/π كسرية؟"])],
+      ["quiz", Q(1, "$\\sin 2t + \\sin \\pi t$ is:", ["periodic with period $\\pi$", "aperiodic", "periodic with period 2"], ["The ratio is not rational.", "The ratio $\\pi/2$ is irrational.", "The sum never repeats."], ["Is $T_1/T_2$ rational?", "هل T₁/T₂ كسرية؟"])],
+      ["quiz", Q(2, "$x[n] = \\cos(n/6)$:", ["periodic with $N = 12\\pi$", "aperiodic", "periodic with $N = 12$"], ["A DT period must be an integer.", "$N = 12\\pi k$ is never an integer.", "Here $\\omega_0 = 1/6$, not $\\pi/6$."], ["Is $\\omega_0/\\pi$ rational?", "هل ω₀/π كسرية؟"])],
       ["sum", { math: ["N_0 = @frac{N_1 N_2}{@text{gcd}(N_1, N_2)}"], beats: [["CT: rational ratio of periods. DT: integer $N$.", "المستمرة: نسبة كسرية. المتقطعة: N صحيح."]] }]
     ]
   });
@@ -81,8 +81,8 @@
         ["|x_1|^2 = A^2 @Rightarrow P = A^2", "The complex exponential has constant magnitude.", "للأسّية المركّبة مقدار ثابت."],
         ["A^2 cos^2(@cdot) = @frac{A^2}{2}[1 + cos(2 @omega_0 t + 2@theta)]", "Half-angle identity.", "متطابقة نصف الزاوية."],
         ["P = @frac{A^2}{2}", "The cosine term averages to zero.", "حد cos متوسطه صفر."]] }],
-      ["quiz", Q(0, "Power of $6\\cos 50t$:", ["18", "36", "3"], ["$A^2/2 = 18$.", "That is $A^2$.", "Power depends on the square."], ["Real sinusoid: $A^2/2$.", "جيبي حقيقي: A²/2."])],
-      ["quiz", Q(1, "A signal with finite non-zero energy has average power:", ["zero", "infinite", "equal to the energy"], ["Finite energy over infinite time.", "It is the opposite.", "Power is an average."], ["Divide by infinite time.", "اقسم على زمن لا نهائي."])],
+      ["quiz", Q(0, "Power of $6\\cos 50t$:", ["36", "18", "3"], ["That is $A^2$.", "$A^2/2 = 18$.", "Power depends on the square."], ["Real sinusoid: $A^2/2$.", "جيبي حقيقي: A²/2."])],
+      ["quiz", Q(1, "A signal with finite non-zero energy has average power:", ["infinite", "zero", "equal to the energy"], ["It is the opposite.", "Finite energy over infinite time.", "Power is an average."], ["Divide by infinite time.", "اقسم على زمن لا نهائي."])],
       ["quiz", Q(2, "Power of $5e^{j(3t+1)}$:", ["25", "12.5", "5"], ["$|x|^2 = 25$.", "Half is for real sinusoids.", "Power is $A^2$."], ["Constant magnitude 5.", "مقدار ثابت 5."])],
       ["sum", { math: ["E = @int |x|^2, @quad P = @text{average of } |x|^2"], beats: [["Decaying: energy. Periodic or constant: power.", "المتلاشية: طاقة. الدورية أو الثابتة: قدرة."]] }]
     ]
@@ -104,9 +104,9 @@
         ["x[-n] = A @text{ for } n @le 0", "Reflect the signal.", "ننعكس بالإشارة."],
         ["x_e[n] = @frac{1}{2}(x[n] + x[-n]): A @text{ at } n = 0, @ A/2 @text{ elsewhere}", "Even part.", "الجزء الزوجي."],
         ["x_o[n]: -A/2 @text{ for } n @lt 0, @ 0 @text{ at } 0, @ A/2 @text{ for } n @gt 0", "Odd part.", "الجزء الفردي."]] }],
-      ["quiz", Q(0, "$x(t) = t^3$ is:", ["odd", "even", "neither"], ["$(-t)^3 = -t^3$.", "That would need $+t^3$.", "It satisfies the odd test."], ["Substitute $-t$.", "عوّض −t."])],
+      ["quiz", Q(0, "$x(t) = t^3$ is:", ["even", "odd", "neither"], ["That would need $+t^3$.", "$(-t)^3 = -t^3$.", "It satisfies the odd test."], ["Substitute $-t$.", "عوّض −t."])],
       ["quiz", Q(1, "The even part of $u(t)$:", ["1/2 for all $t$", "$u(t)$ itself", "zero"], ["$\\frac{1}{2}[u(t) + u(-t)] = \\frac{1}{2}$.", "$u(t)$ is not even.", "The sum is 1."], ["$u(t) + u(-t) = 1$.", "u(t) + u(−t) = 1."])],
-      ["quiz", Q(2, "The value of any odd signal at zero:", ["0", "1", "anything"], ["$x(0) = -x(0)$.", "That would contradict it.", "The condition forces zero."], ["$x(0) = -x(0)$.", "x(0) = −x(0)."])],
+      ["quiz", Q(2, "The value of any odd signal at zero:", ["1", "0", "anything"], ["That would contradict it.", "$x(0) = -x(0)$.", "The condition forces zero."], ["$x(0) = -x(0)$.", "x(0) = −x(0)."])],
       ["sum", { math: ["x = x_e + x_o"], beats: [["Even mirrors; odd flips; any signal is both parts added.", "الزوجية تتماثل والفردية تنقلب وأي إشارة مجموع الجزأين."]] }]
     ]
   });
@@ -129,9 +129,9 @@
         ["0 @lt -3t - 4 @lt 2 @Rightarrow -2 @lt t @lt -4/3, @quad y = 3 + 1.5 t", "Second piece.", "المقطع الثاني."],
         ["y(t) = x(-3(t + 4/3))", "Reverse, scale by 3, shift left by 4/3.", "نعكس ونحجّم بـ 3 ونزيح 4/3 لليسار."]],
         fig: P({ x: [-3, 3], y: [-0.2, 1.3], xl: "t", yl: "y(t) = x(-3t-4)", items: [{ ct: function (t) { var u = -3 * t - 4; return u > -1 && u < 0 ? 1 : u >= 0 && u < 2 ? 1 - 0.5 * u : 0; }, c: 2 }] }) }],
-      ["quiz", Q(0, "$y(t) = x(t + 3)$ is $x$ shifted:", ["3 to the left", "3 to the right", "not shifted"], ["$t_0 = -3$ advances it.", "That would be $x(t - 3)$.", "It is a shift."], ["Negative $t_0$.", "t₀ سالب."])],
-      ["quiz", Q(1, "$x(t)$ is non-zero on $(0, 4)$. Then $x(2t)$ is non-zero on:", ["(0, 2)", "(0, 8)", "(2, 6)"], ["$0 < 2t < 4$.", "Scaling by 2 compresses.", "That is a shift."], ["Solve $0 < 2t < 4$.", "حل 0 < 2t < 4."])],
-      ["quiz", Q(2, "In $y[n] = x[n - n_0]$, $n_0$ must be:", ["an integer", "any real number", "positive only"], ["So that $n - n_0$ stays an integer.", "$x[n]$ is undefined between integers.", "Negative values are allowed."], ["$x[\\cdot]$ needs integers.", "x[·] تحتاج أعدادًا صحيحة."])],
+      ["quiz", Q(0, "$y(t) = x(t + 3)$ is $x$ shifted:", ["3 to the right", "3 to the left", "not shifted"], ["That would be $x(t - 3)$.", "$t_0 = -3$ advances it.", "It is a shift."], ["Negative $t_0$.", "t₀ سالب."])],
+      ["quiz", Q(1, "$x(t)$ is non-zero on $(0, 4)$. Then $x(2t)$ is non-zero on:", ["(0, 8)", "(0, 2)", "(2, 6)"], ["Scaling by 2 compresses.", "$0 < 2t < 4$.", "That is a shift."], ["Solve $0 < 2t < 4$.", "حل 0 < 2t < 4."])],
+      ["quiz", Q(2, "In $y[n] = x[n - n_0]$, $n_0$ must be:", ["any real number", "an integer", "positive only"], ["$x[n]$ is undefined between integers.", "So that $n - n_0$ stays an integer.", "Negative values are allowed."], ["$x[\\cdot]$ needs integers.", "x[·] تحتاج أعدادًا صحيحة."])],
       ["sum", { math: ["x(-3t - 4): @text{reverse} @to @text{scale} @to @text{shift}"], beats: [["Reverse, scale, then shift; check with the interval limits.", "اعكس ثم حجّم ثم أزح، وتحقق بحدود الفترات."]] }]
     ]
   });
@@ -153,9 +153,9 @@
         ["cos @theta = @frac{e^{j@theta} + e^{-j@theta}}{2}", "From Euler.", "من أويلر."],
         ["A cos(@omega_0 t + @phi) = @frac{A}{2} e^{j@phi} e^{j@omega_0 t} + @frac{A}{2} e^{-j@phi} e^{-j@omega_0 t}", "Apply it with $\\theta = \\omega_0 t + \\phi$.", "نطبقها بـ θ = ω₀t + φ."],
         ["T_0 = @frac{2@pi}{5} @approx 1.257 @text{ s}", "Period of $e^{j5t}$.", "زمن e^(j5t)."]] }],
-      ["quiz", Q(0, "$e^{(-2 + j3)t}$ is:", ["a decaying sinusoid at 3 rad/s", "a growing sinusoid", "constant"], ["$r = -2$ decays, $\\omega_0 = 3$.", "$r$ is negative.", "The real part is non-zero."], ["Look at the real part.", "انظر إلى الجزء الحقيقي."])],
-      ["quiz", Q(1, "$e^{j(\\pi/3)n}$ and $e^{j(7\\pi/3)n}$:", ["identical", "different", "the second is aperiodic"], ["$7\\pi/3 = \\pi/3 + 2\\pi$.", "DT cannot tell $2\\pi$ apart.", "Both have period 6."], ["Subtract the frequencies.", "اطرح الترددين."])],
-      ["quiz", Q(2, "$x[n] = (0.5)^n$:", ["decays without sign change", "grows", "alternates in sign"], ["$0 < \\alpha < 1$.", "$\\alpha < 1$.", "$\\alpha$ is positive."], ["Sign of $\\alpha$.", "إشارة α."])],
+      ["quiz", Q(0, "$e^{(-2 + j3)t}$ is:", ["a growing sinusoid", "a decaying sinusoid at 3 rad/s", "constant"], ["$r$ is negative.", "$r = -2$ decays, $\\omega_0 = 3$.", "The real part is non-zero."], ["Look at the real part.", "انظر إلى الجزء الحقيقي."])],
+      ["quiz", Q(1, "$e^{j(\\pi/3)n}$ and $e^{j(7\\pi/3)n}$:", ["different", "identical", "the second is aperiodic"], ["DT cannot tell $2\\pi$ apart.", "$7\\pi/3 = \\pi/3 + 2\\pi$.", "Both have period 6."], ["Subtract the frequencies.", "اطرح الترددين."])],
+      ["quiz", Q(2, "$x[n] = (0.5)^n$:", ["grows", "decays without sign change", "alternates in sign"], ["$\\alpha < 1$.", "$0 < \\alpha < 1$.", "$\\alpha$ is positive."], ["Sign of $\\alpha$.", "إشارة α."])],
       ["sum", { math: ["e^{j@omega_0 t} = cos @omega_0 t + j sin @omega_0 t"], beats: [["$r$ sets growth, $\\omega_0$ sets oscillation.", "r للنمو و ω₀ للتذبذب."]] }]
     ]
   });
@@ -206,9 +206,9 @@
         ["x(t-3): @text{causal}", "It uses only the past.", "يستخدم الماضي فقط."],
         ["x[-n]: n = -2 @text{ needs } x[2]: @text{non-causal}", "A future value is needed.", "يحتاج قيمة مستقبلية."],
         ["x[2n]: n = 2 @text{ needs } x[4]: @text{non-causal}", "Also non-causal.", "غير سببي أيضًا."]] }],
-      ["quiz", Q(0, "$y(t) = x(t - 3)$:", ["memory and causal", "memoryless and causal", "memory and non-causal"], ["It depends on the past only.", "It needs a past value.", "$t - 3$ is the past."], ["Past value, so memory.", "قيمة ماضية فهي ذاكرة."])],
-      ["quiz", Q(1, "$y(t) = x^2(t)$:", ["not invertible", "invertible", "has memory"], ["$x$ and $-x$ give the same output.", "Information is lost.", "Same instant only."], ["Can you recover the sign?", "هل تستعيد الإشارة؟"])],
-      ["quiz", Q(2, "$y[n] = x[2n]$:", ["non-causal", "causal", "memoryless"], ["At $n > 0$ it needs future values.", "At $n = 2$ it needs $x[4]$.", "$2n \\neq n$."], ["Check $n = 2$.", "جرّب n = 2."])],
+      ["quiz", Q(0, "$y(t) = x(t - 3)$:", ["memoryless and causal", "memory and causal", "memory and non-causal"], ["It needs a past value.", "It depends on the past only.", "$t - 3$ is the past."], ["Past value, so memory.", "قيمة ماضية فهي ذاكرة."])],
+      ["quiz", Q(1, "$y(t) = x^2(t)$:", ["invertible", "not invertible", "has memory"], ["Information is lost.", "$x$ and $-x$ give the same output.", "Same instant only."], ["Can you recover the sign?", "هل تستعيد الإشارة؟"])],
+      ["quiz", Q(2, "$y[n] = x[2n]$:", ["causal", "non-causal", "memoryless"], ["At $n = 2$ it needs $x[4]$.", "At $n > 0$ it needs future values.", "$2n \\neq n$."], ["Check $n = 2$.", "جرّب n = 2."])],
       ["sum", { math: ["@text{memory? invertible? causal?}"], beats: [["Read the time arguments inside $x$.", "اقرأ الأزمنة داخل x."]] }]
     ]
   });
@@ -236,9 +236,9 @@
         ["t(a x_1 + b x_2) = a y_1 + b y_2 @Rightarrow @text{linear}", "Superposition holds.", "التراكب يتحقق."],
         ["(a x_1 + b x_2)^2 @ne a^2 y_1 + b^2 y_2 + 2ab x_1 x_2 @Rightarrow @text{non-linear}", "A cross term appears.", "يظهر حد تقاطعي."],
         ["2 x + 3 @text{ with zero input gives } 3 @Rightarrow @text{non-linear}", "The constant breaks linearity.", "الثابت يكسر الخطية."]] }],
-      ["quiz", Q(0, "$y[n] = x[n] + 5$:", ["non-linear but time-invariant", "linear", "time-varying"], ["The constant breaks linearity only.", "Zero input gives 5.", "A shifted input shifts the output."], ["Zero input?", "دخل صفر؟"])],
-      ["quiz", Q(1, "$y(t) = x(t)\\cos t$:", ["linear and time-varying", "time-invariant", "non-linear"], ["Multiplication by a time function.", "$\\cos t$ does not shift with the input.", "Superposition holds."], ["The factor depends on $t$.", "العامل يعتمد على t."])],
-      ["quiz", Q(2, "The running sum $\\sum_{k \\le n} x[k]$:", ["unstable", "stable", "memoryless"], ["$y[n] = n + 1$ for $u[n]$.", "A step input gives an unbounded output.", "It needs the past."], ["Try $x = u[n]$.", "جرّب x = u[n]."])],
+      ["quiz", Q(0, "$y[n] = x[n] + 5$:", ["linear", "non-linear but time-invariant", "time-varying"], ["Zero input gives 5.", "The constant breaks linearity only.", "A shifted input shifts the output."], ["Zero input?", "دخل صفر؟"])],
+      ["quiz", Q(1, "$y(t) = x(t)\\cos t$:", ["time-invariant", "linear and time-varying", "non-linear"], ["$\\cos t$ does not shift with the input.", "Multiplication by a time function.", "Superposition holds."], ["The factor depends on $t$.", "العامل يعتمد على t."])],
+      ["quiz", Q(2, "The running sum $\\sum_{k \\le n} x[k]$:", ["stable", "unstable", "memoryless"], ["A step input gives an unbounded output.", "$y[n] = n + 1$ for $u[n]$.", "It needs the past."], ["Try $x = u[n]$.", "جرّب x = u[n]."])],
       ["sum", { math: ["@text{stable, time-invariant, linear?}"], beats: [["Test with a bounded input, a shifted input and a superposition.", "اختبر بدخل محدود وبدخل مزاح وبتراكب."]] }]
     ]
   });
