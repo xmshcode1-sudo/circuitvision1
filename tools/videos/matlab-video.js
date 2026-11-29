@@ -5,7 +5,7 @@
   var CV = window.CV, M = CV.matlab || {}, V = CV.ssVideo = CV.ssVideo || {}, L = CV.lessons = CV.lessons || {}, H = CV.mlView;
   var esc = H.esc;
   function strip(h) { return String(h).replace(/<[^>]+>/g, ""); }
-  var COURSE = { intro: "MATLAB من الصفر", "circuits-1": "MATLAB · الدوائر الكهربائية 1", "signals-systems": "MATLAB · الإشارات والنظم" };
+  var COURSE = { intro: "MATLAB من الصفر", "circuits-1": "MATLAB · الدوائر الكهربائية 1", "circuits-2": "MATLAB · الدوائر الكهربائية 2", "signals-systems": "MATLAB · الإشارات والنظم" };
   /* the desktop: editor with line numbers (current section highlighted), command window, optional figure window */
   function desk(m, k, run) {
     var lines = [], start = [], cur = m.sections[k];

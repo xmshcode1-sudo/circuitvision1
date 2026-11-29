@@ -4,7 +4,7 @@
   "use strict";
   var I = CV.matlabIndex || {}, V = CV.mlView, root = document.getElementById("ml-root");
   var esc = V.esc;
-  var COURSES = [["intro", "MATLAB من الصفر", "سبع حلقات لمن لم يستخدم MATLAB قط: من أول أمر إلى مشروع كامل."], ["circuits-1", "الدوائر الكهربائية 1", "سكربت لكل درس من دروس Circuits 1 يحل مثال الدرس ويتحقق منه، ثم فكرة مشروع."], ["signals-systems", "الإشارات والنظم", "سكربت لكل درس من دروس الإشارات والنظم: الالتفاف، فورييه، لابلاس، Z، وأخذ العيّنات."]];
+  var COURSES = [["intro", "MATLAB من الصفر", "سبع حلقات لمن لم يستخدم MATLAB قط: من أول أمر إلى مشروع كامل."], ["circuits-1", "الدوائر الكهربائية 1", "سكربت لكل درس من دروس Circuits 1 يحل مثال الدرس ويتحقق منه، ثم فكرة مشروع."], ["circuits-2", "الدوائر الكهربائية 2", "سكربت لكل درس من دروس Circuits 2: الملفات والمكثفات، المحولات، الاستجابة الطبيعية والدرجية، RLC، الثلاثي الطور، الترددات، ومعاملات المنفذين."], ["signals-systems", "الإشارات والنظم", "سكربت لكل درس من دروس الإشارات والنظم: الالتفاف، فورييه، لابلاس، Z، وأخذ العيّنات."]];
   function ids(course) { return Object.keys(I).filter(function (k) { return I[k].course === course; }).sort(function (a, b) { return order(a) - order(b); }); }
   function order(k) {   // follow the course order of the lessons
     var L = I[k].lesson, n = 0, found = -1;
