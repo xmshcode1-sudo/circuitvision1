@@ -1,0 +1,33 @@
+/* Practice page: topic problem generator */
+.mode { display: inline-flex; gap: 4px; padding: 4px; background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 999px; justify-self: start; }
+.mode button { border: 0; background: transparent; color: var(--fg-2); font: inherit; font-size: 14.5px; padding: 9px 18px; border-radius: 999px; cursor: pointer; min-height: 40px; }
+.mode button[aria-pressed="true"] { background: var(--blue); color: #fff; }
+.tp { display: grid; gap: 14px; }
+.tp-bar, .tp-row { display: grid; gap: 10px; }
+.tp-tabs, .tp-chips, .tp-levels, .tp-topics { display: flex; flex-wrap: wrap; gap: 6px; }
+.tp-tab, .tp-chip, .tp-lv, .tp-topic { border: 1px solid var(--line-soft); background: var(--surface-2); color: var(--fg); font: inherit; cursor: pointer; border-radius: 999px; min-height: 38px; padding: 6px 14px; font-size: 14px; }
+.tp-tab { font-family: var(--font-display); font-weight: 600; }
+.tp-lv, .tp-topic { font-size: 13px; min-height: 34px; padding: 4px 12px; }
+.tp-tab:hover, .tp-chip:hover, .tp-lv:hover, .tp-topic:hover { border-color: var(--blue); }
+.tp-tab[aria-pressed="true"], .tp-chip[aria-pressed="true"], .tp-lv[aria-pressed="true"], .tp-topic[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-soft); }
+.tp-levels { padding-bottom: 8px; border-bottom: 1px dashed var(--line-soft); }
+.tp-card { border: 1px solid var(--line-soft); border-radius: var(--r); background: var(--surface); padding: 18px; display: grid; gap: 12px; }
+.tp-head { display: flex; flex-wrap: wrap; gap: 6px; }
+.tp-badge { font-size: 12.5px; padding: 3px 10px; border-radius: 999px; background: var(--blue-soft); color: var(--fg); }
+.tp-b2 { background: var(--surface-2); } .tp-b3 { background: transparent; border: 1px solid var(--line-soft); color: var(--fg-2); }
+.tp-act { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.tp-full { padding: 12px 14px; border-radius: 10px; background: var(--bg-2); border: 1px solid var(--line-soft); line-height: 1.9; }
+.tp-full p { margin: 4px 0; }
+.tp-prog { display: grid; gap: 8px; } .tp-prog h3 { font-size: 15px; }
+.tp-pg { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.tp-pi { position: relative; display: flex; justify-content: space-between; gap: 8px; padding: 8px 12px; border: 1px solid var(--line-soft); border-radius: 10px; font-size: 13.5px; overflow: hidden; }
+.tp-pi i { position: absolute; inset-inline-start: 0; bottom: 0; height: 3px; width: var(--w); background: var(--blue); }
+.tp-fig, .pb-fig .tf { max-width: 100%; }
+.pb-fig { overflow-x: auto; }
+.pb-fig svg.tf { display: block; margin-inline: auto; max-width: 460px; width: 100%; height: auto; }
+.tf { fill: none; stroke: var(--fg-2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tf text { fill: var(--fg); stroke: none; font-family: var(--font-mono); font-size: 13px; }
+.tf .acc { stroke: var(--blue); } .tf .sg { stroke: var(--orange); }
+.tf .jd { fill: var(--fg-2); stroke: none; }
+.is-hidden { display: none !important; }
+@media (max-width: 600px) { .tp-card { padding: 14px; } .mode button { padding: 8px 12px; font-size: 13.5px; } }
