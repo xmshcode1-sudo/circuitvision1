@@ -153,9 +153,16 @@ html.wb-lock, html.wb-lock body { overflow: hidden; }
 .wb-fixed { fill: none; stroke: #c01f15; stroke-width: 5; stroke-linecap: round; opacity: .85; } .wb-fixed.n { stroke: #1657b8; }
 
 /* lab 10 */
-.wb-mn { fill: #f0e6c6; stroke: #b9ad84; } .wb-mn-top { fill: #1f58c2; }
+/* Lab 10: the 3-phase mains panel (cream with a blue top), breaker, key switch, pilot lamp, OFF button */
+.wb-ms { fill: #f1e6c4; stroke: #bfb287; stroke-width: 1.5; } .wb-ms-top { fill: #1f58c2; } .wb-ms-t { font-size: 11px; font-weight: 700; fill: #2f2f2f; letter-spacing: .02em; } .wb-ms-mk { fill: #2f2f2f; }
+.wb-brk { fill: #dfe5ea; stroke: #9aa5af; stroke-width: 1.5; } .wb-brk-slot { fill: #2766c9; stroke: #17418a; } .wb-brk-h { fill: #f4f6f8; stroke: #8b95a0; stroke-width: 1.2; } .wb-brk-h.up { fill: #ffffff; }
+.wb-pilot { fill: #1c7a3a; stroke: #0f4a22; stroke-width: 2; } .wb-pilot.on { fill: #35e06a; filter: drop-shadow(0 0 6px #35e06a); }
+.wb-key { fill: #3a3d42; stroke: #17181a; stroke-width: 2; } .wb-key-k { fill: #c8ccd2; stroke: #6c7178; }
+.wb-offb { fill: #d63a35; stroke: #8a1d1a; stroke-width: 2; }
+.wb-starter { fill: #2e9e7a; stroke: #1b6650; stroke-width: 1.5; } .wb-starter.on { fill: #5be0b3; filter: drop-shadow(0 0 4px #5be0b3); }
+.wb-dec-sym { stroke: #fff; stroke-width: 2; fill: none; }
 .wb-pm { fill: #f7f7f5; stroke: #b9bcc0; } .wb-pm-lcd { fill: #b9d06a; stroke: #20252b; stroke-width: 3; } .wb-pm-u { font-size: 12px; font-weight: 800; fill: #10240f; } .wb-pm-k { fill: #f2d21b; stroke: #8a7a10; }
-.wb-lamp-b { fill: #f3f3f1; stroke: #b9bcc0; } .wb-lamp { fill: #e9ecef; stroke: #b3b9c1; } .wb-lamp.on { fill: #fffef2; stroke: #f5e9a8; filter: drop-shadow(0 0 10px #fff7c2); } .wb-lamp-cap { fill: #d5d9de; stroke: #9aa3ad; }
+.wb-lamp-b { fill: #f3f3f1; stroke: #b9bcc0; } .wb-lamp { fill: #e9ecef; stroke: #b3b9c1; } .wb-lamp.on { fill: #ffffff; stroke: #bfe3ff; stroke-width: 2; filter: drop-shadow(0 0 8px #9fd4ff); } .wb-lamp-cap { fill: #d5d9de; stroke: #9aa3ad; }
 
 /* overlays */
 /* pop-overs, toolbar, warnings: follow the site theme (light or dark) */

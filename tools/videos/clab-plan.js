@@ -26,7 +26,9 @@ const JACK = {
   "rb.a": "الطرف الأحمر لصندوق المقاومات", "rb.b": "الطرف الأزرق لصندوق المقاومات",
   "lb.a": "الطرف الأحمر لصندوق الملفات", "lb.b": "الطرف الأزرق لصندوق الملفات",
   "cb.a": "الطرف الأحمر لصندوق المكثفات", "cb.b": "الطرف الأزرق لصندوق المكثفات",
-  "mn.L": "مقبس L بعد عدّاد القدرة", "mn.N": "مقبس N", "lamp.a": "طرف L للمبة", "lamp.b": "طرف N للمبة"
+  "mn.L1": "مقبس L1 في المصدر", "mn.L2": "مقبس L2 في المصدر", "mn.L3": "مقبس L3 في المصدر", "mn.N": "مقبس N في المصدر", "mn.PE": "مقبس الأرضي PE",
+  "pm.1": "مدخل L1 في لوحة القياس", "pm.N": "مدخل N في لوحة القياس", "pm.1'": "مخرج L1 في لوحة القياس", "pm.N'": "مخرج N في لوحة القياس",
+  "lp.a": "الطرف الأحمر للمصباح", "lp.b": "الطرف الأزرق للمصباح"
 };
 const fieldOf = (p) => { const m = /^t:(\d+):(\d+)/.exec(p); return m ? m[1] + ":" + m[2] : null; };
 function slotFields(id) {
@@ -247,7 +249,7 @@ function instMarks(inst) {
   if (inst.indexOf("fg") > -1) m.push({ p: "fg.out" });
   if (inst.indexOf("sc") > -1) m.push({ p: "sc.1" }, { p: "sc.2" });
   ["rb", "lb", "cb"].forEach((k) => { if (inst.indexOf(k) > -1) m.push({ p: k + ".a" }); });
-  if (inst.indexOf("mn") > -1) m.push({ p: "mn.L" }, { p: "lamp.a" });
+  if (inst.indexOf("mn") > -1) m.push({ p: "mn.L1" }, { p: "lp.a" });
   return m;
 }
 
@@ -315,7 +317,7 @@ function buildScenes(e, p, L, circ, inst, prev, add, table) {
       said.push({ rb: "صندوق المقاومات", lb: "صندوق الملفات", cb: "صندوق المكثفات" }[k] + " على " + v + "."); marks.push({ p: k + ".a" });
     }
   });
-  if (e.inst.indexOf("mn") > -1) { said.push("شغّل لوحة التيار المتردد (ON): 220 V و 60 Hz على اللمبة."); marks.push({ p: "mn.L" }); }
+  if (e.inst.indexOf("mn") > -1) { said.push("تأكد أن القاطع مرفوع، ثم حوّل المفتاح إلى ON: تولع اللمبة الخضراء ويطلع 220 V و 60 Hz على L1."); marks.push({ p: "mn.L1" }); }
   st.inst = fin;
   if (said.length) add({ kind: "bench", inst: e.inst, state: stateOf(st), focus: "inst", marks, panel: { title: "اضبط الأجهزة", lines: said, table }, dur: 3 + said.length * 1.8 });
   return { parts: clone(st.parts), leads: clone(st.leads), inst: clone(st.inst) };
@@ -345,8 +347,8 @@ function rowScenes(e, p, L, t, ti, r, ri, cur, add, model) {
   if (t.kind === "pf") {
     const st = base, R = read(e, st).mn, cells = [shown(R.v), shown(R.i), shown(R.p), R.pf.toFixed(3)];
     check(e, "pf " + r.label, R.pf, K.evalQ(e, L, ["mn", "pf"], rowSet, false), 0.01);
-    add({ kind: "bench", inst: e.inst, state: st, focus: "inst", marks: [{ box: [216, 66, 330, 290] }],
-      panel: { title: r.label, sub: "PF = " + R.pf.toFixed(3), lines: ["اقرأ من عدّاد القدرة: الجهد والتيار والقدرة ومعامل القدرة."].concat(changes.length ? ["غيّر: " + changes.join("، ")] : []), table: show(cells, ri) }, dur: 3.6 });
+    add({ kind: "bench", inst: e.inst, state: st, focus: "inst", marks: [{ box: [430, 36, 400, 222] }],
+      panel: { title: r.label, sub: "PF = " + R.pf.toFixed(3), lines: ["اقرأ من لوحة MFA-2001: الجهد من صفحة U، والتيار من صفحة I، والقدرة P ومعامل القدرة PF من صفحة L1."].concat(changes.length ? ["غيّر: " + changes.join("، ")] : []), table: show(cells, ri) }, dur: 3.6 });
     return;
   }
   if (t.kind === "pair") {

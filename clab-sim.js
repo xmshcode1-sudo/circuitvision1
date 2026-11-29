@@ -93,13 +93,15 @@
       va: { on: false, v: 0 }, tp: { on: false }, wm: { tot: false }, pm: { pg: 0 }, r1: { x: 1000 }, r2: { x: 1000 }, r3: { x: 1000 },
       d1: { mode: "off" }, d2: { mode: "off", fuse: true }, d3: { mode: "off" }, d4: { mode: "off", fuse: true }, d5: { mode: "off" }, d6: { mode: "off", fuse: true },
       sc: { on: true, c1: { vd: 2, cp: "DC", on: true }, c2: { vd: 2, cp: "DC", on: true }, td: 0.0002, x1: 3, x2: 5, cur: false, math: false, meas: true },
-      rb: { d: [0, 1, 0, 0] }, lb: { d: [1, 7, 5] }, cb: { d: [0, 0] }, mn: { on: false }
+      rb: { d: [0, 1, 0, 0] }, lb: { d: [1, 7, 5] }, cb: { d: [0, 0, 0, 0, 0] }, mn: { on: false, brk: true }
     };
   }
   function rbValue(s) { var d = s.rb.d, v = 0; for (var i = 0; i < d.length; i++) v = v * 10 + d[i]; return v; }
   function lbValue(s) { var d = s.lb.d; return (d[0] * 10 + d[1] + d[2] * 0.1) * 1e-3; }
-  function cbValue(s) { var d = s.cb.d; return (d[0] + d[1] * 0.1) * 1e-6; }
-  /* the lamp of Lab 10: a fluorescent tube with its magnetic ballast, modelled as R + L
+  /* the capacitance decade box (PeakTech 3275): five knobs, 0–10 each, in the order of the panel ×0.1 nF, ×1 nF, ×10 nF, ×100 nF, ×1 µF.
+     (a state with two knobs only, [×1 µF, ×0.1 µF], is still read the old way) */
+  function cbValue(s) { var d = s.cb.d; return d.length >= 5 ? d[0] * 0.1e-9 + d[1] * 1e-9 + d[2] * 10e-9 + d[3] * 100e-9 + d[4] * 1e-6 : (d[0] + d[1] * 0.1) * 1e-6; }
+  /* the lamp of Lab 10: a 20 W fluorescent tube with its magnetic ballast (and starter), modelled as R + L between its two sockets
      (an approximate model chosen so its power factor is low, as such loads are; not a measurement) */
   var LAMP = { r: 228, l: 1.618 };
   /* Circuits 2, Lab 3: the two coupled coils on an iron core (1000 and 500 turns). The manual measures these, it does not give them;
@@ -156,11 +158,14 @@
       els.push({ k: "R", a: "fg.com", b: "earth", r: 0.01, id: "fg.gnd" });
       if ((inst.fg.on || opt.allSrc) && !opt.dead) { var fge = { k: "V", a: "fg.int", b: "fg.com", ac: inst.fg.vpp / 2, f: inst.fg.f, id: "fg", src: "fg", sq: inst.fg.w === "sq" }; if (inst.fg.off) { fge.dc = inst.fg.off; fge.ilim = 1; } els.push(fge); els.push({ k: "R", a: "fg.int", b: "fg.out", r: 50, id: "fg.r" }); }
     }
-    if (on("mn") && inst.mn) {   // mains panel with its power meter; output L/N, the lamp hard-wired after it
-      if ((inst.mn.on || opt.allSrc) && !opt.dead) els.push({ k: "V", a: "mn.Li", b: "mn.N", ac: 220 * Math.SQRT2, f: 60, id: "mn", src: "mn" });
-      els.push({ k: "R", a: "mn.Li", b: "mn.L", r: 0.05, id: "mn.meter" });
-      els.push({ k: "R", a: "mn.L", b: "lamp.m", r: LAMP.r, id: "lamp.r" }); els.push({ k: "L", a: "lamp.m", b: "mn.N", l: LAMP.l, id: "lamp.l" });
-      union("lamp.a", "mn.L"); union("lamp.b", "mn.N");
+    if (on("mn") && inst.mn) {   // Lab 10 mains panel: 3 × 220 V + N behind a breaker and a key switch; N and PE are earthed
+      union("mn.N", "earth"); union("mn.PE", "earth");
+      if ((inst.mn.on || opt.allSrc) && inst.mn.brk !== false && !opt.dead) [["L1", 0], ["L2", -120], ["L3", 120]].forEach(function (q) {
+        els.push({ k: "V", a: "mn." + q[0], b: "mn.N", ac: 220 * Math.SQRT2, ph: q[1], f: 60, id: "mn." + q[0], src: "mn" });
+      });
+    }
+    if (on("lp")) {   // the fluorescent lamp: its ballast in series with the tube, between the two sockets a and b
+      els.push({ k: "R", a: "lp.a", b: "lp.m", r: LAMP.r, id: "lamp.r" }); els.push({ k: "L", a: "lp.m", b: "lp.b", l: LAMP.l, id: "lamp.l" });
     }
     if (on("va") && inst.va) {   // variac: adjustable 60 Hz AC, output floating
       if ((inst.va.on || opt.allSrc) && !opt.dead) els.push({ k: "V", a: "va.L", b: "va.N", ac: inst.va.v * Math.SQRT2, f: 60, id: "va", src: "va" });
@@ -398,12 +403,10 @@
     function ch(n) { var v = vNode(sol, "sc." + n), c = st["c" + n]; return { dc: c.cp === "AC" ? 0 : c.cp === "GND" ? 0 : v.dc, ac: c.cp === "GND" ? Z0 : v.ac, h: c.cp === "GND" ? null : v.h, cp: c.cp, on: c.on, vd: c.vd }; }
     return { c1: ch(1), c2: ch(2), f: sol.f, w: sol.w };
   }
+  /* Lab 10: what the MFA-2001 shows for line L1 (the lamp is wired through it): V, I, P, Q and cos φ */
   function mains(sol) {
-    var e = elById(sol, "mn.meter"); if (!e || !sol.ac) return null;
-    var i = iElem(sol, e).ac, v = sub(vNode(sol, "mn.L").ac, vNode(sol, "mn.N").ac);
-    var S = mul(v, cx(i.re, -i.im)); S = cx(S.re / 2, S.im / 2);
-    var Vr = mag(v) / Math.SQRT2, Ir = mag(i) / Math.SQRT2, P = S.re, pf = Vr * Ir > 0 ? P / (Vr * Ir) : 0;
-    return { v: Vr, i: Ir, p: P, q: S.im, pf: pf };
+    var m = pmeter(sol); if (!m) return null; var q = m.ph[0];
+    return { v: q.v, i: q.i, p: q.p, q: q.q, pf: q.pf };
   }
 
   /* wattmeter: P = Re(V·I*) of its voltage and current coils; the Σ key shows the total power the three-phase supply delivers */

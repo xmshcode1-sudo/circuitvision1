@@ -2,7 +2,7 @@
    Leybold plug-in board 297×300 (3×3 socket fields, each field one node; component blocks and white bridging plugs sit between
    neighbouring fields), Leybold 521 535 dual supply 2×0–16 V / 2×0–5 A (MASTER / SLAVE, NORMAL · SERIES · PARALLEL),
    Fluke 115 and PeakTech multimeters, PINTEK FG-32 function generator, PeakTech 1240 two-channel oscilloscope,
-   decade boxes (R, L, C), and for Lab 10 the mains panel with its power meter and the fluorescent lamp.
+   decade boxes (R, L, C), and for Lab 10 the 3-phase mains panel, the MFA-2001 power meter, the fluorescent lamp and the plug-in board.
    Interaction (mouse and touch are the same): drag a part from the drawer onto the board, drag it again to move it, tap it to turn or
    remove it; drag from any socket or terminal to another one to run a lead; drag a knob (or tap it for big buttons);
    tap a position on a meter dial. Two fingers (or the wheel) zoom, dragging the desk pans.
@@ -46,16 +46,16 @@
   function mount(host, opts) {
     opts = opts || {};
     var inst = opts.inst || ["ps", "d1", "d2", "rb"], KEY = "cv-clab2-" + (opts.key || "free");
-    var kit = (opts.kit || []).slice(), MAINS = inst.indexOf("mn") > -1, H = MAINS ? 560 : 950;
+    var kit = (opts.kit || []).slice(), H = 950;
     var TCOLS = 4, TROWS = Math.max(4, Math.ceil((kit.length + 1) / TCOLS)), TRAY_H = Math.max(278, 50 + TROWS * 62);
-    if (!MAINS) {
+    {
       var top3 = ["fg", "ps", "sc"].some(function (k) { return inst.indexOf(k) > -1; });
       var rightN = ["rb", "lb", "cb", "va", "cc"].filter(function (k) { return inst.indexOf(k) > -1; }).length +
         (top3 ? ["tp", "wm"].filter(function (k) { return inst.indexOf(k) > -1; }).length + (inst.indexOf("pm") > -1 ? 236 / 214 : 0) : 0);
       var rhN = ["r1", "r2", "r3"].filter(function (k) { return inst.indexOf(k) > -1; }).length;
       H = Math.max(H, 282 + rightN * 214 + (inst.indexOf("cc") > -1 ? 206 : 0) + rhN * 164 + 10, 654 + TRAY_H + 16);
     }
-    var W = MAINS || ["rb", "lb", "cb", "sc", "va", "cc", "tp", "wm", "pm", "r1"].some(function (k) { return inst.indexOf(k) > -1; }) ? 1600 : 1206;
+    var W = ["rb", "lb", "cb", "sc", "va", "cc", "tp", "wm", "pm", "r1", "mn"].some(function (k) { return inst.indexOf(k) > -1; }) ? 1600 : 1206;
     var xmOK = !!opts.extraMeters;   // the free lab can put more multimeters on the desk (state.xm lists them)
     if (xmOK) H = Math.max(H, 956 + 356 + 16);
     var marks = [], state = load() || fresh(), sel = null, undo = [], P = {}, SLOT = {}, R = null, drag = null, hold = {};
@@ -75,7 +75,7 @@
       '<ul class="wb-warn" aria-live="polite"></ul><p class="wb-rot">للمساحة الأكبر اقلب الجهاز بالعرض</p></div>';
     var wrap0 = host.querySelector(".wb"); try { if (localStorage.getItem(KEY + ".thin")) { wrap0.classList.add("wb-thin"); var tb = wrap0.querySelector('[data-a="thin"]'); tb.setAttribute("aria-pressed", "true"); tb.classList.add("on"); } } catch (e) {}
     var wrap = host.querySelector(".wb"), svg = host.querySelector(".wb-svg"), stage = host.querySelector(".wb-stage"), pop = host.querySelector(".wb-pop"), tool = host.querySelector(".wb-tool"), toastEl = host.querySelector(".wb-toast"), hint = host.querySelector(".wb-hint");
-    hint.textContent = MAINS ? "اسحب من مقبس إلى مقبس لتوصيل سلك · اضغط أي مفتاح أو مقبض لضبطه" : "اسحب القطعة من الدرج إلى اللوحة · اسحب من فتحة إلى فتحة لتوصيل سلك · اضغط القطعة لتدويرها أو حذفها" + (opts.edit ? " أو تغيير قيمتها (✎ غيّر القيمة)" : "") + (inst.indexOf("cc") > -1 ? " · وحدة الملفين: اسحبها إلى اللوحة، واضغط عليها لقلبها أو فكها، واسحب أي ملف نحاسي لفوق أو لتحت" : "");
+    hint.textContent = "اسحب القطعة من الدرج إلى اللوحة · اسحب من فتحة إلى فتحة لتوصيل سلك · اضغط القطعة لتدويرها أو حذفها" + (opts.edit ? " أو تغيير قيمتها (✎ غيّر القيمة)" : "") + (inst.indexOf("cc") > -1 ? " · وحدة الملفين: اسحبها إلى اللوحة، واضغط عليها لقلبها أو فكها، واسحب أي ملف نحاسي لفوق أو لتحت" : "");
 
     /* ---------- drawing helpers ---------- */
     var out = [];
@@ -327,6 +327,17 @@
       var w = 378, h = 200, d = I[k].d, n = d.length, pitch = Math.min(74, 290 / n);
       rect(x + 3, y + 5, w, h, "wb-sh", 10); rect(x, y, w, h, "wb-dec", 10); rect(x + 10, y + 10, w - 20, h - 20, "wb-dec-in", 6);
       text("PeakTech", x + 24, y + 34, "wb-pk-logo", "start"); text(title, x + 108, y + 34, "wb-dec-t", "start");
+      if (n >= 5) {   // PeakTech 3275: three knobs on top, two below, the two terminals at the bottom right; every knob 0–10
+        [[x + 62, y + 74], [x + 150, y + 74], [x + 238, y + 74], [x + 106, y + 138], [x + 194, y + 138]].forEach(function (c, i) {
+          var X = c[0], Y = c[1], j;
+          for (j = 0; j <= 10; j++) { var a = (j * 30 - 150) * Math.PI / 180; text("" + j, X + Math.sin(a) * 28, Y - Math.cos(a) * 28 + 3.5, "wb-dec-n" + (j === d[i] ? " on" : "")); }
+          knob(k + ".d:" + i, X, Y, 17, "", undefined, "white", d[i] * 30 - 150); text(labels[i], X, Y + 38, "wb-dec-l");
+        });
+        text(value, x + w - 26, y + h - 18, "wb-dec-v", "end");
+        jack(k + ".a", x + 292, y + 130, "red", "", 0); jack(k + ".b", x + 336, y + 130, "blue", "", 0);
+        o('<path class="wb-dec-sym" d="M' + (x + 304) + ' ' + (y + 100) + 'h10M' + (x + 322) + ' ' + (y + 100) + 'h10M' + (x + 314) + ' ' + (y + 91) + 'v18M' + (x + 322) + ' ' + (y + 91) + 'v18"/>');
+        return;
+      }
       d.forEach(function (v, i) {
         var X = x + 54 + i * pitch, Y = y + 104, j;
         for (j = 0; j < 10; j++) { var a = (j * 36 - 162) * Math.PI / 180; text("" + j, X + Math.sin(a) * 31, Y - Math.cos(a) * 31 + 3.5, "wb-dec-n" + (j === v ? " on" : "")); }
@@ -336,6 +347,7 @@
       jack(k + ".a", x + w - 44, y + 80, "red", "", 0); jack(k + ".b", x + w - 44, y + 136, "blue", "", 0);
     }
 
+    function cbLabels(n) { return n >= 5 ? ["×0.1 nF", "×1 nF", "×10 nF", "×100 nF", "×1 µF"] : ["×1 µF", "×0.1 µF"]; }
     function rbLabels(n) { return ["×10 kΩ", "×1 kΩ", "×100 Ω", "×10 Ω", "×1 Ω"].slice(5 - n); }
     /* ---------- Circuits 2: variac, coupled coils, three-phase supply, wattmeter ---------- */
     function box(x, y, title, sub) { var w = 378, h = 200; rect(x + 3, y + 5, w, h, "wb-sh", 10); rect(x, y, w, h, "wb-case", 10); text(title, x + 18, y + 26, "wb-lbl", "start"); if (sub) text(sub, x + w - 16, y + 26, "wb-tiny", "end"); }
@@ -462,29 +474,41 @@
       jack("wm.I", x + 60, y + 160, "red", "I", 0); jack("wm.I'", x + 124, y + 160, "black", "I'", 0); jack("wm.V", x + 238, y + 160, "red", "V", 0); jack("wm.V'", x + 302, y + 160, "black", "V'", 0);
       text("I", x + 60, y + 192, "wb-lbl"); text("I'", x + 124, y + 192, "wb-lbl"); text("V", x + 238, y + 192, "wb-lbl"); text("V'", x + 302, y + 192, "wb-lbl");
     }
-    /* ---------- Lab 10: mains panel, power meter, fluorescent lamp ---------- */
-    function drawMains() {
-      var x = 16, y = 16, mn = I.mn, m = R.mn, on = mn.on;
-      rect(x + 3, y + 5, 560, 520, "wb-sh", 10); rect(x, y, 560, 520, "wb-mn", 10); rect(x, y, 560, 26, "wb-mn-top", 10); rect(x, y + 494, 560, 26, "wb-mn-top", 10);
-      text("AC SUPPLY 220 V · 60 Hz", x + 20, y + 50, "wb-lbl", "start");
-      led(x + 40, y + 86, on, "green"); o('<circle cx="' + (x + 40) + '" cy="' + (y + 86) + '" r="15" fill="none" stroke="#7b8490" stroke-width="2"/>');
-      button("mn.on", x + 74, y + 70, 70, 32, on ? "ON" : "OFF", "mnkey" + (on ? " in" : ""));
-      rect(x + 200, y + 50, 330, 290, "wb-case", 8); text("POWER METER · عدّاد القدرة", x + 365, y + 72, "wb-lbl");
-      rect(x + 236, y + 86, 258, 214, "wb-pm", 6); rect(x + 250, y + 98, 180, 190, "wb-pm-lcd", 3);
-      var rows = on && m ? [[m.v.toFixed(1), "V"], [m.i.toFixed(3), "A"], [m.p.toFixed(1), "W"], [m.pf.toFixed(3), "PF"]] : [["", "V"], ["", "A"], ["", "W"], ["", "PF"]];
-      rows.forEach(function (rw, k) { if (rw[0]) o(seg7(rw[0], x + 396, y + 106 + k * 45, 34, "#10240f", "")); text(rw[1], x + 424, y + 136 + k * 45, "wb-pm-u", "end"); });
-      [0, 1, 2, 3].forEach(function (k) { rect(x + 444, y + 110 + k * 44, 34, 28, "wb-pm-k", 4); });
-      text(on && m ? (m.q >= 0 ? "IND · متأخر" : "CAP · متقدم") : "", x + 365, y + 322, "wb-tiny");
-      jack("mn.L", x + 60, y + 190, "red", "L", 30); jack("mn.N", x + 60, y + 270, "blue", "N", 30);
-      text("الخرج بعد العدّاد", x + 60, y + 150, "wb-tiny");
-      // lamp
-      var lx = 620, ly = 70, lit = on && m && m.p > 5;
-      rect(lx, ly + 8, 560, 44, "wb-lamp-b", 6); rect(lx + 26, ly, 508, 30, "wb-lamp" + (lit ? " on" : ""), 15);
-      if (lit) o('<rect x="' + (lx + 6) + '" y="' + (ly - 22) + '" width="548" height="78" rx="38" fill="url(#wb-glow)"/>');
-      rect(lx + 4, ly - 2, 24, 36, "wb-lamp-cap", 4); rect(lx + 532, ly - 2, 24, 36, "wb-lamp-cap", 4);
-      text("FLUORESCENT LAMP 220 V · 20 W  (مع الملف الخانق)", lx + 280, ly + 74, "wb-lbl");
-      jack("lamp.a", lx + 120, ly + 118, "red", "L", 30); jack("lamp.b", lx + 440, ly + 118, "blue", "N", 30);
-      o('<path class="wb-fixed" d="M' + (x + 72) + ' ' + (y + 190) + 'C 320 ' + (y + 420) + ', 600 ' + (ly + 260) + ', ' + (lx + 120) + ' ' + (ly + 130) + '"/><path class="wb-fixed n" d="M' + (x + 72) + ' ' + (y + 270) + 'C 360 ' + (y + 470) + ', 900 ' + (ly + 330) + ', ' + (lx + 440) + ' ' + (ly + 130) + '"/>');
+    /* ---------- Lab 10: the 3-phase mains panel and the fluorescent lamp ---------- */
+    /* the lab's supply: 3 × 220 V + N behind a 4-pole breaker; a key switch (ON) and a red OFF button; green pilot lamp.
+       The four output sockets stand as a star: L2 on top, N in the middle, L1 and L3 below, and PE (earth) on the left. */
+    function drawMS(x, y) {
+      var m = I.mn, live = m.on && m.brk !== false, w = 392, h = 224;
+      rect(x + 3, y + 5, w, h, "wb-sh", 10); rect(x, y, w, h, "wb-ms", 10); rect(x, y, w, 12, "wb-ms-top", 10);
+      text("3-PHASE OUTPUT · 3 × 220 V + N", x + 16, y + 34, "wb-ms-t", "start", LTR); text("60 Hz", x + w - 16, y + 34, "wb-ms-t", "end", LTR);
+      // 4-pole breaker (click to switch it)
+      o('<g class="wb-ctl" data-c="mn.brk"><rect class="wb-brk" x="' + (x + 18) + '" y="' + (y + 50) + '" width="148" height="104" rx="5"/><text class="wb-tiny" x="' + (x + 92) + '" y="' + (y + 64) + '" text-anchor="middle">CHINT · 4P</text>');
+      [0, 1, 2, 3].forEach(function (k) { var up = m.brk !== false; o('<rect class="wb-brk-slot" x="' + (x + 28 + k * 34) + '" y="' + (y + 72) + '" width="26" height="70" rx="3"/><rect class="wb-brk-h' + (up ? " up" : "") + '" x="' + (x + 30 + k * 34) + '" y="' + (y + (up ? 74 : 104)) + '" width="22" height="36" rx="3"/>'); });
+      o('<rect class="wb-hit" x="' + (x + 12) + '" y="' + (y + 44) + '" width="160" height="116"/></g>');
+      text(m.brk !== false ? "I · القاطع مرفوع" : "O · القاطع منزل", x + 92, y + 172, "wb-tiny");
+      // pilot lamp, key switch ON, OFF button
+      o('<circle class="wb-pilot' + (live ? " on" : "") + '" cx="' + (x + 206) + '" cy="' + (y + 78) + '" r="17"/>' + (live ? '<circle cx="' + (x + 206) + '" cy="' + (y + 78) + '" r="30" fill="url(#wb-glowg)"/>' : ""));
+      o('<g class="wb-ctl" data-c="mn.on"><circle class="wb-key" cx="' + (x + 272) + '" cy="' + (y + 78) + '" r="19"/><rect class="wb-key-k" x="' + (x + 269) + '" y="' + (y + 64) + '" width="6" height="16" rx="2" transform="rotate(' + (m.on ? 40 : 0) + ' ' + (x + 272) + ' ' + (y + 78) + ')"/><circle class="wb-hit" cx="' + (x + 272) + '" cy="' + (y + 78) + '" r="26"/></g>');
+      text("ON", x + 272, y + 50, "wb-ms-t"); o('<rect class="wb-ms-mk" x="' + (x + 292) + '" y="' + (y + 42) + '" width="6" height="6"/>');
+      o('<g class="wb-ctl" data-c="mn.off"><circle class="wb-offb" cx="' + (x + 338) + '" cy="' + (y + 80) + '" r="17"/><circle class="wb-hit" cx="' + (x + 338) + '" cy="' + (y + 80) + '" r="24"/></g>');
+      text("OFF", x + 338, y + 50, "wb-ms-t");
+      // outputs
+      o('<path class="wb-tp-ln" d="M' + (x + 268) + ' ' + (y + 136) + 'L' + (x + 268) + ' ' + (y + 172) + 'M' + (x + 268) + ' ' + (y + 172) + 'L' + (x + 222) + ' ' + (y + 190) + 'M' + (x + 268) + ' ' + (y + 172) + 'L' + (x + 314) + ' ' + (y + 190) + '"/>');
+      jack("mn.L2", x + 268, y + 136, "black", "", 0); jack("mn.N", x + 268, y + 172, "blue", "", 0); jack("mn.L1", x + 222, y + 190, "red", "", 0); jack("mn.L3", x + 314, y + 190, "black", "", 0);
+      text("L2", x + 292, y + 140, "wb-ms-t", "start"); text("N", x + 290, y + 177, "wb-ms-t", "start"); text("L1", x + 198, y + 195, "wb-ms-t", "end"); text("L3", x + 338, y + 195, "wb-ms-t", "start");
+      jack("mn.PE", x + 62, y + 198, "yellow", "", 0); o('<path class="wb-tp-sym" d="M' + (x + 24) + ' ' + (y + 192) + 'h20M' + (x + 28) + ' ' + (y + 198) + 'h12M' + (x + 32) + ' ' + (y + 204) + 'h4M' + (x + 34) + ' ' + (y + 184) + 'v8"/>');
+    }
+    /* the 20 W fluorescent lamp on its holder: the ballast sits inside, the green starter is on the holder; two sockets, a (red) and b (blue) */
+    function drawLamp(x, y) {
+      var m = R.mn, lit = !!(m && m.p > 5), w = 392;
+      rect(x + 3, y + 5, w, 152, "wb-sh", 10); rect(x, y, w, 152, "wb-case", 10);
+      text("FLUORESCENT LAMP · مصباح فلورسنت", x + 16, y + 24, "wb-lbl", "start", LTR); text("20 W · 220 V", x + w - 14, y + 24, "wb-tiny", "end", LTR);
+      rect(x + 16, y + 56, w - 32, 30, "wb-lamp-b", 6); rect(x + 40, y + 40, w - 80, 28, "wb-lamp" + (lit ? " on" : ""), 14);
+      if (lit) o('<rect x="' + (x - 6) + '" y="' + (y + 8) + '" width="' + (w + 12) + '" height="92" rx="46" fill="url(#wb-glowb)"/>');
+      rect(x + 22, y + 38, 22, 32, "wb-lamp-cap", 4); rect(x + w - 44, y + 38, 22, 32, "wb-lamp-cap", 4);
+      o('<rect class="wb-starter' + (lit ? " on" : "") + '" x="' + (x + w - 96) + '" y="' + (y + 62) + '" width="20" height="18" rx="6"/>'); text("STARTER", x + w - 86, y + 100, "wb-tiny");
+      text("BALLAST · ملف خانق", x + 130, y + 100, "wb-tiny");
+      jack("lp.a", x + 120, y + 126, "red", "a", 0); jack("lp.b", x + 250, y + 126, "blue", "b", 0);
     }
 
     /* ---------- leads ---------- */
@@ -493,7 +517,7 @@
       if (/\.(m|s)\+$|\.V$|\.A$|\.10A$|\.mA$|fg\.out|sc\.[12]$|\.a$|mn\.L|va\.L|cc\.1$|tp\.[ABCabc]$|pm\.[123]'?$|wm\.I$/.test(p)) return "red";
       if (/sc\.[12]g|fg\.com|\.COM$|wm\.[IV]'|cc\.1'|cc\.B/.test(p)) return "black";
       if (/\.(m|s)-$|\.b$|mn\.N|va\.N/.test(p)) return "blue";
-      if (/\.e$/.test(p)) return "green";
+      if (/\.e$|mn\.PE/.test(p)) return "green";
       return "";
     }
     function leadColor(l, i) { return l[2] || ptKind(l[0]) || ptKind(l[1]) || (i % 2 ? "blue" : "red"); }
@@ -539,26 +563,27 @@
     function render() {
       I = state.inst; P = {}; out = [];
       if (!I.sc.stop || !R) R = S.read(state, { only: allInst() }); else { var keep = R.sc; R = S.read(state, { only: allInst() }); R.sc = keep; }
-      o('<defs><radialGradient id="wb-glow"><stop offset="0" stop-color="#fffbe0" stop-opacity=".85"/><stop offset="1" stop-color="#fffbe0" stop-opacity="0"/></radialGradient>' +
+      o('<defs><radialGradient id="wb-glow"><stop offset="0" stop-color="#fffbe0" stop-opacity=".85"/><stop offset="1" stop-color="#fffbe0" stop-opacity="0"/></radialGradient><radialGradient id="wb-glowb"><stop offset="0" stop-color="#d6efff" stop-opacity=".95"/><stop offset=".55" stop-color="#9fd4ff" stop-opacity=".45"/><stop offset="1" stop-color="#9fd4ff" stop-opacity="0"/></radialGradient><radialGradient id="wb-glowg"><stop offset="0" stop-color="#6dff8c" stop-opacity=".7"/><stop offset="1" stop-color="#6dff8c" stop-opacity="0"/></radialGradient>' +
         '<linearGradient id="wb-desk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eceef1"/><stop offset="1" stop-color="#dfe2e7"/></linearGradient></defs>');
       rect(0, 0, W, H, "wb-desk", 0, ' data-bg="1"');
-      if (MAINS) { drawMains(); if (has("cb")) drawDecade("cb", 1206, 300, "CAPACITANCE DECADE BOX", ["×1 µF", "×0.1 µF"], "C = " + si(S.cbValue(I), "F")); }
-      else {
+      {
         rect(0, 268, W, 6, "wb-shelf", 0);
         if (has("fg")) drawFG(); if (has("ps")) drawPS(); if (has("sc")) drawScope();
         if (has("d1")) drawDMM("d1", 16, 282); if (has("d2")) drawDMM("d2", 214, 282);
+        if (has("lp")) drawLamp(16, 300);
         (state.xm || []).forEach(function (d, i) { drawDMM(d, BX + i * 194, BY + BH + 24); });
         drawTray(); drawBoard();
         var by = 282;
         if (has("rb")) { drawDecade("rb", 1206, by, "RESISTANCE DECADE BOX", rbLabels(I.rb.d.length), "R = " + si(S.rbValue(I), "Ω")); by += 214; }
         if (has("lb")) { drawDecade("lb", 1206, by, "LAB INDUCTANCE DECADE BOX", ["×10 mH", "×1 mH", "×0.1 mH"], "L = " + si(S.lbValue(I), "H")); by += 214; }
-        if (has("cb")) { drawDecade("cb", 1206, by, "CAPACITANCE DECADE BOX", ["×1 µF", "×0.1 µF"], "C = " + si(S.cbValue(I), "F")); by += 214; }
+        if (has("cb")) { drawDecade("cb", 1206, by, "LAB CAPACITANCE DECADE BOX", cbLabels(I.cb.d.length), "C = " + si(S.cbValue(I), "F")); by += 214; }
         if (has("va")) { drawVariac(1206, by); by += 214; }
         if (has("cc")) { drawCoils(1206, by); by += CCH + 14; }
         var shelf = !has("fg") && !has("ps") && !has("sc");   // an empty top shelf: the three-phase supply and the wattmeter go there
+        if (has("mn")) drawMS(16, 36);
         if (has("tp")) { if (shelf) drawTP(420, 36); else { drawTP(1206, by); by += 228; } }
         if (has("wm")) { if (shelf) drawWM(830, 40); else { drawWM(1206, by); by += 214; } }
-        if (has("pm")) { if (shelf) drawPM(830, 36); else { drawPM(1196, by); by += 236; } }
+        if (has("pm")) { if (shelf) drawPM(has("mn") ? 430 : 830, 36); else { drawPM(1196, by); by += 236; } }
         ["r1", "r2", "r3"].forEach(function (k) { if (has(k)) { drawRH(k, 1206, by); by += 164; } });
       }
       drawLeads();
@@ -593,7 +618,7 @@
       var r = svg.getBoundingClientRect(); if (r.width < 10 || r.height < 10) return;
       asp = r.height / r.width;
       if (asp <= H / W) vb = { x: 0, y: 0, w: W, h: W * asp };                       // wide screen: full width, drag up and down
-      else { var w = H / asp; vb = { x: MAINS ? 0 : clamp(BX + BW / 2 - w / 2 - 120, 0, W - w), y: 0, w: w, h: H }; }   // tall screen: full height, starts at the board
+      else { var w = H / asp; vb = { x: clamp(BX + BW / 2 - w / 2 - 120, 0, W - w), y: 0, w: w, h: H }; }   // tall screen: full height, starts at the board
       setVB();
     }
     function setVB() { var A = asp || H / W; vb.w = clamp(vb.w, W / 5, Math.min(W, H / A)); vb.h = vb.w * A; vb.x = clamp(vb.x, 0, W - vb.w); vb.y = clamp(vb.y, 0, H - vb.h); svg.setAttribute("viewBox", r2(vb.x) + " " + r2(vb.y) + " " + r2(vb.w) + " " + r2(vb.h)); placeTool(); }
@@ -708,8 +733,8 @@
       if (c === "sc.hpos") return { get: function () { return I.sc.hpos || 0; }, set: function (v) { I.sc.hpos = v; }, min: -6, max: 6, step: 0.1, px: 0.04, unit: "div", title: "HORIZONTAL POSITION" };
       if ((m = /^(r[123])\.x$/.exec(c))) return { get: function () { return I[m[1]].x; }, set: function (v) { I[m[1]].x = v; }, min: 0, max: 1000, step: 1, px: 2, unit: "Ω", type: true, presets: [100, 200, 500, 1000], title: "RHEOSTAT " + m[1].slice(1) + " · R بين a و w", note: "المنزلق يقسم الملف: R(a–w) + R(w–b) = 1000 Ω. أقصى تيار 0.57 A." };
       if (c === "va.v") return { get: function () { return I.va.v; }, set: function (v) { I.va.v = v; }, min: 0, max: 30, step: 0.1, px: 0.05, unit: "V rms", title: "VARIAC · جهد الخرج (60 Hz)" };
-      if ((m = /^(rb|lb|cb)\.d:(\d)$/.exec(c))) { var DL = { rb: rbLabels(I.rb.d.length), lb: ["×10 mH", "×1 mH", "×0.1 mH"], cb: ["×1 µF", "×0.1 µF"] }[m[1]];
-        return { get: function () { return I[m[1]].d[+m[2]]; }, set: function (v) { I[m[1]].d[+m[2]] = v; }, min: 0, max: 9, step: 1, px: 0.035, title: { rb: "صندوق المقاومات", lb: "صندوق المحاثة", cb: "صندوق المكثفات" }[m[1]], tag: DL[+m[2]],
+      if ((m = /^(rb|lb|cb)\.d:(\d)$/.exec(c))) { var DL = { rb: rbLabels(I.rb.d.length), lb: ["×10 mH", "×1 mH", "×0.1 mH"], cb: cbLabels(I.cb.d.length) }[m[1]];
+        return { get: function () { return I[m[1]].d[+m[2]]; }, set: function (v) { I[m[1]].d[+m[2]] = v; }, min: 0, max: m[1] === "cb" && I.cb.d.length >= 5 ? 10 : 9, step: 1, px: 0.035, title: { rb: "صندوق المقاومات", lb: "صندوق المحاثة", cb: "صندوق المكثفات" }[m[1]], tag: DL[+m[2]],
           extra: function () { return m[1] === "rb" ? "R = " + si(S.rbValue(I), "Ω") : m[1] === "lb" ? "L = " + si(S.lbValue(I), "H") : "C = " + si(S.cbValue(I), "F"); } }; }
       if ((m = /^(d[1-6])\.dial$/.exec(c))) { var dl = DIAL[m[1]]; return { get: function () { return Math.max(0, dl.map(function (x) { return x[0]; }).indexOf(I[m[1]].mode)); }, set: function (v) { I[m[1]].mode = dl[v][0]; delete hold[m[1]]; }, min: 0, max: dl.length - 1, step: 1, px: 0.025, show: function (v) { return dl[v][1] + " · " + DIAL_AR[dl[v][0]]; }, title: DNAME[m[1]] }; }
       return null;
@@ -742,6 +767,8 @@
       if (c === "ps.sw2") { snap(); I.ps.mode = I.ps.mode === "parallel" ? "series" : "parallel"; return commit(); }
       if (c === "fg.on") { snap(); I.fg.on = !I.fg.on; return commit(); }
       if (c === "mn.on") { snap(); I.mn.on = !I.mn.on; return commit(); }
+      if (c === "mn.off") { snap(); I.mn.on = false; return commit(); }
+      if (c === "mn.brk") { snap(); I.mn.brk = I.mn.brk === false; return commit(); }
       if ((m = /^fg\.rng:(\d+)$/.exec(c))) { snap(); var mant = I.fg.f / Math.pow(10, Math.floor(Math.log10(I.fg.f))); I.fg.f = +(mant * +m[1]).toPrecision(3); return commit(); }
       if (c === "fg.w:sin" || c === "fg.w:sq") { snap(); I.fg.w = c.slice(5); return commit(); }
       if (/^fg\.w:/.test(c)) return toast("الموجة المثلثة: قيد الإعداد. الجيبية والمربعة شغالتان.");

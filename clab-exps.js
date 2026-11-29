@@ -46,6 +46,18 @@
   var BRIDGE_FIG = fig(3, 4, [Vs([2, 0], [0, 0], "Vs", "15 V"), Wr([0, 0], [0, 1]), Wr([0, 1], [0, 3]), E([0, 1], [1, 1], "R", "R1", 470), E([0, 3], [1, 3], "R", "R2", 220), E([1, 1], [1, 2], "R", "R5", 1000), Wr([1, 2], [1, 3]),
     E([1, 1], [2, 1], "R", "R3", 1000), E([1, 3], [2, 3], "R", "R4", 220), Wr([2, 0], [2, 1]), Wr([2, 1], [2, 3])], { nodeLabels: [{ at: [0, 1], text: "a" }, { at: [1, 1], text: "b" }, { at: [1, 3], text: "c" }], showGround: true, ground: [2, 1] });
 
+  /* The bench of the lab: the 3-phase output panel (3 × 220 V + N), the MFA-2001 power meter, a 20 W fluorescent lamp with its ballast and starter,
+     the PeakTech 3275 capacitance decade box, and the plug-in board that joins them. Wiring idea: L1 and N go through the meter (its current
+     sensor sits in L1), then to two fields of the board: field L (t:1:3) and field N (t:3:3); the lamp and the capacitor box both stand between them. */
+  var PF_FIELD_L = "t:1:3", PF_FIELD_N = "t:3:3";
+  function pfSet(extra) { return mix({ mn: { on: true, brk: true }, pm: { pg: 0 } }, extra); }
+  function capD(c) {   // µF → the five knobs [×0.1 nF, ×1 nF, ×10 nF, ×100 nF, ×1 µF]
+    var whole = Math.floor(c + 1e-9); return [0, 0, 0, Math.round((c - whole) * 10), whole];
+  }
+  var PF_SUPPLY = [["mn.L1", "pm.1"], ["mn.N", "pm.N"], ["pm.1'", PF_FIELD_L + ":0"], ["pm.N'", PF_FIELD_N + ":0"]];
+  var PF_LAMP = [["lp.a", PF_FIELD_L + ":2"], ["lp.b", PF_FIELD_N + ":2"]];
+  var PF_CAP = [["cb.a", PF_FIELD_L + ":4"], ["cb.b", PF_FIELD_N + ":4"]];
+
   var EXPS = [
   /* ================= Lab 1 ================= */
   { id: "exp1", n: 1, en: "Resistors, Current and Voltage Measurements, and Ohm's Law", title: "المقاومات وقياس التيار والجهد وقانون أوم",
@@ -350,19 +362,20 @@
   /* ================= Lab 10 ================= */
   { id: "exp10", n: 10, en: "Power Factor Correction", title: "تحسين معامل القدرة",
     objective: ["فهم معامل القدرة لحمل حثّي أحادي الطور.", "تحسينه بمكثف على التوازي مع الحمل."],
-    equipment: ["مصباح فلورسنت 20 W مع الملف (Ballast)", "مصدر 220 V / 60 Hz مع مقياس قدرة (V و A و W)", "صندوق مكثفات عشري"],
-    inst: ["mn", "cb"], kit: [],
+    equipment: ["مصدر ثلاثي الطور 3 × 220 V + N (مع قاطع ومفتاح ON وزر OFF)", "لوحة قياس القدرة MFA-2001 (جهد وتيار وقدرة ومعامل قدرة)", "مصباح فلورسنت 20 W مع الملف الخانق (Ballast) والستارتر", "صندوق مكثفات عشري PeakTech 3275", "لوحة التوصيل (Plug-in board) وأسلاك"],
+    inst: ["mn", "pm", "lp", "cb"], kit: [],
     note: "المصباح على المنصة نموذج تقريبي (مقاومة وملف على التوالي) يشبه سلوك المصباح الحقيقي بمعامل قدرة منخفض؛ قيمه للتدريب وليست قياسًا لمصباح معيّن.",
-    theory: ["القدرة الفعلية P = V I cos θ بالواط، والردية Q = V I sin θ بالـ VAR، والظاهرية S = V I بالـ VA. ومعامل القدرة PF = P / S = cos θ.", "الحمل الحثي يسحب تيارًا متأخرًا. المكثف على التوازي يسحب تيارًا متقدمًا يلغي جزءه الردي، فينزل تيار الخط ويرتفع PF، والقدرة الفعلية ما تتغير.", "لـ PF = 1: C = X / (ω Z²) حيث Z² = R² + X²."],
+    theory: ["القدرة الفعلية P = V I cos θ بالواط، والردية Q = V I sin θ بالـ VAR، والظاهرية S = V I بالـ VA. ومعامل القدرة PF = P / S = cos θ.", "الحمل الحثي يسحب تيارًا متأخرًا. المكثف على التوازي يسحب تيارًا متقدمًا يلغي جزءه الردي، فينزل تيار الخط ويرتفع PF، والقدرة الفعلية ما تتغير.", "لـ PF = 1: C = X / (ω Z²) حيث Z² = R² + X².", "لوحة MFA-2001 تمرّ فيها L1 و N من المدخل (يسار) إلى المخرج (يمين)، وفي L1 حساس تيار. تعرض صفحات: L1 (P و Q و PF)، و U (الجهود)، و I (التيارات). تنقّل بينها بالسهمين ▲ ▼."],
     prelab: [{ q: "حمل حثّي بدون مكثف على 220 V و 60 Hz: قرأ مقياس القدرة I = 0.338 A و P = 26.0 W.", fields: [{ label: "S", ans: 74.36, unit: "VA" }, { label: "PF", ans: 0.35, unit: "" }, { label: "Q", ans: 69.66, unit: "VAR" }, { label: "C لـ PF = 1", ans: 3.82, unit: "µF" }] }],
     procs: [
       { id: "p1", title: "الإجراء: تحسين معامل القدرة",
-        steps: ["شغّل المصدر وسجّل V و A و W و PF بدون مكثف.", "صِل صندوق المكثفات على التوازي مع المصباح (طرفي a و b) على 1 µF وسجّل القراءات.", "زِد السعة خطوة خطوة حسب الجدول حتى يصل التيار لأقل قيمة.", "ارسم PF مقابل C: عند أي سعة أعلى PF؟ وقارنها بالمحسوبة."],
-        layouts: [{ id: "L1", name: "مع المكثف", parts: {}, leads: [["cb.a", "lamp.a"], ["cb.b", "lamp.b"]], set: { mn: { on: true }, cb: { d: [1, 0] } } },
-          { id: "L0", name: "بدون مكثف", parts: {}, leads: [], set: { mn: { on: true }, cb: { d: [0, 0] } } }],
+        steps: ["وصّل المصدر بلوحة MFA-2001: من L1 في المصدر إلى مدخل L1 (يسار اللوحة)، ومن N في المصدر إلى مدخل N (يسار اللوحة).", "من مخرج L1 (يمين اللوحة) إلى حقل على لوحة التوصيل نسميه نقطة L، ومن مخرج N (يمين اللوحة) إلى حقل ثاني نسميه نقطة N.", "وصّل المصباح بين نقطتي L و N: الطرف الأحمر a على نقطة L، والأزرق b على نقطة N.", "وصّل صندوق المكثفات على التوازي مع المصباح: الأحمر على نقطة L والأزرق على نقطة N. خلّ المقابض الخمسة على الصفر.", "تأكد أن القاطع مرفوع، ثم حوّل المفتاح إلى ON (تولع اللمبة الخضراء). اقرأ من MFA-2001: الجهد من صفحة U، والتيار من صفحة I، والقدرة P ومعامل القدرة PF من صفحة L1، وسجّل القراءات بدون مكثف.", "اضبط صندوق المكثفات على 1 µF (مقبض ×1 µF على 1) وسجّل القراءات.", "زِد السعة خطوة خطوة حسب الجدول (مقبض ×100 nF يعطي 0.1 µF لكل خطوة) حتى يصل التيار لأقل قيمة.", "ارسم PF مقابل C: عند أي سعة أعلى PF؟ وقارنها بالمحسوبة."],
+        fig: fig(3, 3, [Vs([2, 0], [0, 0], "Vs", "220 V"), Wr([0, 0], [0, 1]), Wr([0, 1], [0, 2]), E([0, 1], [1, 1], "R", "R", 228), E([1, 1], [2, 1], "L", "L", 1.618), E([0, 2], [2, 2], "C", "C", 3.82e-6), Wr([2, 0], [2, 1]), Wr([2, 1], [2, 2])], { nodeLabels: [{ at: [0, 1], text: "L" }, { at: [2, 1], text: "N" }] }),
+        layouts: [{ id: "L1", name: "مع المكثف", parts: {}, leads: PF_SUPPLY.concat(PF_LAMP, PF_CAP), set: pfSet({ cb: { d: capD(1) } }) },
+          { id: "L0", name: "بدون مكثف", parts: {}, leads: PF_SUPPLY.concat(PF_LAMP), set: pfSet({ cb: { d: capD(0) } }) }],
         tables: [{ title: "الجدول 10.1", kind: "pf", plot: { x: "c", y: "pf", xl: "C (µF)", yl: "PF" },
           rows: [[0, "بدون مكثف"], [1], [2], [3], [3.2], [3.4], [3.6], [3.8], [4], [4.2], [4.4], [4.6], [4.8], [5], [5.2], [5.4], [5.6], [5.8], [6]].map(function (r) {
-            var c = r[0]; return { label: r[1] || "C = " + c + " µF", c: c, L: c ? "L1" : "L0", set: { cb: { d: [Math.floor(c + 1e-9), Math.round((c - Math.floor(c + 1e-9)) * 10)] } } }; }) }] }
+            var c = r[0]; return { label: r[1] || "C = " + c + " µF", c: c, L: c ? "L1" : "L0", set: { cb: { d: capD(c) } } }; }) }] }
     ] }
   ];
 
