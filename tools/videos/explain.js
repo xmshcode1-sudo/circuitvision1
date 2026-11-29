@@ -103,11 +103,12 @@
      or {wave: …} / {phasor: …} for the drawn graphs above. */
   function figHTML(id, f) {
     if (f === undefined || f === null) return "";
+    if (typeof f === "object" && f.sp) return '<div class="spw">' + CV.sp.plot(Object.assign({ w: 640, h: 300 }, f.sp)) + "</div>";
     if (typeof f === "object" && f.wave) return waveSVG(f.wave);
     if (typeof f === "object" && f.phasor) return phasorSVG(f.phasor);
     var F = figsOf(id);
     if (typeof f === "object") return CV.draw.render(f, { tag: true });
-    if (typeof f === "string" && f[0] === "L") { var r = F.raw[+f.slice(1)]; if (!r) throw new Error(id + ": no figure " + f); return r.replace(/^<div class=.lfig.>|<\/div>$/g, ""); }
+    if (typeof f === "string" && f[0] === "L") { var r = F.raw[+f.slice(1)]; if (!r) throw new Error(id + ": no figure " + f); var sv = r.match(/<svg class="sp"[\s\S]*?<\/svg>/); if (sv) return '<div class="spw">' + sv[0] + "</div>"; return r.replace(/^<div class=.lfig.>|<\/div>$/g, ""); }
     var c = F.draw[f]; if (!c) throw new Error(id + ": no circuit " + f + " (has " + F.draw.length + ")");
     return CV.draw.render(c, { tag: true });
   }
