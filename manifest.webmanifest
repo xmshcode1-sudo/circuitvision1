@@ -1,0 +1,12 @@
+{
+  "name": "CircuitVision",
+  "short_name": "CircuitVision",
+  "description": "منصة لتعلّم الدوائر الكهربائية والمنطق والإشارات بالشرح المرئي والمحاكاة",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#060b1a",
+  "theme_color": "#060b1a",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

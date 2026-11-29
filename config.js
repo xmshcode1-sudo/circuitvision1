@@ -14,6 +14,11 @@ window.CV_CONFIG = {
   MOYASAR_PUBLISHABLE_KEY: "",
   /* false = subscriptions are switched off: every approved account opens everything, and the subscription page,
      its menu link and the admin's prices/payments tabs are hidden. Accounts and admin approval stay on. */
+  /* Where the lesson videos (*.mp4) live. "" = next to the pages (current). After running tools/upload-videos.mjs set it to the
+     public bucket, e.g. "https://<project>.supabase.co/storage/v1/object/public/videos/". Subtitles (.vtt) and posters (.jpg) stay local. */
+  VIDEO_BASE: "",
   SUBSCRIPTIONS: false,
   MOYASAR_METHODS: ["creditcard"]           // mada, Visa, Mastercard. Add "stcpay" after it is activated in your Moyasar account
 };
+
+window.cvVideoUrl = function (file) { return ((window.CV_CONFIG && window.CV_CONFIG.VIDEO_BASE) || "") + file; };
