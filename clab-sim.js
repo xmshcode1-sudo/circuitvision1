@@ -103,10 +103,11 @@
   function cbValue(s) { var d = s.cb.d; return d.length >= 5 ? d[0] * 0.1e-9 + d[1] * 1e-9 + d[2] * 10e-9 + d[3] * 100e-9 + d[4] * 1e-6 : (d[0] + d[1] * 0.1) * 1e-6; }
   /* the lamp of Lab 10: a 20 W fluorescent tube with its magnetic ballast (and starter), modelled as R + L between its two sockets
      (an approximate model chosen so its power factor is low, as such loads are; not a measurement) */
-  var LAMP = { r: 302.1, l: 1.666, d: 7.5, warm: 0.0152 };
-  /* Fitted to the lab's latest measurements: 230 V, 0.33 A, 32.9 W and PF 0.45 with no capacitor, so Q = 68.4 var and C = Q / (ω V²) = 3.43 µF.
-     A real tube is not linear: its current has harmonics, so the meter keeps a leftover reactive part (LAMP.d, var) that no capacitor cancels
-     (PF tops out near 0.97), and P drifts down a little as the lamp warms up while C is stepped up (LAMP.warm per µF of the table). */
+  var LAMP = { r: 228, l: 1.618, d: 5, warm: 0.01 };
+  /* The linear part (R, L) gives 220 V, 0.338 A, 26 W and PF 0.35 with no capacitor, so Q = 69.7 var and C = Q / (ω V²) = 3.82 µF.
+     Two small effects make it behave like a real tube, which is not linear (values chosen for the virtual bench, not measured): its current
+     has harmonics, so the meter keeps a leftover reactive part (LAMP.d, var) that no capacitor cancels and PF stays a little under 1;
+     and P drifts down slightly as the lamp warms up while C is stepped up (LAMP.warm per µF of the table). */
   /* Circuits 2, Lab 3: the two coupled coils on an iron core (1000 and 500 turns). The manual measures these, it does not give them;
      these are the virtual bench's values. AC resistance = 1.15 × DC resistance, as the manual assumes. Dots: terminal 1 of coil 1 and
      terminal B of coil 2 (the student finds the second one in Procedure 3). */
@@ -164,7 +165,7 @@
     if (on("mn") && inst.mn) {   // Lab 10 mains panel: 3 × 220 V + N behind a breaker and a key switch; N and PE are earthed
       union("mn.N", "earth"); union("mn.PE", "earth");
       if ((inst.mn.on || opt.allSrc) && inst.mn.brk !== false && !opt.dead) [["L1", 0], ["L2", -120], ["L3", 120]].forEach(function (q) {
-        els.push({ k: "V", a: "mn." + q[0], b: "mn.N", ac: 230 * Math.SQRT2, ph: q[1], f: 60, id: "mn." + q[0], src: "mn" });
+        els.push({ k: "V", a: "mn." + q[0], b: "mn.N", ac: 220 * Math.SQRT2, ph: q[1], f: 60, id: "mn." + q[0], src: "mn" });
       });
     }
     if (on("lp")) {   // the fluorescent lamp: its ballast in series with the tube, between the two sockets a and b

@@ -618,7 +618,7 @@
   "القدرة الفعلية P = V I cos θ بالواط، والردية Q = V I sin θ بالـ VAR، والظاهرية S = V I بالـ VA. ومعامل القدرة PF = P / S = cos θ.": "Real power P = V I cos θ in watts, reactive power Q = V I sin θ in VAR, and apparent power S = V I in VA. The power factor PF = P / S = cos θ.",
   "الحمل الحثي يسحب تيارًا متأخرًا. المكثف على التوازي يسحب تيارًا متقدمًا يلغي جزءه الردي، فينزل تيار الخط ويرتفع PF، والقدرة الفعلية ما تتغير.": "An inductive load draws a lagging current. A capacitor in parallel draws a leading current that cancels its reactive part, so the line current falls and PF rises, while the real power does not change.",
   "لـ PF = 1: C = X / (ω Z²) حيث Z² = R² + X².": "For PF = 1: C = X / (ω Z²), where Z² = R² + X².",
-  "حمل حثّي (مصباح فلورسنت) بدون مكثف على 230 V و 60 Hz: قرأ مقياس القدرة I = 0.33 A و P = 32.9 W.": "An inductive load (a fluorescent lamp) with no capacitor on 230 V, 60 Hz: the power meter read I = 0.33 A and P = 32.9 W.",
+  "حمل حثّي (مصباح فلورسنت) بدون مكثف على 220 V و 60 Hz: قرأ مقياس القدرة I = 0.338 A و P = 26.0 W.": "An inductive load (a fluorescent lamp) with no capacitor on 220 V, 60 Hz: the power meter read I = 0.338 A and P = 26.0 W.",
   "C لـ PF = 1": "C for PF = 1",
   "1الإجراء: تحسين معامل القدرة": "Procedure: Power factor correction",
   "الجدول 10.1": "Table 10.1",

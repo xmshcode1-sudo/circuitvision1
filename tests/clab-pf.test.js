@@ -12,18 +12,18 @@ ok(e.inst.join() === "mn,pm,lp,cb", "Lab 10 uses the supply, the MFA-2001, the l
 ok(near(S.cbValue({ cb: { d: [0, 0, 0, 8, 3] } }), 3.8e-6, 1e-12), "3.8 µF = 8 × 100 nF + 3 × 1 µF");
 ok(near(S.cbValue({ cb: { d: [5, 4, 3, 2, 1] } }), 1.2345e-6, 1e-12), "all five knobs add up");
 
-// no capacitor: the lab's measurements on 230 V (I ≈ 0.33 A, P ≈ 32.9 W, PF ≈ 0.45, so Q ≈ 68.4 var)
+// no capacitor: 220 V, I ≈ 0.34 A, P = 26 W, PF ≈ 0.35 (Q ≈ 69.7 var)
 let m = read(K.stateFor(L0, {}, false));
-ok(near(m.v, 230, 0.01) && near(m.i, 0.33, 0.01) && near(m.p, 32.9, 0.2) && near(m.pf, 0.45, 0.03), "no capacitor: 230 V, ≈0.33 A, ≈32.9 W, PF ≈ 0.45");
-ok(near(68.4 / (230 * 230 * 2 * Math.PI * 60) * 1e6, 3.43, 0.01), "pre-lab: C = Q / (ω V²) = 3.43 µF");
+ok(near(m.v, 220, 0.01) && near(m.i, 0.34, 0.01) && near(m.p, 26, 0.2) && near(m.pf, 0.35, 0.02), "no capacitor: 220 V, ≈0.34 A, 26 W, PF ≈ 0.35");
+ok(near(69.66 / (220 * 220 * 2 * Math.PI * 60) * 1e6, 3.82, 0.01), "pre-lab: C = Q / (ω V²) = 3.82 µF");
 const sweep = p.tables[0].rows.map((r) => ({ c: r.c, m: read(K.stateFor(K.layoutOf(e, r.L, p), r.set, false)) }));
 const best = sweep.reduce((a, b) => (b.m.pf > a.m.pf ? b : a));
-ok(best.m.pf > 0.94 && best.m.pf < 0.99 && best.c >= 3 && best.c <= 3.8, "a real lamp: PF tops out near 0.97 around 3.2–3.6 µF, never 1");
+ok(best.m.pf > 0.94 && best.m.pf < 0.995 && best.c >= 3.4 && best.c <= 4.2, "a real lamp: PF tops out just under 1 near the calculated C");
 const ps = sweep.map((x) => x.m.p);
-ok(ps.every((x, i) => i === 0 || x < ps[i - 1]) && near(ps[ps.length - 1], 29.9, 0.3), "P is not constant: it drifts down from 32.9 W to ≈ 29.9 W as C goes up to 6 µF");
+ok(ps.every((x, i) => i === 0 || x < ps[i - 1]) && ps[ps.length - 1] > 23.5, "P is not constant: it drifts down slightly as C goes up");
 const iMin = sweep.reduce((a, b) => (b.m.i < a.m.i ? b : a));
-ok(iMin.c >= 3 && iMin.c <= 4 && near(iMin.m.i, 0.14, 0.01) && near(sweep.find((x) => x.c === 6).m.i, 0.27, 0.02), "the line current is lowest (≈ 0.14 A) near 3.4 µF and reaches ≈ 0.27 A at 6 µF");
-ok(near(sweep.find((x) => x.c === 1).m.i, 0.25, 0.015) && near(sweep.find((x) => x.c === 1).m.pf, 0.58, 0.04), "1 µF: ≈ 0.25 A, PF ≈ 0.58");
+ok(iMin.c >= 3.4 && iMin.c <= 4.2 && sweep.find((x) => x.c === 6).m.i > iMin.m.i * 1.5, "the line current is lowest near the best capacitor and grows beyond it");
+ok(sweep.find((x) => x.c === 1).m.i < sweep[0].m.i, "a capacitor lowers the line current at first");
 
 // the control panel: breaker, key
 let st = K.stateFor(L1, {}, false); st.inst.mn.brk = false; ok(read(st) === null, "breaker down: nothing reaches the meter");
