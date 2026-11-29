@@ -7,7 +7,7 @@
    redrawn with their parts tagged so a beat can light the part it talks about. */
 (function () {
   "use strict";
-  var CV = window.CV, EX = window.EX = { S: {}, add: function (id, items) { EX.S[id] = items; } };
+  var CV = window.CV, EX = window.EX = { S: {}, COURSE_NAMES: { "circuits-2": "Circuits 2", "logic-design": "Logic Design", "signals-systems": "Signals and Systems" }, add: function (id, items) { EX.S[id] = items; } };
   var BUSY = false;
   function seg(t, a, b) { var x = (t - a) / (b - a); if (x > 0 && x < 1) BUSY = true; return x < 0 ? 0 : x > 1 ? 1 : x; }
   function eo(x) { return 1 - Math.pow(1 - x, 3); }
@@ -103,11 +103,12 @@
      or {wave: …} / {phasor: …} for the drawn graphs above. */
   function figHTML(id, f) {
     if (f === undefined || f === null) return "";
+    if (typeof f === "object" && f.sp) return '<div class="spw">' + CV.sp.plot(Object.assign({ w: 640, h: 300 }, f.sp)) + "</div>";
     if (typeof f === "object" && f.wave) return waveSVG(f.wave);
     if (typeof f === "object" && f.phasor) return phasorSVG(f.phasor);
     var F = figsOf(id);
     if (typeof f === "object") return CV.draw.render(f, { tag: true });
-    if (typeof f === "string" && f[0] === "L") { var r = F.raw[+f.slice(1)]; if (!r) throw new Error(id + ": no figure " + f); return r.replace(/^<div class=.lfig.>|<\/div>$/g, ""); }
+    if (typeof f === "string" && f[0] === "L") { var r = F.raw[+f.slice(1)]; if (!r) throw new Error(id + ": no figure " + f); var sv = r.match(/<svg class="sp"[\s\S]*?<\/svg>/); if (sv) return '<div class="spw">' + sv[0] + "</div>"; return r.replace(/^<div class=.lfig.>|<\/div>$/g, ""); }
     var c = F.draw[f]; if (!c) throw new Error(id + ": no circuit " + f + " (has " + F.draw.length + ")");
     return CV.draw.render(c, { tag: true });
   }
@@ -169,7 +170,7 @@
   function chrome(id, s, plan) {
     return '<div class="bg"></div><div class="grid"></div>' +
       '<div class="hdr"><span class="brand"><svg viewBox="0 0 34 24"><defs><linearGradient id="lgx" x1="0" x2="1"><stop offset="0" stop-color="#3fb6ff"/><stop offset="1" stop-color="#2f7bff"/></linearGradient></defs><path d="M14 4.5A8.5 8.5 0 1 0 14 19.5" fill="none" stroke="url(#lgx)" stroke-width="3.2" stroke-linecap="round"/><path d="M16 4l7 16 7-16" fill="none" stroke="url(#lgx)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>CircuitVision</span>' +
-      '<span class="crs">Circuits 1 · ' + esc(plan.chapter) + '</span><span class="ttl">' + esc(EX.S[id].title || CV.lessons[id].en) + '</span></div>' +
+      '<span class="crs">' + esc((EX.COURSE_NAMES || {})[(CV.lessons[id] || {}).course] || 'Circuits 1') + ' · ' + esc(plan.chapter) + '</span><span class="ttl">' + esc(EX.S[id].title || CV.lessons[id].en) + '</span></div>' +
       (s.type === "title" ? "" : '<div class="lab"><span class="dot"></span>' + esc(s.label) + '</div>') +
       '<div class="pbar"><i></i></div>';
   }
