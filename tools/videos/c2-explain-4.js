@@ -14,8 +14,8 @@
         ["A two-port has an input port and an output port; only the terminal voltages and currents matter.", "شبكة المنفذين لها منفذ دخل ومنفذ خرج، والمهم فقط الجهود والتيارات عند الأطراف."],
         ["Four z parameters link the two voltages to the two currents.", "أربعة معاملات z تربط الجهدين بالتيارين."]] },
       label: "Open-circuit parameters", steps: [
-        ["z_{11} = @frac{V_1}{I_1} @Big|_{I_2 = 0}, @quad z_{21} = @frac{V_2}{I_1} @Big|_{I_2 = 0}", "Open port 2 to find these.", "افتح المنفذ 2 لإيجادهما."],
-        ["z_{12} = @frac{V_1}{I_2} @Big|_{I_1 = 0}, @quad z_{22} = @frac{V_2}{I_2} @Big|_{I_1 = 0}", "Open port 1 for these.", "افتح المنفذ 1 لهذين."],
+        ["z_{11} = @frac{V_1}{I_1} |_{I_2 = 0}, @quad z_{21} = @frac{V_2}{I_1} |_{I_2 = 0}", "Open port 2 to find these.", "افتح المنفذ 2 لإيجادهما."],
+        ["z_{12} = @frac{V_1}{I_2} |_{I_1 = 0}, @quad z_{22} = @frac{V_2}{I_2} |_{I_1 = 0}", "Open port 1 for these.", "افتح المنفذ 1 لهذين."],
         ["@text{Symmetric: } z_{11} = z_{22}, @quad @text{reciprocal: } z_{12} = z_{21}", "Two special cases.", "حالتان خاصتان."]] },
     ["Use z when opening a port is easy, as in T networks.", "For series connections the z parameters add.", "استخدم z عندما يكون فتح المنفذ سهلًا كما في T، وفي التوصيل على التوالي تُجمع المعاملات."].slice(0, 2).map(function (e, i) { return i ? [e, "عند ربط شبكات على التوالي تُجمع معاملات z."] : ["Use z when opening a port is easy, as in T networks.", "استخدم z عندما يكون فتح المنفذ سهلًا كما في شبكات T."]; }),
     [{ title: "Example", q: ["T network: 20 Ω and 30 Ω in series arms, 40 Ω in the shunt arm. Find the z parameters.", "شبكة T: 20 Ω و 30 Ω على التوالي و 40 Ω على التوازي. أوجد معاملات z."],
@@ -35,8 +35,8 @@
         ["The y parameters give the port currents from the port voltages.", "معاملات y تعطي تيارات المنافذ من جهودها."],
         ["Each one is found by shorting a port.", "ويُوجد كل منها بقصر أحد المنفذين."]] },
       label: "Short-circuit parameters", steps: [
-        ["y_{11} = @frac{I_1}{V_1} @Big|_{V_2 = 0}, @quad y_{21} = @frac{I_2}{V_1} @Big|_{V_2 = 0}", "Short port 2.", "اقصر المنفذ 2."],
-        ["y_{12} = @frac{I_1}{V_2} @Big|_{V_1 = 0}, @quad y_{22} = @frac{I_2}{V_2} @Big|_{V_1 = 0}", "Short port 1.", "اقصر المنفذ 1."],
+        ["y_{11} = @frac{I_1}{V_1} |_{V_2 = 0}, @quad y_{21} = @frac{I_2}{V_1} |_{V_2 = 0}", "Short port 2.", "اقصر المنفذ 2."],
+        ["y_{12} = @frac{I_1}{V_2} |_{V_1 = 0}, @quad y_{22} = @frac{I_2}{V_2} |_{V_1 = 0}", "Short port 1.", "اقصر المنفذ 1."],
         ["@text{Reciprocal: } y_{12} = y_{21}", "Then a π network is equivalent.", "عندها تكافئها شبكة π."]] },
     [["Use y when shorting a port is easy, as in π networks.", "استخدم y عندما يكون قصر المنفذ سهلًا كما في شبكات π."], ["For parallel connections the y parameters add.", "عند التوازي تُجمع معاملات y."]],
     [{ title: "Example", q: ["π network: 4 Ω at port 1, 2 Ω between the ports, 8 Ω at port 2. Find the y parameters.", "شبكة π: 4 Ω عند المنفذ 1 و 2 Ω بين المنفذين و 8 Ω عند المنفذ 2. أوجد معاملات y."],
@@ -56,8 +56,8 @@
         ["Hybrid parameters mix voltages and currents: $V_1$ and $I_2$ as functions of $I_1$ and $V_2$.", "المعاملات الهجينة تخلط الجهد والتيار: V₁ و I₂ بدلالة I₁ و V₂."],
         ["That matches a transistor: a current input and a voltage output.", "وهذا يناسب الترانزستور: دخل تياري وخرج جهدي."]] },
       label: "The four h parameters", steps: [
-        ["h_{11} = @frac{V_1}{I_1} @Big|_{V_2 = 0} (@Omega), @quad h_{21} = @frac{I_2}{I_1} @Big|_{V_2 = 0}", "Short port 2.", "اقصر المنفذ 2."],
-        ["h_{12} = @frac{V_1}{V_2} @Big|_{I_1 = 0}, @quad h_{22} = @frac{I_2}{V_2} @Big|_{I_1 = 0} (S)", "Open port 1.", "افتح المنفذ 1."],
+        ["h_{11} = @frac{V_1}{I_1} |_{V_2 = 0} (@Omega), @quad h_{21} = @frac{I_2}{I_1} |_{V_2 = 0}", "Short port 2.", "اقصر المنفذ 2."],
+        ["h_{12} = @frac{V_1}{V_2} |_{I_1 = 0}, @quad h_{22} = @frac{I_2}{V_2} |_{I_1 = 0} (S)", "Open port 1.", "افتح المنفذ 1."],
         ["@text{Reciprocal: } h_{12} = -h_{21}", "Note the minus sign.", "لاحظ الإشارة السالبة."]] },
     [["Use h to describe a transistor.", "استخدم h لوصف الترانزستور."], ["Use it when z or y do not exist for the network.", "واستخدمها عندما لا توجد z أو y للشبكة."]],
     [{ title: "Example", q: ["T network: 2 Ω and 3 Ω in the series arms, 6 Ω in the shunt arm. Find the h parameters.", "شبكة T: 2 Ω و 3 Ω على التوالي و 6 Ω على التوازي. أوجد المعاملات الهجينة."],
@@ -76,8 +76,8 @@
     { idea: { label: "The inverse of h", math: ["I_1 = g_{11} V_1 + g_{12} I_2, @quad V_2 = g_{21} V_1 + g_{22} I_2"], beats: [
         ["The g parameters give $I_1$ and $V_2$ from $V_1$ and $I_2$: a voltage input and a voltage output, like a voltage amplifier.", "معاملات g تعطي I₁ و V₂ من V₁ و I₂: دخل جهدي وخرج جهدي كمكبر جهد."]] },
       label: "The four g parameters", steps: [
-        ["g_{11} = @frac{I_1}{V_1} @Big|_{I_2 = 0}, @quad g_{21} = @frac{V_2}{V_1} @Big|_{I_2 = 0}", "Open port 2.", "افتح المنفذ 2."],
-        ["g_{12} = @frac{I_1}{I_2} @Big|_{V_1 = 0}, @quad g_{22} = @frac{V_2}{I_2} @Big|_{V_1 = 0}", "Short port 1.", "اقصر المنفذ 1."],
+        ["g_{11} = @frac{I_1}{V_1} |_{I_2 = 0}, @quad g_{21} = @frac{V_2}{V_1} |_{I_2 = 0}", "Open port 2.", "افتح المنفذ 2."],
+        ["g_{12} = @frac{I_1}{I_2} |_{V_1 = 0}, @quad g_{22} = @frac{V_2}{I_2} |_{V_1 = 0}", "Short port 1.", "اقصر المنفذ 1."],
         ["L @to sL, @quad C @to @frac{1}{sC}", "In the s domain.", "في مجال s."]] },
     [["Use g for a voltage amplifier.", "استخدم g لمكبر الجهد."], ["Use it when h does not exist for the network.", "واستخدمها عندما لا توجد h للشبكة."]],
     [{ title: "Example", q: ["T network: 1 H and 1 F in the series arms, 1 Ω in the shunt arm. Find the g parameters in $s$.", "شبكة T: 1 H و 1 F على التوالي و 1 Ω على التوازي. أوجد معاملات g بدلالة s."],

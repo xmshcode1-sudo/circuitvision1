@@ -8,7 +8,7 @@
     chapter: CH, title: "Postulates and Basic Theorems of Boolean Algebra",
     goals: [["Know the postulates of two-valued Boolean algebra.", "تعرف مسلّمات الجبر ثنائي القيمة."], ["Apply the duality principle.", "تطبق مبدأ الثنائية."], ["Use the basic theorems, including De Morgan and absorption.", "تستخدم النظريات الأساسية ومنها دي مورغان والامتصاص."]],
     items: [
-      ["idea", { label: "Duality", math: ["@text{swap } + @leftrightarrow @cdot, @quad 0 @leftrightarrow 1"], beats: [
+      ["idea", { label: "Duality", math: ["@text{swap } + @Leftrightarrow @cdot, @quad 0 @Leftrightarrow 1"], beats: [
         ["Boolean algebra works on two values, 0 and 1, with AND, OR and NOT.", "الجبر البولي يعمل على قيمتين 0 و 1 مع AND و OR و NOT."],
         ["Duality: swap AND with OR and 0 with 1 in any true statement, and the result is also true.", "الثنائية: بدّل AND بـ OR و 0 بـ 1 في أي عبارة صحيحة فتبقى صحيحة."]] }],
       ["law", { label: "Theorems", steps: [
@@ -73,12 +73,12 @@
     chapter: CH, title: "Canonical Forms: Minterms and Maxterms",
     goals: [["Write the minterm and maxterm of each row.", "تكتب الـ minterm والـ maxterm لكل صف."], ["Express a function as a sum of minterms and a product of maxterms.", "تعبّر عن الدالة كمجموع minterms وحاصل ضرب maxterms."], ["Convert between the two forms.", "تحوّل بين الصيغتين."]],
     items: [
-      ["idea", { label: "Read it off the table", math: ["F = @Sigma m_j @text{ (rows of 1)}, @quad F = @Pi M_j @text{ (rows of 0)}"], beats: [
+      ["idea", { label: "Read it off the table", math: ["F = @Sigma m_j @text{ (rows of 1)}, @quad F = Π M_j @text{ (rows of 0)}"], beats: [
         ["A minterm is an AND of all variables, true for exactly one row. A maxterm is an OR of all variables, false for exactly one row.", "الـ minterm هو AND لكل المتغيرات ويساوي 1 في صف واحد فقط، والـ maxterm هو OR ويساوي 0 في صف واحد فقط."],
         ["The sum of the minterms of the 1-rows, or the product of the maxterms of the 0-rows, gives the function.", "مجموع minterms صفوف الـ 1 أو حاصل ضرب maxterms صفوف الـ 0 يعطي الدالة."]] }],
       ["law", { label: "Conversions", steps: [
         ["m_j' = M_j", "A minterm and the maxterm of the same number are complements.", "الـ minterm والـ maxterm لنفس الرقم متمّمان."],
-        ["F(x,y,z) = @Sigma(1,4,7) = @Pi(0,2,3,5,6)", "Same function, missing numbers.", "نفس الدالة بالأرقام الغائبة."],
+        ["F(x,y,z) = @Sigma(1,4,7) = Π(0,2,3,5,6)", "Same function, missing numbers.", "نفس الدالة بالأرقام الغائبة."],
         ["F' = @Sigma (@text{numbers missing from } F)", "Complement.", "المتمم."]] }],
       ["when", { beats: [["Canonical forms come straight from the truth table.", "الصيغ القانونية تأتي مباشرة من جدول الحقيقة."], ["Choose the shorter: if there are fewer 1s than 0s, use the sum.", "اختر الأقصر: إذا كانت الآحاد أقل فاستخدم المجموع."]] }],
       ["ex", { title: "Example 1", q: ["$f_1 = 1$ in rows 1, 4, 7 and $f_2 = 1$ in rows 3, 5, 6, 7. Write them as sums of minterms.", "f₁ = 1 في الصفوف 1 و 4 و 7 و f₂ = 1 في 3 و 5 و 6 و 7. اكتبهما مجموع minterms."], steps: [
@@ -91,11 +91,11 @@
       ["ex", { title: "Example 3", q: ["Write $F = xy + x'z$ as a product of maxterms.", "اكتب F = xy + x'z حاصل ضرب maxterms."], steps: [
         ["F = (xy + x')(xy + z) = (x' + y)(x + z)(y + z)", "Distribute the OR over AND.", "نوزع OR على AND."],
         ["(x' + y + z z')(x + z + y y')(y + z + x x')", "Add the missing variable to each term.", "نضيف المتغير الناقص لكل حد."],
-        ["F = M_0 M_2 M_4 M_5 = @Pi(0, 2, 4, 5)", "The ones are in rows 1, 3, 6, 7.", "الآحاد في الصفوف 1 و 3 و 6 و 7."]] }],
+        ["F = M_0 M_2 M_4 M_5 = Π(0, 2, 4, 5)", "The ones are in rows 1, 3, 6, 7.", "الآحاد في الصفوف 1 و 3 و 6 و 7."]] }],
       ["quiz", Q(0, "$m_6$ for three variables $x, y, z$:", ["$xyz'$", "$x'y'z$", "$x' + y' + z$"], ["110.", "That is $m_1$.", "That is $M_6$."], ["6 = 110 in binary.", "6 = 110 بالثنائي."])],
       ["quiz", Q(1, "$F = \\Sigma(0, 2, 5)$ for three variables equals $\\Pi(\\dots)$:", ["$\\Pi(1,3,4,6,7)$", "$\\Pi(0,2,5)$", "$\\Pi(1,3,4)$"], ["The missing numbers.", "Π takes the 0-rows.", "You forgot 6 and 7."], ["Eight rows in total.", "ثمانية صفوف في المجموع."])],
       ["quiz", Q(2, "$m_3' =$", ["$M_3$", "$m_4$", "$M_4$"], ["De Morgan.", "Not the next number.", "Same number."], ["Same index.", "نفس الرقم."])],
-      ["sum", { math: ["F = @Sigma m_j = @Pi M_k"], beats: [["Sum of minterms of the 1-rows; product of maxterms of the 0-rows.", "مجموع minterms صفوف الـ 1، وحاصل ضرب maxterms صفوف الـ 0."], ["The missing numbers switch between the two forms.", "الأرقام الغائبة تنقلك بين الصيغتين."]] }]
+      ["sum", { math: ["F = @Sigma m_j = Π M_k"], beats: [["Sum of minterms of the 1-rows; product of maxterms of the 0-rows.", "مجموع minterms صفوف الـ 1، وحاصل ضرب maxterms صفوف الـ 0."], ["The missing numbers switch between the two forms.", "الأرقام الغائبة تنقلك بين الصيغتين."]] }]
     ]
   });
 
@@ -107,15 +107,15 @@
         ["Sum of products: AND terms feeding one OR gate. Product of sums: OR terms feeding one AND gate.", "SOP: حدود AND تدخل OR واحدة. POS: حدود OR تدخل AND واحدة."],
         ["Both are two-level circuits, so the delay is only two gates.", "كلاهما دائرة من مستويين فالتأخير بوابتان فقط."]] }],
       ["law", { label: "XOR and function count", steps: [
-        ["x @oplus y = x y' + x' y, @quad (x @oplus y)' = x y + x' y'", "XOR and XNOR.", "XOR و XNOR."],
-        ["x @oplus y @oplus z = 1 @Leftrightarrow @text{an odd number of 1s}", "Odd function.", "دالة الفردية."],
+        ["x ⊕ y = x y' + x' y, @quad (x ⊕ y)' = x y + x' y'", "XOR and XNOR.", "XOR و XNOR."],
+        ["x ⊕ y ⊕ z = 1 @Leftrightarrow @text{an odd number of 1s}", "Odd function.", "دالة الفردية."],
         ["@text{number of functions of } n @text{ variables} = 2^{2^n}", "For $n = 2$: 16.", "لـ n = 2: 16."]] }],
       ["when", { beats: [["If a function is multi-level and you want speed, convert it to SOP or POS.", "إذا كانت الدالة متعددة المستويات وتريد سرعة فحوّلها إلى SOP أو POS."], ["XOR is used in adders and parity circuits because it detects odd counts.", "تُستخدم XOR في المجمّعات ودوائر التماثل لأنها تكشف الفردية."]] }],
       ["ex", { title: "Example 1", q: ["Which form is $F_1 = y' + xy + x'yz'$, and which is $F_2 = x(y' + z)(x' + y + z')$?", "ما صيغة F₁ = y' + xy + x'yz' وما صيغة F₂ = x(y' + z)(x' + y + z')؟"], steps: [
         ["F_1: @text{three AND terms into one OR}", "SOP: AND-OR.", "SOP: ‏AND-OR."],
         ["F_2: @text{three OR terms into one AND}", "POS: OR-AND.", "POS: ‏OR-AND."]] }],
       ["ex", { title: "Example 2", q: ["Truth table of the three-input XOR $F = x \\oplus y \\oplus z$.", "جدول حقيقة XOR بثلاثة مداخل F = x ⊕ y ⊕ z."], steps: [
-        ["x @oplus y @text{ first, then XOR with } z", "Two gates in a chain.", "بوابتان متتاليتان."],
+        ["x ⊕ y @text{ first, then XOR with } z", "Two gates in a chain.", "بوابتان متتاليتان."],
         ["F = 1 @text{ for 001, 010, 100, 111}", "An odd number of ones.", "عدد فردي من الآحاد."],
         ["F = @Sigma m(1, 2, 4, 7)", "The minterm list.", "قائمة الـ minterms."]] }],
       ["quiz", Q(0, "$AB + CD + CE$ is:", ["a two-level SOP", "POS", "three levels"], ["AND terms, then OR.", "Its terms are products.", "It has two levels."], ["Products added together.", "حواصل ضرب مجموعة معًا."])],

@@ -36,26 +36,26 @@
     chapter: CH, title: "Half Adder and Full Adder",
     goals: [["Write the half-adder table and functions.", "تكتب جدول نصف الجامع ودالتيه."], ["Derive the full-adder functions by K-map and with XOR.", "تشتق دالتي الجامع الكامل بالخريطة وبـ XOR."], ["Build a full adder from two half adders and an OR.", "تبني جامعًا كاملًا من نصفي جامع وبوابة OR."]],
     items: [
-      ["idea", { label: "Add bits", math: ["S = x @oplus y, @quad C = x y"], beats: [
+      ["idea", { label: "Add bits", math: ["S = x ⊕ y, @quad C = x y"], beats: [
         ["A half adder adds two bits: the sum is their XOR and the carry is their AND.", "نصف الجامع يجمع بتين: المجموع XOR والحمل AND."],
         ["A full adder also takes a carry in, so it adds three bits.", "والجامع الكامل يأخذ حملًا داخلًا أيضًا فيجمع ثلاث بتات."]] }],
       ["law", { label: "Adder functions", steps: [
-        ["@text{half: } S = x @oplus y, @quad C = x y", "Two inputs.", "مدخلان."],
-        ["@text{full: } S = x @oplus y @oplus z, @quad C = x y + x z + y z", "Three inputs.", "ثلاثة مداخل."],
-        ["C = (x @oplus y) z + x y", "Built from two half adders and an OR.", "من نصفي جامع و OR."]] }],
+        ["@text{half: } S = x ⊕ y, @quad C = x y", "Two inputs.", "مدخلان."],
+        ["@text{full: } S = x ⊕ y ⊕ z, @quad C = x y + x z + y z", "Three inputs.", "ثلاثة مداخل."],
+        ["C = (x ⊕ y) z + x y", "Built from two half adders and an OR.", "من نصفي جامع و OR."]] }],
       ["when", { beats: [["The lowest bit has no carry in: a half adder is enough.", "الخانة الأدنى بلا حمل داخل: يكفي نصف جامع."], ["Every higher bit needs a full adder.", "كل خانة أعلى تحتاج جامعًا كاملًا."]] }],
       ["ex", { title: "Example 1", q: ["Derive the full-adder functions from K-maps.", "اشتق دالتي الجامع الكامل بالخرائط."], steps: [
         ["S = @Sigma(1, 2, 4, 7)", "No adjacent ones: no simplification.", "لا مربعات متجاورة فلا تبسيط."],
         ["S = x'y'z + x'yz' + x y'z' + x y z", "Four minterms.", "أربعة minterms."],
         ["C = @Sigma(3, 5, 6, 7) = x y + x z + y z", "Three pairs around $m_7$.", "ثلاثة أزواج حول m₇."]] }],
       ["ex", { title: "Example 2", q: ["Show $S = z \\oplus (x \\oplus y)$ and $C = (x \\oplus y)z + xy$.", "أثبت S = z ⊕ (x ⊕ y) و C = (x ⊕ y)z + xy."], steps: [
-        ["S = z (x'y' + x y) + z' (x'y + x y') = z (x @oplus y)' + z' (x @oplus y)", "Group by $z$.", "نجمع حسب z."],
-        ["S = z @oplus (x @oplus y)", "That is the definition of XOR.", "هذا تعريف XOR."],
-        ["C = x'yz + x y'z + x y = (x'y + x y') z + x y = (x @oplus y) z + x y", "Complete the carry.", "نكمل الحمل."]] }],
+        ["S = z (x'y' + x y) + z' (x'y + x y') = z (x ⊕ y)' + z' (x ⊕ y)", "Group by $z$.", "نجمع حسب z."],
+        ["S = z ⊕ (x ⊕ y)", "That is the definition of XOR.", "هذا تعريف XOR."],
+        ["C = x'yz + x y'z + x y = (x'y + x y') z + x y = (x ⊕ y) z + x y", "Complete the carry.", "نكمل الحمل."]] }],
       ["quiz", Q(0, "The half-adder sum:", ["$x \\oplus y$", "$xy$", "$x + y$"], ["1 when they differ.", "That is the carry.", "1 + 1 gives S = 0."], ["Think of 1 + 1 = 10.", "1 + 1 = 10."])],
       ["quiz", Q(1, "A full adder with inputs 1, 1, 1:", ["S = 1, C = 1", "S = 0, C = 1", "S = 1, C = 0"], ["1 + 1 + 1 = 11.", "That is for 1 + 1.", "There is a carry."], ["Three is 11 in binary.", "3 = 11 بالثنائي."])],
       ["quiz", Q(2, "A full adder is built from:", ["two half adders and an OR", "one half adder", "two XORs only"], ["$C = (x \\oplus y)z + xy$.", "It needs three inputs.", "The carry needs AND and OR."], ["Two carries, so an OR.", "حملان فنحتاج OR."])],
-      ["sum", { math: ["S = x @oplus y @oplus z, @quad C = x y + x z + y z"], beats: [["Half adder: XOR and AND.", "نصف الجامع: XOR و AND."], ["Full adder: sum is a 3-input XOR; carry is majority.", "الجامع الكامل: المجموع XOR ثلاثي والحمل هو الأغلبية."]] }]
+      ["sum", { math: ["S = x ⊕ y ⊕ z, @quad C = x y + x z + y z"], beats: [["Half adder: XOR and AND.", "نصف الجامع: XOR و AND."], ["Full adder: sum is a 3-input XOR; carry is majority.", "الجامع الكامل: المجموع XOR ثلاثي والحمل هو الأغلبية."]] }]
     ]
   });
 
@@ -67,10 +67,10 @@
         ["Chain full adders and the carry ripples from bit to bit. It is simple but slow.", "نربط جوامع كاملة فيتموّج الحمل من خانة إلى خانة، وهذا بسيط لكنه بطيء."],
         ["Carry lookahead computes every carry directly from $G$ and $P$, in two gate levels.", "الحمل السابق يحسب كل حمل مباشرة من G و P بمستويين."]] }],
       ["law", { label: "Equations", steps: [
-        ["P_i = A_i @oplus B_i, @quad G_i = A_i B_i", "Propagate and generate.", "الانتشار والتوليد."],
-        ["S_i = P_i @oplus C_i, @quad C_{i+1} = G_i + P_i C_i", "Sum and carry.", "المجموع والحمل."],
+        ["P_i = A_i ⊕ B_i, @quad G_i = A_i B_i", "Propagate and generate.", "الانتشار والتوليد."],
+        ["S_i = P_i ⊕ C_i, @quad C_{i+1} = G_i + P_i C_i", "Sum and carry.", "المجموع والحمل."],
         ["C_2 = G_1 + P_1 G_0 + P_1 P_0 C_0", "Expanded: no waiting.", "مفكوكة: بلا انتظار."],
-        ["M = 0: A + B, @quad M = 1: A + B' + 1 = A - B, @quad V = C_3 @oplus C_4", "Adder-subtractor and overflow.", "الجامع-الطارح والفيضان."]] }],
+        ["M = 0: A + B, @quad M = 1: A + B' + 1 = A - B, @quad V = C_3 ⊕ C_4", "Adder-subtractor and overflow.", "الجامع-الطارح والفيضان."]] }],
       ["when", { beats: [["Ripple for simplicity; lookahead for speed.", "المتموج للبساطة والسابق للسرعة."], ["Unsigned: a final carry $C_4 = 1$ means overflow. Signed: use $V$.", "بلا إشارة: C₄ = 1 تعني فيضانًا، وبإشارة نستخدم V."]] }],
       ["ex", { title: "Example 1", q: ["Add $A = 1011$ and $B = 0011$ with a 4-bit ripple adder.", "اجمع A = 1011 و B = 0011 بجامع متموج من 4 بت."], steps: [
         ["@text{bit 0: } 1 + 1 + 0 @Rightarrow S_0 = 0, @ C_1 = 1", "Start with no carry in.", "نبدأ بلا حمل داخل."],

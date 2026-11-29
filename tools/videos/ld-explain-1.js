@@ -13,8 +13,8 @@
         ["With $N$ bits we can represent $2^N$ different values.", "مع N بت نمثل 2^N قيمة مختلفة."],
         ["In base $R$, each digit has a weight that is a power of $R$: $R^0$, $R^1$, … left of the point and $R^{-1}$, … right of it.", "في الأساس R لكل خانة وزن هو قوة من R: R⁰ ثم R¹ يسار الفاصلة و R⁻¹ يمين الفاصلة."]] }],
       ["law", { label: "Key formulas", steps: [
-        ["M @text{ values} @Rightarrow @lceil log_2 M @rceil @text{ bits}", "Smallest $N$ with $2^N \\geq M$.", "أصغر N يحقق 2^N ≥ M."],
-        ["(a_n @cdots a_0 . a_{-1} @cdots)_R = @Sigma a_k R^k", "Sum of digit times weight.", "مجموع الرقم في وزنه."],
+        ["M @text{ values} @Rightarrow ⌈ log_2 M ⌉ @text{ bits}", "Smallest $N$ with $2^N \\geq M$.", "أصغر N يحقق 2^N ≥ M."],
+        ["(a_n @ldots a_0 . a_{-1} @ldots)_R = @Sigma a_k R^k", "Sum of digit times weight.", "مجموع الرقم في وزنه."],
         ["@text{largest unsigned value} = 2^n - 1", "With $n$ bits.", "مع n بت."]] }],
       ["when", { beats: [["To convert any base to decimal, use the weights directly.", "للتحويل من أي أساس إلى العشري استخدم الأوزان مباشرة."]] }],
       ["ex", { title: "Example 1", q: ["How many bits for 40 values? 100? 1024?", "كم بت لتمثيل 40 قيمة؟ و 100؟ و 1024؟"], steps: [
@@ -35,18 +35,18 @@
     chapter: CH, title: "Decimal to Base-R Conversion, Octal and Hexadecimal",
     goals: [["Convert integers by repeated division and fractions by repeated multiplication.", "تحوّل الصحيح بالقسمة المتكررة والكسر بالضرب المتكرر."], ["Use the sum-of-weights method for binary.", "تستخدم طريقة مجموع الأوزان للثنائي."], ["Convert binary to octal and hex by grouping.", "تحوّل بين الثنائي والثماني والسداسي عشر بالتجميع."]],
     items: [
-      ["idea", { label: "Divide, multiply, group", math: ["@text{integer: } @div R; @quad @text{fraction: } @times R"], beats: [
+      ["idea", { label: "Divide, multiply, group", math: ["@text{integer: } ÷ R; @quad @text{fraction: } @times R"], beats: [
         ["For the integer part, divide by $R$ again and again and keep the remainders. The first remainder is the LSB.", "للجزء الصحيح اقسم على R مرارًا واحتفظ بالباقي؛ أول باقٍ هو الخانة الأدنى LSB."],
         ["For the fraction, multiply by $R$ and take the integer part each time.", "وللكسر اضرب في R وخذ الجزء الصحيح كل مرة."],
         ["Since $8 = 2^3$ and $16 = 2^4$, an octal digit is 3 bits and a hex digit is 4 bits.", "لأن 8 = 2³ و 16 = 2⁴ فالرقم الثماني 3 بت والسداسي عشر 4 بت."]] }],
       ["law", { label: "Rules", steps: [
-        ["@text{integer: repeated } @div R, @text{ remainders LSB } @to @text{ MSB}", "Read the remainders from last to first.", "اقرأ البواقي من الأخير إلى الأول."],
+        ["@text{integer: repeated } ÷ R, @text{ remainders LSB } @to @text{ MSB}", "Read the remainders from last to first.", "اقرأ البواقي من الأخير إلى الأول."],
         ["@text{fraction: repeated } @times R, @text{ integer parts, first digit first}", "Stop at zero or at the digits you need.", "توقف عند الصفر أو عند عدد الخانات المطلوب."],
         ["@text{octal digit} = 3 @text{ bits}, @quad @text{hex digit} = 4 @text{ bits}", "Group from the point outwards.", "جمّع من الفاصلة إلى الخارج."]] }],
       ["when", { beats: [["To go between octal and hex, pass through binary.", "للتحويل بين الثماني والسداسي عشر مرّ بالثنائي."]] }],
       ["ex", { title: "Example 1", q: ["Convert $(43)_{10}$ to binary.", "حوّل (43)₁₀ إلى الثنائي."], steps: [
-        ["43 @div 2 = 21 @text{ r } 1, @quad 21 @div 2 = 10 @text{ r } 1, @quad 10 @div 2 = 5 @text{ r } 0", "Divide repeatedly.", "قسمة متكررة."],
-        ["5 @div 2 = 2 @text{ r } 1, @quad 2 @div 2 = 1 @text{ r } 0, @quad 1 @div 2 = 0 @text{ r } 1", "Until the quotient is zero.", "حتى يصبح الناتج صفرًا."],
+        ["43 ÷ 2 = 21 @text{ r } 1, @quad 21 ÷ 2 = 10 @text{ r } 1, @quad 10 ÷ 2 = 5 @text{ r } 0", "Divide repeatedly.", "قسمة متكررة."],
+        ["5 ÷ 2 = 2 @text{ r } 1, @quad 2 ÷ 2 = 1 @text{ r } 0, @quad 1 ÷ 2 = 0 @text{ r } 1", "Until the quotient is zero.", "حتى يصبح الناتج صفرًا."],
         ["(101011)_2 @quad 32 + 8 + 2 + 1 = 43", "Read from last remainder to first, then check.", "نقرأ من الأخير إلى الأول ثم نتحقق."]] }],
       ["ex", { title: "Example 2", q: ["Convert $(0.3125)_{10}$ to binary.", "حوّل (0.3125)₁₀ إلى الثنائي."], steps: [
         ["0.3125 @times 2 = 0.625 @to 0, @quad 0.625 @times 2 = 1.25 @to 1", "Take the integer part each time.", "نأخذ الجزء الصحيح كل مرة."],
@@ -58,7 +58,7 @@
       ["quiz", Q(0, "In repeated division, the first remainder is:", ["LSB", "MSB", "not used"], ["The lowest digit.", "The MSB is the last remainder.", "All remainders are digits."], ["It comes out first.", "يخرج أولًا."])],
       ["quiz", Q(1, "$(1F)_{16}$ in binary:", ["0001 1111", "1 1111 0", "0001 1110"], ["1 = 0001, F = 1111.", "Each digit is 4 bits.", "F = 1111."], ["4 bits per hex digit.", "4 بت لكل رقم."])],
       ["quiz", Q(2, "$(18)_{10}$ in binary:", ["10010", "10100", "1001"], ["16 + 2.", "That is 20.", "That is 9."], ["16 + 2.", "16 + 2."])],
-      ["sum", { math: ["@div R @text{ (integer)}, @quad @times R @text{ (fraction)}"], beats: [["Division for integers, multiplication for fractions.", "قسمة للصحيح وضرب للكسر."], ["Group 3 bits for octal and 4 bits for hex.", "3 بت للثماني و 4 بت للسداسي عشر."]] }]
+      ["sum", { math: ["÷ R @text{ (integer)}, @quad @times R @text{ (fraction)}"], beats: [["Division for integers, multiplication for fractions.", "قسمة للصحيح وضرب للكسر."], ["Group 3 bits for octal and 4 bits for hex.", "3 بت للثماني و 4 بت للسداسي عشر."]] }]
     ]
   });
 
@@ -104,7 +104,7 @@
       ["law", { label: "Rules", steps: [
         ["-N @text{ in 2's complement} = @text{flip}(+N) + 1", "Negation.", "النفي."],
         ["A - B = A + @text{2's}(B), @quad @text{drop the carry out of the sign bit}", "Subtraction.", "الطرح."],
-        ["@text{overflow} @Leftrightarrow @text{carry into sign} @neq @text{carry out of sign}", "Overflow test.", "اختبار الفيضان."]] }],
+        ["@text{overflow} @Leftrightarrow @text{carry into sign} @ne @text{carry out of sign}", "Overflow test.", "اختبار الفيضان."]] }],
       ["when", { beats: [["Make sure there are enough bits: with 8 bits the range is −128 to +127.", "تأكد من كفاية البتات: مع 8 بت المدى من −128 إلى +127."]] }],
       ["ex", { title: "Example 1", q: ["Represent −9 in 8 bits in the three ways.", "مثّل −9 بثماني بتات بالطرق الثلاث."], steps: [
         ["+9 = 00001001", "Start from the positive value.", "نبدأ من القيمة الموجبة."],
@@ -133,7 +133,7 @@
       ["law", { label: "Rules", steps: [
         ["@text{BCD sum} @gt 9 @text{ or carry} @Rightarrow @text{add } 0110", "BCD correction.", "تصحيح BCD."],
         ["@text{Excess-3} = @text{BCD} + 0011", "Self-complementing code.", "شفرة ذاتية التتميم."],
-        ["g_i = b_i @oplus b_{i+1}", "Binary to Gray.", "من الثنائي إلى Gray."]] }],
+        ["g_i = b_i ⊕ b_{i+1}", "Binary to Gray.", "من الثنائي إلى Gray."]] }],
       ["when", { beats: [["Use even parity so the total number of ones is even; odd parity so it is odd.", "التماثل الزوجي يجعل عدد الآحاد زوجيًا، والفردي يجعله فرديًا."]] }],
       ["ex", { title: "Example 1", q: ["Add in BCD: $4+5$, $4+8$, $8+9$.", "اجمع بـ BCD: 4+5 و 4+8 و 8+9."], steps: [
         ["0100 + 0101 = 1001 = 9", "Not above 9: correct as is.", "لا يتجاوز 9: صحيح."],

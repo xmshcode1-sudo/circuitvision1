@@ -85,7 +85,7 @@
         ["F' = AB + CD + BD'", "Group the zeros.", "نجمع الأصفار."],
         ["F = (A' + B')(C' + D')(B' + D)", "De Morgan: POS.", "دي مورغان: POS."]] }],
       ["ex", { title: "Example 2", q: ["$F = 1$ in rows 1, 3, 4, 6 (three variables). Find SOP and POS.", "F = 1 في الصفوف 1 و 3 و 4 و 6 (3 متغيرات). أوجد SOP و POS."], steps: [
-        ["F = @Sigma(1, 3, 4, 6) = @Pi(0, 2, 5, 7)", "Both canonical forms.", "الصيغتان القانونيتان."],
+        ["F = @Sigma(1, 3, 4, 6) = Π(0, 2, 5, 7)", "Both canonical forms.", "الصيغتان القانونيتان."],
         ["F = x'z + x z'", "SOP: $m_1, m_3$ and $m_4, m_6$.", "SOP من m₁,m₃ و m₄,m₆."],
         ["F' = xz + x'z' @Rightarrow F = (x' + z')(x + z)", "POS from the zeros.", "POS من الأصفار."]] }],
       ["ex", { title: "Example 3", q: ["Simplify $F = \\Sigma(1, 3, 7, 11, 15)$ with $d = \\Sigma(0, 2, 5)$.", "بسّط F = Σ(1, 3, 7, 11, 15) مع d = Σ(0, 2, 5)."], steps: [
@@ -139,10 +139,10 @@
         ["That gives AND-NOR: AND-OR-INVERT.", "وهذا يعطي AND-NOR أي AND-OR-INVERT."],
         ["XOR detects an odd number of ones, which makes it the heart of parity circuits.", "XOR تكشف العدد الفردي من الآحاد، فهي قلب دوائر التماثل."]] }],
       ["law", { label: "XOR rules", steps: [
-        ["x @oplus 0 = x, @quad x @oplus 1 = x', @quad x @oplus x = 0, @quad x @oplus x' = 1", "Basic identities.", "المتطابقات الأساسية."],
-        ["x @oplus y' = x' @oplus y = (x @oplus y)'", "Moving an inverter.", "نقل العاكس."],
-        ["A @oplus B @oplus C = @Sigma(1, 2, 4, 7)", "The odd function.", "الدالة الفردية."],
-        ["P = x @oplus y @oplus z, @quad C = x @oplus y @oplus z @oplus P", "Parity generator and checker.", "مولّد ومدقق التماثل."]] }],
+        ["x ⊕ 0 = x, @quad x ⊕ 1 = x', @quad x ⊕ x = 0, @quad x ⊕ x' = 1", "Basic identities.", "المتطابقات الأساسية."],
+        ["x ⊕ y' = x' ⊕ y = (x ⊕ y)'", "Moving an inverter.", "نقل العاكس."],
+        ["A ⊕ B ⊕ C = @Sigma(1, 2, 4, 7)", "The odd function.", "الدالة الفردية."],
+        ["P = x ⊕ y ⊕ z, @quad C = x ⊕ y ⊕ z ⊕ P", "Parity generator and checker.", "مولّد ومدقق التماثل."]] }],
       ["when", { beats: [["Fewer zeros than ones: use AND-OR-INVERT.", "أصفار أقل من الآحاد: استخدم AND-OR-INVERT."], ["XOR is used for parity, adders and comparators.", "XOR تُستخدم للتماثل والمجمّعات والمقارنات."]] }],
       ["ex", { title: "Example 1", q: ["$F = x'y'z' + xyz'$. Show it in several two-level forms.", "F = x'y'z' + xyz'. أظهرها بعدة صيغ من مستويين."], steps: [
         ["F = x'y'z' + x y z' @quad @text{(AND-OR, NAND-NAND)}", "From the ones.", "من الآحاد."],
@@ -150,13 +150,13 @@
         ["F = (x + y')(x' + y) z' @quad @text{(OR-AND, NOR-NOR)}", "POS form.", "صيغة POS."]] }],
       ["ex", { title: "Example 2", q: ["Design an even-parity generator for a 3-bit message, and its checker.", "صمم مولّد تماثل زوجي لرسالة 3 بت ومدققه."], steps: [
         ["P = 1 @text{ when the message has an odd number of ones}", "So the four bits together have an even count.", "فيصبح عدد الآحاد في البتات الأربعة زوجيًا."],
-        ["P = x @oplus y @oplus z", "An odd function.", "دالة فردية."],
-        ["C = x @oplus y @oplus z @oplus P", "The checker.", "المدقق."],
+        ["P = x ⊕ y ⊕ z", "An odd function.", "دالة فردية."],
+        ["C = x ⊕ y ⊕ z ⊕ P", "The checker.", "المدقق."],
         ["C = 1 @text{ means an odd number of ones arrived: error}", "Single-bit errors are detected.", "نكشف خطأ البت الواحد."]] }],
       ["quiz", Q(0, "$x \\oplus x =$", ["0", "1", "$x$"], ["They are equal.", "That is $x \\oplus x'$.", "That is $x \\oplus 0$."], ["Same inputs: no difference.", "مدخلان متساويان."])],
       ["quiz", Q(1, "AND-NOR implements:", ["$F'$ as SOP, so the output is $F$", "$F$ as POS", "a degenerate form"], ["AND-OR-INVERT.", "That is OR-AND.", "AND-NOR is non-degenerate."], ["NOR is an OR followed by NOT.", "NOR هي OR ثم NOT."])],
       ["quiz", Q(2, "Even-parity bit for the message 101:", ["0", "1", "undefined"], ["Two ones: already even.", "The count is already even.", "It is defined."], ["Count the ones.", "عدّ الآحاد."])],
-      ["sum", { math: ["P = x @oplus y @oplus z"], beats: [["Fewer zeros: AND-OR-INVERT.", "أصفار أقل: AND-OR-INVERT."], ["XOR chains make parity generators and checkers.", "سلاسل XOR تصنع مولّدات ومدققات التماثل."]] }]
+      ["sum", { math: ["P = x ⊕ y ⊕ z"], beats: [["Fewer zeros: AND-OR-INVERT.", "أصفار أقل: AND-OR-INVERT."], ["XOR chains make parity generators and checkers.", "سلاسل XOR تصنع مولّدات ومدققات التماثل."]] }]
     ]
   });
 })();

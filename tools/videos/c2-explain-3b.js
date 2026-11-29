@@ -9,7 +9,7 @@
       ["Sketch the straight-line magnitude and phase of each factor.", "ترسم التقريب الخطي للمقدار والطور لكل عامل."],
       ["Add the factors to get the full Bode plot.", "تجمع العوامل لرسم مخطط بود كامل."]],
     items: [
-      ["idea", { label: "Logs turn products into sums", math: ["H_{dB} = 20 log |K| + 20 log |j@omega| - 20 log |1 + j@omega/p| + @cdots"], beats: [
+      ["idea", { label: "Logs turn products into sums", math: ["H_{dB} = 20 log |K| + 20 log |j@omega| - 20 log |1 + j@omega/p| + @ldots"], beats: [
         ["In decibels, the product of factors becomes a sum, so each factor can be sketched alone.", "بالديسيبل يصبح حاصل ضرب العوامل مجموعًا، فيمكن رسم كل عامل وحده."],
         ["Each factor is a straight line that bends at its corner frequency.", "كل عامل خط مستقيم ينكسر عند تردده الزاوي."]] }],
       ["law", { label: "Slopes and phases", steps: [
