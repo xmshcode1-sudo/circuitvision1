@@ -400,3 +400,9 @@ grant execute on function public.admin_set_blocked(uuid, boolean) to authenticat
 grant execute on function public.admin_set_page(text, boolean) to authenticated;
 grant execute on function public.admin_stats() to authenticated;
 grant execute on function public.admin_users(text) to authenticated;
+
+-- ===== videos_bucket (20261129) =====
+-- حاوية عامة لفيديوهات الدروس (حد 50MB للملف في الخطة المجانية). الرفع بـ tools/upload-videos.mjs.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('videos', 'videos', true, 52428800, array['video/mp4'])
+on conflict (id) do update set public = true, file_size_limit = 52428800, allowed_mime_types = array['video/mp4'];
