@@ -305,7 +305,7 @@
       return;
     }
 
-    var order = ["concept", "diagram", "terms", "laws", "when", "example"];
+    var order = ["terms", "laws"];   // الفكرة والرسم والأمثلة المحلولة في فيديو الدرس
     var byId = {}; L.sections.forEach(function (s) { byId[s.id] = s; });
     var body = "";
     var toc = [];
@@ -325,8 +325,6 @@
 
     // the lesson keeps only the explanation: its exercise, quiz and generated practice are solved in the question bank
     // (they are still built here, hidden, so the lesson's completion reads the same saved progress)
-    var nEx = (L.practice ? 1 : 0) + L.quiz.length + (L.generator ? 1 : 0);
-    body += '<a class="card l-more-link" href="bank.html#' + (L.practice ? "p-" : "q-") + L.id + (L.practice ? "" : "-0") + '"><b>تمرين الدرس واختباره (' + nEx + ' أسئلة)</b><span class="muted small">في بنك الأسئلة، مع مساحة الحل ←</span></a>';
     body += moreWhen;
     body += '<div hidden class="l-ex-hidden">';
     body += sec("practice", "تمرين مع Smart Feedback", "Guided Practice",
@@ -358,7 +356,7 @@
     var prev = list[idx - 1], next = list[idx + 1];
     var warnKey = "cv.prevwarn." + it.id, warned = false; try { warned = sessionStorage.getItem(warnKey) === "1"; } catch (x) {}
     if (prev && !d.lessons[prev.id] && !warned) body = '<div class="prev-warn" id="prev-warn" role="status"><span>⚠ لم تُتمّ الدرس السابق <b>' + prev.data.ar + '</b>. تقدر تكمل هنا عادي، أو <a href="#' + prev.id + '">ارجع له</a>.</span><button type="button" class="btn btn-ghost btn-sm" id="prev-warn-x">إخفاء</button></div>' + body;
-    body += '<section class="finish card" id="finish"><div><b style="font-family:var(--font-display)" id="finish-title"></b><p id="finish-text"></p></div><button class="btn btn-primary" id="complete-btn" type="button"></button></section>';
+    body += '<section class="finish card" id="finish" style="display:none"><div><b style="font-family:var(--font-display)" id="finish-title"></b><p id="finish-text"></p></div><button class="btn btn-primary" id="complete-btn" type="button"></button></section>';
     body += '<div class="pager">' + (prev ? '<a class="btn btn-ghost btn-sm" href="#' + prev.id + '"><span>→</span> ' + prev.data.ar + '</a>' : '<span></span>') + (next ? '<a class="btn btn-ghost btn-sm" href="#' + next.id + '">' + next.data.ar + ' <span>←</span></a>' : '<a class="btn btn-ghost btn-sm" href="dashboard.html">العودة للوحة الطالب</a>') + '</div>';
 
     root.innerHTML =
@@ -366,11 +364,10 @@
       '<nav class="crumbs" aria-label="المسار"><a href="dashboard.html">المقررات</a><span>›</span><span class="ltr">' + it.course.code + '</span><span>›</span><span>' + it.chapter.ar + '</span></nav>' +
       '<nav class="chaps" aria-label="فصول ' + it.course.code + '">' + chips + '</nav>' +
       '<div class="ch-tabs" aria-label="دروس الفصل">' + tabs + '</div>' +
-      '<header class="l-head"><span class="eyebrow">الدرس ' + (it.index + 1) + ' من ' + chapterLessons.length + ' · ' + it.chapter.ar + '</span><h1>' + L.ar + '</h1><span class="en ltr">' + L.en + '</span><div class="l-meta"><span>حوالي ' + L.minutes + ' دقيقة</span><span>تمرين واحد بخطوات</span><span>' + L.quiz.length + ' أسئلة اختبار</span></div></header>' +
+      '<header class="l-head"><span class="eyebrow">الدرس ' + (it.index + 1) + ' من ' + chapterLessons.length + ' · ' + it.chapter.ar + '</span><h1>' + L.ar + '</h1><span class="en ltr">' + L.en + '</span><div class="l-meta"><span>حوالي ' + L.minutes + ' دقيقة</span></div></header>' +
       '<div class="l-grid"><div class="l-body">' +
-      '<div class="obj card"><b>بعد هذا الدرس ستستطيع:</b><ul>' + L.objectives.map(function (o) { return '<li>' + o + '</li>'; }).join("") + '</ul></div>' +
-      body + '</div>' +
-      '<aside class="l-aside"><div class="req card"><b>لتسجيل الدرس في تقدمك</b><span class="muted" style="font-size:12.5px">يمكنك التنقل بين الدروس بحرية، وهذا فقط لاحتساب التقدم.</span><ul><li id="req-practice">حل التمرين بكل خطواته</li><li id="req-quiz">أجب عن أسئلة الاختبار صحيحًا</li></ul></div>' +
+            body + '</div>' +
+      '<aside class="l-aside"><div class="req card" style="display:none"><b>لتسجيل الدرس في تقدمك</b><span class="muted" style="font-size:12.5px">يمكنك التنقل بين الدروس بحرية، وهذا فقط لاحتساب التقدم.</span><ul><li id="req-practice">حل التمرين بكل خطواته</li><li id="req-quiz">أجب عن أسئلة الاختبار صحيحًا</li></ul></div>' +
       '<nav class="toc card" aria-label="محتوى الدرس"><b>في هذا الدرس</b>' + toc.map(function (t) { return '<a href="#' + it.id + '" data-sec="' + t[0] + '">' + t[1] + '</a>'; }).join("") + '</nav></aside>' +
       '</div></div>';
 
