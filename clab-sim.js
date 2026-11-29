@@ -103,7 +103,10 @@
   function cbValue(s) { var d = s.cb.d; return d.length >= 5 ? d[0] * 0.1e-9 + d[1] * 1e-9 + d[2] * 10e-9 + d[3] * 100e-9 + d[4] * 1e-6 : (d[0] + d[1] * 0.1) * 1e-6; }
   /* the lamp of Lab 10: a 20 W fluorescent tube with its magnetic ballast (and starter), modelled as R + L between its two sockets
      (an approximate model chosen so its power factor is low, as such loads are; not a measurement) */
-  var LAMP = { r: 228, l: 1.618 };
+  var LAMP = { r: 321.9, l: 1.641, d: 15 };
+  /* Fitted to the lab manual's measurements: 225 V, about 33.5 W and Q = 64.4 var with no capacitor (C = Q / (ω V²) = 3.37 µF).
+     A real tube is not linear: its current has harmonics, so the meter keeps a leftover reactive part (LAMP.d, var) that no capacitor cancels
+     (PF tops out near 0.9), and P wanders a few percent from one reading to the next (a fixed small ripple on C here). */
   /* Circuits 2, Lab 3: the two coupled coils on an iron core (1000 and 500 turns). The manual measures these, it does not give them;
      these are the virtual bench's values. AC resistance = 1.15 × DC resistance, as the manual assumes. Dots: terminal 1 of coil 1 and
      terminal B of coil 2 (the student finds the second one in Procedure 3). */
@@ -161,7 +164,7 @@
     if (on("mn") && inst.mn) {   // Lab 10 mains panel: 3 × 220 V + N behind a breaker and a key switch; N and PE are earthed
       union("mn.N", "earth"); union("mn.PE", "earth");
       if ((inst.mn.on || opt.allSrc) && inst.mn.brk !== false && !opt.dead) [["L1", 0], ["L2", -120], ["L3", 120]].forEach(function (q) {
-        els.push({ k: "V", a: "mn." + q[0], b: "mn.N", ac: 220 * Math.SQRT2, ph: q[1], f: 60, id: "mn." + q[0], src: "mn" });
+        els.push({ k: "V", a: "mn." + q[0], b: "mn.N", ac: 225 * Math.SQRT2, ph: q[1], f: 60, id: "mn." + q[0], src: "mn" });
       });
     }
     if (on("lp")) {   // the fluorescent lamp: its ballast in series with the tube, between the two sockets a and b
@@ -422,6 +425,11 @@
     var ph = ["1", "2", "3"].map(function (k) {
       var i = iElem(sol, elById(sol, "pm." + k + ".sh")).ac, v = vBetween(sol, "pm." + k, "pm.N").ac, S1 = mul(v, cx(i.re, -i.im));
       var V = mag(v) / Math.SQRT2, I = mag(i) / Math.SQRT2, P = S1.re / 2, Q = S1.im / 2;
+      if (k === "1" && I > 1e-3 && elById(sol, "lamp.r") && sol.state) {   // the real tube: harmonic current and a small wander in P
+        var cu = cbValue(sol.state.inst) * 1e6, Vh = V > 1e-9 ? LAMP.d / V : 0;
+        if (P > 1) P *= 1 + 0.03 * Math.sin(cu * 5.1);
+        I = Math.sqrt(I * I + Vh * Vh); Q = Math.sqrt(Q * Q + LAMP.d * LAMP.d);   // the meter shows |Q|
+      }
       return { v: V, i: I, p: P, q: Q, pf: V * I > 1e-9 ? P / (V * I) : 0 };
     });
     var P = 0, Q = 0, Sa = 0; ph.forEach(function (x) { P += x.p; Q += x.q; Sa += x.v * x.i; });

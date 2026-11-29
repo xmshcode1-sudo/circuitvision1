@@ -317,7 +317,7 @@ function buildScenes(e, p, L, circ, inst, prev, add, table) {
       said.push({ rb: "صندوق المقاومات", lb: "صندوق الملفات", cb: "صندوق المكثفات" }[k] + " على " + v + "."); marks.push({ p: k + ".a" });
     }
   });
-  if (e.inst.indexOf("mn") > -1) { said.push("تأكد أن القاطع مرفوع، ثم حوّل المفتاح إلى ON: تولع اللمبة الخضراء ويطلع 220 V و 60 Hz على L1."); marks.push({ p: "mn.L1" }); }
+  if (e.inst.indexOf("mn") > -1) { said.push("تأكد أن القاطع مرفوع، ثم حوّل المفتاح إلى ON: تولع اللمبة الخضراء ويطلع 225 V و 60 Hz على L1."); marks.push({ p: "mn.L1" }); }
   st.inst = fin;
   if (said.length) add({ kind: "bench", inst: e.inst, state: stateOf(st), focus: "inst", marks, panel: { title: "اضبط الأجهزة", lines: said, table }, dur: 3 + said.length * 1.8 });
   return { parts: clone(st.parts), leads: clone(st.leads), inst: clone(st.inst) };
