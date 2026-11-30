@@ -20,7 +20,7 @@ import argparse, asyncio, fnmatch, hashlib, os, re, subprocess, sys, tempfile, w
 from pathlib import Path
 
 SR = 24000            # sample rate of the narration track (edge-tts mp3 is 24 kHz mono)
-MAX_TEMPO = 1.35      # never speed a sentence up more than this to fit its slot
+MAX_TEMPO = 1.10      # almost never rush a sentence: a calm voice matters more than exact sync
 GAP = 0.08            # minimum silence between two sentences (s)
 TAG = "AI narration"
 
@@ -207,7 +207,7 @@ def write_wav(path: str, track):
 def mux(video: Path, wav: str, total: float, voice: str):
     tmp = video.with_suffix(".narr.mp4")
     run(["ffmpeg", "-v", "error", "-y", "-i", str(video), "-i", wav, "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy",
-         "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-c:a", "aac", "-b:a", "96k", "-ar", "44100", "-t", f"{total:.3f}",
+         "-af", "loudnorm=I=-18:TP=-2:LRA=7", "-c:a", "aac", "-b:a", "96k", "-ar", "44100", "-t", f"{total:.3f}",
          "-metadata:s:a:0", f"handler_name={TAG} {voice}", "-movflags", "+faststart", str(tmp)])
     os.replace(tmp, video)
 
@@ -217,7 +217,7 @@ def main():
     ap.add_argument("--dir", default=".")
     ap.add_argument("--glob", default="*", help="video name pattern without extension, e.g. 'c1-power-*' (comma separated list allowed)")
     ap.add_argument("--voice", default=os.environ.get("NARRATOR_VOICE", "ar-SA-HamedNeural"))
-    ap.add_argument("--rate", default="+0%", help="edge-tts speaking rate, e.g. -5%%")
+    ap.add_argument("--rate", default="-12%", help="edge-tts speaking rate, e.g. -5%%")
     ap.add_argument("--engine", choices=["edge", "dummy"], default="edge")
     ap.add_argument("--limit", type=int, default=0, help="stop after N videos (0 = all)")
     ap.add_argument("--jobs", type=int, default=6)
@@ -238,7 +238,7 @@ def main():
     done, failed = 0, []
     for v in vids:
         total, title = probe(v)
-        if title is not None and title.strip() == f"{TAG} {args.voice}":
+        if title is not None and title.strip() == f"{TAG} {args.voice} {args.rate}":
             continue
         if title is not None and not args.replace and not title.startswith(TAG):
             print(f"skip {v.name}: already has its own audio (use --replace)"); continue
@@ -250,7 +250,7 @@ def main():
             files = asyncio.run(synth_all(texts, args, cache))
             track, st = build_track(cues, files, total)
             with tempfile.TemporaryDirectory() as td:
-                w = os.path.join(td, "n.wav"); write_wav(w, track); mux(v, w, total, args.voice)
+                w = os.path.join(td, "n.wav"); write_wav(w, track); mux(v, w, total, f"{args.voice} {args.rate}")
         except Exception as e:                        # one bad video must not stop the batch
             print(f"FAIL {v.name}: {e}", file=sys.stderr, flush=True); failed.append(v.name); continue
         print(f"ok {v.name}: {len(cues)} sentences, {st['fast']} sped up, {st['late']} late (max {st['max_late']:.1f}s)", flush=True)
