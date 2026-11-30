@@ -53,7 +53,7 @@ jobs:
           for i in $(seq 1 40); do
             python3 tools/voice/narrate.py --glob "$PATTERN" --voice "$VOICE" --rate="$RATE" --limit 8 $EXTRA | tee /tmp/batch.txt
             if grep -q "narrated 0 video" /tmp/batch.txt; then break; fi
-            git add -- '*.mp4'
+            git add -A
             git commit -m "AI narration: batch $i [vercel skip]"
             git pull --rebase -q origin "$GITHUB_REF_NAME"
             git push -q origin "HEAD:$GITHUB_REF_NAME"
