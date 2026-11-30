@@ -51,7 +51,7 @@ jobs:
           git config user.email "narrator@users.noreply.github.com"
           EXTRA=""; [ "$REPLACE" = "true" ] && EXTRA="--replace"
           for i in $(seq 1 40); do
-            python3 tools/voice/narrate.py --glob "$PATTERN" --voice "$VOICE" --rate "$RATE" --limit 8 $EXTRA | tee /tmp/batch.txt
+            python3 tools/voice/narrate.py --glob "$PATTERN" --voice "$VOICE" --rate="$RATE" --limit 8 $EXTRA | tee /tmp/batch.txt
             if grep -q "narrated 0 video" /tmp/batch.txt; then break; fi
             git add -- '*.mp4'
             git commit -m "AI narration: batch $i [vercel skip]"
