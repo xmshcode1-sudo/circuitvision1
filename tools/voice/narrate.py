@@ -20,7 +20,7 @@ import argparse, asyncio, fnmatch, hashlib, os, re, subprocess, sys, tempfile, w
 from pathlib import Path
 
 SR = 24000            # sample rate of the narration track (edge-tts mp3 is 24 kHz mono)
-MAX_TEMPO = 1.10      # almost never rush a sentence: a calm voice matters more than exact sync
+MAX_STRETCH = 2.0     # the video may be slowed down up to this much (per sentence) so the voice never has to rush
 GAP = 0.08            # minimum silence between two sentences (s)
 TAG = "AI narration"
 
@@ -172,28 +172,53 @@ async def synth_all(texts, args, cache: Path):
     return await asyncio.gather(*[one(t) for t in texts])
 
 
-def build_track(cues, files, total):
-    import numpy as np
-    track = np.zeros(int(total * SR) + SR, dtype=np.float32)
-    cursor, stats = 0.0, {"fast": 0, "late": 0, "max_late": 0.0}
-    for i, ((st, _en, _t), f) in enumerate(zip(cues, files)):
+def build_timeline(cues, durs, total):
+    """The voice keeps its natural speed; the VIDEO is slowed down where a sentence needs more room than its slot.
+    Returns per cue (orig_start, new_start, stretch) and the new total length."""
+    tl = []
+    t_new = cues[0][0] if cues else 0.0                  # lead-in before the first sentence is untouched
+    for i, (st, _en, _t) in enumerate(cues):
         nxt = cues[i + 1][0] if i + 1 < len(cues) else total
-        raw = decode(f, 1.0)
-        dur = len(raw) / SR
-        slot = max(0.4, nxt - max(st, cursor) - GAP)
-        if dur > slot:
-            tempo = min(MAX_TEMPO, dur / slot)
-            if tempo > 1.01:
-                raw = decode(f, tempo); dur = len(raw) / SR; stats["fast"] += 1
-        start = max(st, cursor)
-        stats["late"] += start > st + 0.25
-        stats["max_late"] = max(stats["max_late"], start - st)
-        if start + dur > total:                      # never run past the end of the video
-            raw = raw[: max(0, int((total - start) * SR))]; dur = len(raw) / SR
+        slot = max(0.2, nxt - st)
+        f = min(MAX_STRETCH, max(1.0, (durs[i] + GAP) / slot))
+        tl.append((st, t_new, f))
+        t_new += slot * f
+    return tl, t_new
+
+
+def build_track(cues, files, total, retime=True):
+    import numpy as np
+    raws = [decode(f, 1.0) for f in files]
+    durs = [len(r) / SR for r in raws]
+    if retime:
+        tl, new_total = build_timeline(cues, durs, total)
+    else:
+        tl, new_total = [(c[0], c[0], 1.0) for c in cues], total
+    track = np.zeros(int(new_total * SR) + SR, dtype=np.float32)
+    cursor, stats, new_cues = 0.0, {"stretched": 0, "late": 0, "max_stretch": 1.0, "max_late": 0.0}, []
+    for i, ((st, ns, f), raw, dur) in enumerate(zip(tl, raws, durs)):
+        start = max(ns, cursor)
+        stats["late"] += start > ns + 0.25
+        stats["max_late"] = max(stats["max_late"], start - ns)
+        stats["stretched"] += f > 1.01
+        stats["max_stretch"] = max(stats["max_stretch"], f)
+        raw = raw[: max(0, int((new_total - start) * SR))]
         a = int(start * SR)
         track[a:a + len(raw)] += raw
-        cursor = start + dur + GAP
-    return track, stats
+        cursor = start + len(raw) / SR + GAP
+        nxt_ns = tl[i + 1][1] if i + 1 < len(tl) else new_total
+        new_cues.append((start, min(nxt_ns - 0.05, start + dur + 0.4)))
+    return track, tl, new_total, new_cues, stats
+
+
+def write_vtt(path: Path, cues, new_cues):
+    def f(x):
+        h, r = divmod(x, 3600); m, s = divmod(r, 60)
+        return f"{int(h):02d}:{int(m):02d}:{s:06.3f}"
+    out = ["WEBVTT", ""]
+    for i, ((_s, _e, txt), (a, b)) in enumerate(zip(cues, new_cues), 1):
+        out += [str(i), f"{f(a)} --> {f(max(b, a + 0.3))}", txt, ""]
+    path.write_text("\n".join(out), encoding="utf-8")
 
 
 def write_wav(path: str, track):
@@ -204,11 +229,26 @@ def write_wav(path: str, track):
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes())
 
 
-def mux(video: Path, wav: str, total: float, voice: str):
+def pts_expr(tl):
+    """setpts expression: piecewise-linear map from the original time T to the stretched time (in timebase units)."""
+    e = "T/TB"
+    for st, ns, f in reversed(tl):
+        e = f"if(gte(T,{st:.3f}),({ns:.3f}+(T-{st:.3f})*{f:.4f})/TB,{e})"
+    return e
+
+
+def mux(video: Path, wav: str, total: float, new_total: float, tl, tag: str, retime: bool):
     tmp = video.with_suffix(".narr.mp4")
-    run(["ffmpeg", "-v", "error", "-y", "-i", str(video), "-i", wav, "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy",
-         "-af", "loudnorm=I=-18:TP=-2:LRA=7", "-c:a", "aac", "-b:a", "96k", "-ar", "44100", "-t", f"{total:.3f}",
-         "-metadata:s:a:0", f"handler_name={TAG} {voice}", "-movflags", "+faststart", str(tmp)])
+    cmd = ["ffmpeg", "-v", "error", "-y", "-i", str(video), "-i", wav, "-map", "0:v:0", "-map", "1:a:0"]
+    if retime and any(f > 1.001 for _s, _n, f in tl):
+        with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as sf:
+            sf.write(f"setpts='{pts_expr(tl)}',fps=30")
+        cmd += ["-filter_script:v", sf.name, "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p"]
+    else:
+        cmd += ["-c:v", "copy"]
+    cmd += ["-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-c:a", "aac", "-b:a", "96k", "-ar", "44100", "-t", f"{new_total:.3f}",
+            "-metadata:s:a:0", f"handler_name={TAG} {tag}", "-movflags", "+faststart", str(tmp)]
+    run(cmd)
     os.replace(tmp, video)
 
 
@@ -217,10 +257,11 @@ def main():
     ap.add_argument("--dir", default=".")
     ap.add_argument("--glob", default="*", help="video name pattern without extension, e.g. 'c1-power-*' (comma separated list allowed)")
     ap.add_argument("--voice", default=os.environ.get("NARRATOR_VOICE", "ar-SA-HamedNeural"))
-    ap.add_argument("--rate", default="-12%", help="edge-tts speaking rate, e.g. -5%%")
+    ap.add_argument("--rate", default="+0%", help="edge-tts speaking rate, e.g. -5%%")
     ap.add_argument("--engine", choices=["edge", "dummy"], default="edge")
     ap.add_argument("--limit", type=int, default=0, help="stop after N videos (0 = all)")
     ap.add_argument("--jobs", type=int, default=6)
+    ap.add_argument("--no-retime", action="store_true", help="keep the video timing; the voice may then start late")
     ap.add_argument("--replace", action="store_true")
     ap.add_argument("--dry-text", action="store_true")
     args = ap.parse_args()
@@ -248,12 +289,14 @@ def main():
             keep = [(c, t) for c, t in zip(cues, texts) if re.search(r"[\w\u0600-\u06FF]", t)]
             cues, texts = [k[0] for k in keep], [k[1] for k in keep]
             files = asyncio.run(synth_all(texts, args, cache))
-            track, st = build_track(cues, files, total)
+            track, tl, new_total, new_cues, st = build_track(cues, files, total, not args.no_retime)
             with tempfile.TemporaryDirectory() as td:
-                w = os.path.join(td, "n.wav"); write_wav(w, track); mux(v, w, total, f"{args.voice} {args.rate}")
+                w = os.path.join(td, "n.wav"); write_wav(w, track)
+                mux(v, w, total, new_total, tl, f"{args.voice} {args.rate}", not args.no_retime)
+            write_vtt(root / (v.stem + ".ar.vtt"), cues, new_cues)
         except Exception as e:                        # one bad video must not stop the batch
             print(f"FAIL {v.name}: {e}", file=sys.stderr, flush=True); failed.append(v.name); continue
-        print(f"ok {v.name}: {len(cues)} sentences, {st['fast']} sped up, {st['late']} late (max {st['max_late']:.1f}s)", flush=True)
+        print(f"ok {v.name}: {len(cues)} sentences, {st['stretched']} slowed (up to x{st['max_stretch']:.2f}), {st['late']} late, {total:.0f}s -> {new_total:.0f}s", flush=True)
         done += 1
         if args.limit and done >= args.limit:
             break

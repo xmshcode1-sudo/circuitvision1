@@ -13,7 +13,7 @@ on:
         default: "ar-SA-HamedNeural"
       rate:
         description: "Speaking rate, e.g. -5% slower, +0% normal"
-        default: "-12%"
+        default: "+0%"
       replace:
         description: "Also replace videos that already have another audio track"
         type: boolean
