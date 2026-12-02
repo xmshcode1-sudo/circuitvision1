@@ -58,103 +58,7 @@
       ar: "لا نرى إلا مسافة قصيرة أمامنا، لكنّنا نرى هناك الكثير مما ينبغي عمله." },
     { id: "gauss", name: "Carl Friedrich Gauss", device: "wave",
       en: "Mathematics is the queen of the sciences.",
-      ar: "الرياضيات ملكة العلوم." },
-    { id: "tesla", name: "Nikola Tesla", device: "motor",
-      en: "The progressive development of man is vitally dependent on invention.",
-      ar: "التطور التدريجي للإنسان يعتمد اعتمادًا حيويًا على الاختراع." },
-    { id: "tesla", name: "Nikola Tesla", device: "coil",
-      en: "Throughout space there is energy… it is a mere question of time when men will succeed in attaching their machinery to the very wheelwork of nature.",
-      ar: "الطاقة موجودة في كل أرجاء الفضاء… وما هي إلا مسألة وقت حتى ينجح الإنسان في ربط آلاته بعجلات الطبيعة نفسها." },
-    { id: "einstein", name: "Albert Einstein", device: "photocell",
-      en: "Education is what remains after one has forgotten what one has learned in school.",
-      ar: "التعليم هو ما يبقى بعد أن ينسى المرء ما تعلّمه في المدرسة." },
-    { id: "einstein", name: "Albert Einstein", device: "bulb",
-      en: "I have no special talent. I am only passionately curious.",
-      ar: "ليست لدي موهبة خاصة، أنا فقط فضولي بشغف." },
-    { id: "einstein", name: "Albert Einstein", device: "circuit",
-      en: "The whole of science is nothing more than a refinement of everyday thinking.",
-      ar: "العلم كله ليس إلا صقلًا للتفكير اليومي." },
-    { id: "einstein", name: "Albert Einstein", device: "atom",
-      en: "The most beautiful thing we can experience is the mysterious.",
-      ar: "أجمل ما يمكن أن نختبره هو الغامض." },
-    { id: "edison", name: "Thomas Edison", device: "battery",
-      en: "Results! Why, man, I have gotten a lot of results! I know several thousand things that won't work.",
-      ar: "نتائج؟ لقد حصلت على الكثير منها! أعرف آلاف الأشياء التي لا تنجح." },
-    { id: "feynman", name: "Richard Feynman", device: "meter",
-      en: "Reality must take precedence over public relations, for nature cannot be fooled.",
-      ar: "يجب أن يتقدّم الواقع على العلاقات العامة، فالطبيعة لا يمكن خداعها." },
-    { id: "feynman", name: "Richard Feynman", device: "magnet",
-      en: "Science is the belief in the ignorance of experts.",
-      ar: "العلم هو الإيمان بجهل الخبراء." },
-    { id: "feynman", name: "Richard Feynman", device: "circuit",
-      en: "I learned very early the difference between knowing the name of something and knowing something.",
-      ar: "تعلّمت مبكرًا الفرق بين أن تعرف اسم الشيء وأن تعرف الشيء نفسه." },
-    { id: "galileo", name: "Galileo Galilei", device: "wave",
-      en: "[The universe] is written in the language of mathematics.",
-      ar: "الكون مكتوب بلغة الرياضيات." },
-    { id: "curie", name: "Marie Curie", device: "atom",
-      en: "One never notices what has been done; one can only see what remains to be done.",
-      ar: "لا ينتبه المرء لما أُنجز، بل يرى فقط ما بقي ليُنجز." },
-    { id: "lovelace", name: "Ada Lovelace", device: "chip",
-      en: "That brain of mine is something more than merely mortal, as time will show.",
-      ar: "هذا الدماغ الذي عندي أكثر من مجرد فانٍ، وسيُثبت الزمن ذلك." },
-    { id: "babbage", name: "Charles Babbage", device: "meter",
-      en: "Errors using inadequate data are much less than those using no data at all.",
-      ar: "الأخطاء الناتجة عن بيانات غير كافية أقل بكثير من تلك الناتجة عن غياب البيانات تمامًا." },
-    { id: "hertz", name: "Heinrich Hertz", device: "antenna",
-      en: "…it has an independent life and intelligence of its own, that it is wiser than we are, wiser even than its discoverers.",
-      ar: "…لها حياة وذكاء مستقلان، وإنها أحكم منا، بل أحكم حتى من مكتشفيها. (عن نظرية ماكسويل)" },
-    { id: "fourier", name: "Joseph Fourier", device: "wave",
-      en: "Mathematics compares the most diverse phenomena and discovers the secret analogies that unite them.",
-      ar: "الرياضيات تقارن بين أكثر الظواهر تباينًا وتكشف التشابهات الخفية التي تجمعها." },
-    { id: "poincare", name: "Henri Poincaré", device: "breadboard",
-      en: "Science is built up of facts, as a house is built of stones; but an accumulation of facts is no more a science than a heap of stones is a house.",
-      ar: "العلم يُبنى من الحقائق كما يُبنى البيت من الحجارة، لكن تراكم الحقائق ليس علمًا، كما أن كومة الحجارة ليست بيتًا." },
-    { id: "pasteur", name: "Louis Pasteur", device: "bulb",
-      en: "Chance favors only the prepared mind.",
-      ar: "الحظ لا يحالف إلا العقل المستعد." },
-    { id: "dijkstra", name: "Edsger Dijkstra", device: "gate",
-      en: "Simplicity is prerequisite for reliability.",
-      ar: "البساطة شرط مسبق للموثوقية." },
-    { id: "dijkstra", name: "Edsger Dijkstra", device: "chip",
-      en: "Program testing can be used to show the presence of bugs, but never to show their absence!",
-      ar: "اختبار البرنامج يُظهر وجود الأخطاء، لكنه لا يُثبت غيابها أبدًا!" },
-    { id: "hopper", name: "Grace Hopper", device: "transistor",
-      en: "The most dangerous phrase in the language is, “We’ve always done it this way.”",
-      ar: "أخطر عبارة في اللغة هي: «هكذا كنا نفعلها دائمًا»." },
-    { id: "knuth", name: "Donald Knuth", device: "gate",
-      en: "Premature optimization is the root of all evil.",
-      ar: "التحسين المبكر هو أصل كل شر." },
-    { id: "knuth", name: "Donald Knuth", device: "breadboard",
-      en: "Beware of bugs in the above code; I have only proved it correct, not tried it.",
-      ar: "احذر من الأخطاء في الشيفرة أعلاه؛ فقد أثبتُّ صحتها فقط ولم أجرّبها." },
-    { id: "kernighan", name: "Brian Kernighan", device: "scope",
-      en: "Debugging is twice as hard as writing the code in the first place.",
-      ar: "تصحيح الأخطاء أصعب مرتين من كتابة الشيفرة أصلًا." },
-    { id: "kay", name: "Alan Kay", device: "coil",
-      en: "The best way to predict the future is to invent it.",
-      ar: "أفضل طريقة للتنبؤ بالمستقبل هي أن تخترعه." },
-    { id: "rutherford", name: "Ernest Rutherford", device: "atom",
-      en: "All science is either physics or stamp collecting.",
-      ar: "كل العلوم إما فيزياء أو جمع طوابع." },
-    { id: "alhaytham", name: "Ibn al-Haytham", device: "lens",
-      en: "The seeker after truth is not one who studies the writings of the ancients and, following his natural disposition, puts his trust in them, but rather the one who suspects his faith in them and questions what he gathers from them.",
-      ar: "طالب الحق ليس هو الناظر في كتب المتقدمين المسترسل مع طبعه في حسن الظن بهم، بل هو المتّهم لظنّه فيهم، المتوقّف فيما يفهمه عنهم." },
-    { id: "maxwell", name: "James Clerk Maxwell", device: "antenna",
-      en: "Thoroughly conscious ignorance is the prelude to every real advance in science.",
-      ar: "الجهل الواعي تمامًا هو مقدمة كل تقدم حقيقي في العلم." },
-    { id: "hamming", name: "Richard Hamming", device: "meter",
-      en: "The purpose of computing is insight, not numbers.",
-      ar: "الغاية من الحساب هي الفهم، لا الأرقام." },
-    { id: "tukey", name: "John Tukey", device: "lens",
-      en: "Far better an approximate answer to the right question than an exact answer to the wrong question.",
-      ar: "الأفضل بكثير إجابة تقريبية عن السؤال الصحيح من إجابة دقيقة عن السؤال الخاطئ." },
-    { id: "box", name: "George Box", device: "diode",
-      en: "All models are wrong, but some are useful.",
-      ar: "كل النماذج خاطئة، لكن بعضها مفيد." },
-    { id: "heaviside", name: "Oliver Heaviside", device: "transformer",
-      en: "Shall I refuse my dinner because I do not fully understand the process of digestion?",
-      ar: "هل أرفض عشائي لأنني لا أفهم عملية الهضم فهمًا كاملًا؟" }
+      ar: "الرياضيات ملكة العلوم." }
   ];
 
   /* ---------- رسومات الأدوات (خطوط مضيئة، viewBox 120x120) ---------- */
@@ -217,20 +121,6 @@
     gate: // بوابة AND
       '<path d="M32 28h28a32 32 0 0 1 0 64H32z"/><path d="M10 44h22M10 76h22M92 60h18"/>' +
       '<circle cx="10" cy="44" r="3" fill="currentColor"/><circle cx="10" cy="76" r="3" fill="currentColor"/>',
-    battery:
-      '<rect x="18" y="40" width="72" height="40" rx="6"/><path d="M90 52h10v16H90"/><path d="M34 52v16M28 60h12"/><path d="M60 60h18"/><path d="M30 80v10M78 80v10"/>',
-    magnet:
-      '<path d="M30 20v40a30 30 0 0 0 60 0V20H72v40a12 12 0 0 1-24 0V20z"/><path d="M30 38h18M72 38h18"/><path d="M20 8c-10 8-10 22 0 30M100 8c10 8 10 22 0 30" stroke-opacity=".6"/>',
-    atom:
-      '<ellipse cx="60" cy="60" rx="46" ry="17"/><ellipse cx="60" cy="60" rx="46" ry="17" transform="rotate(60 60 60)"/><ellipse cx="60" cy="60" rx="46" ry="17" transform="rotate(120 60 60)"/><circle cx="60" cy="60" r="5" fill="currentColor"/>',
-    transistor:
-      '<circle cx="66" cy="60" r="34"/><path d="M8 60h34M42 38v44M42 52l32-24v-14M42 68l32 24v14"/><path d="M62 84l12 8-14 3"/>',
-    transformer:
-      '<path d="M34 20c14 0 14 13 0 13s-14 13 0 13 14 13 0 13-14 13 0 13 14 13 0 13"/><path d="M86 20c-14 0-14 13 0 13s14 13 0 13-14 13 0 13 14 13 0 13-14 13 0 13"/><path d="M56 14v84M64 14v84"/><path d="M34 20H10M34 85H10M86 20h24M86 85h24"/>',
-    diode:
-      '<path d="M8 60h34M78 60h34"/><path d="M42 34v52l36-26z"/><path d="M78 34v52"/>',
-    lens:
-      '<path d="M58 12c-26 22-26 74 0 96 26-22 26-74 0-96z"/><path d="M6 40h46M6 60h46M6 80h46M66 42L106 60M66 60h40M66 78L106 60"/>',
     wave:
       '<path d="M8 60h104" stroke-opacity=".4"/><path d="M8 60c10-40 16-40 26 0s16 40 26 0 16-40 26 0 14 30 26 8" />' +
       '<path d="M8 20v80" stroke-opacity=".4"/>'
@@ -270,7 +160,7 @@
     "@media (max-width:420px){.cvq{grid-template-columns:1fr}.cvq-portrait{display:none}}";
 
   /* ---------- اختيار العبارة: تدوير بدون تكرار ---------- */
-  var KEY = "cv_quote_bag_v2";
+  var KEY = "cv_quote_bag_v1";
   function pickIndex(n) {
     var bag = [];
     try { bag = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { bag = []; }
