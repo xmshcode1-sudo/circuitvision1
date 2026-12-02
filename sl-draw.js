@@ -64,7 +64,7 @@
     }).filter(Boolean);
     var deg = {}; lines.forEach(function (L) { deg[L.a] = (deg[L.a] || 0) + 1; deg[L.b] = (deg[L.b] || 0) + 1; });
     var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-    m.blocks.forEach(function (B) { var g = G[B.id]; if (!g || !vis(B.id)) return; var nm = B.hideName ? "" : (B.name || SL.blocks[B.t].n), nw = Math.max.apply(null, nm.split("\n").map(function (x) { return x.length * 5.2; })) / 2, cx = g.x + g.w / 2;
+    m.blocks.forEach(function (B) { var g = G[B.id]; if (!g || !vis(B.id)) return; var nm = B.hideName || SL.blocks[B.t].hidden ? "" : (B.name || SL.blocks[B.t].n), nw = Math.max.apply(null, nm.split("\n").map(function (x) { return x.length * 5.2; })) / 2, cx = g.x + g.w / 2;
       x0 = Math.min(x0, g.x, cx - nw); y0 = Math.min(y0, g.y); x1 = Math.max(x1, g.x + g.w, cx + nw); y1 = Math.max(y1, g.y + g.h + (nm ? 4 + 11 * nm.split("\n").length : 0)); });
     lines.forEach(function (L) { L.pts.forEach(function (p) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }); });
     if (o.vb) { x0 = o.vb[0]; y0 = o.vb[1]; x1 = o.vb[0] + o.vb[2]; y1 = o.vb[1] + o.vb[3]; }
@@ -79,7 +79,7 @@
       if (L.dot && f >= 1) s += '<circle cx="' + L.dot[0] + '" cy="' + L.dot[1] + '" r="2.6" fill="#000"/>';
       if (o.interactive) s += '<polyline class="sl-lnhit" data-l="' + L.i + '" points="' + L.pts.map(function (p) { return p.x + "," + p.y; }).join(" ") + '" fill="none" stroke="transparent" stroke-width="10"/>';
     });
-    Object.keys(deg).forEach(function (ref) { if (deg[ref] > 1) { var p = portAt(G, ref); if (p && p.k === "e") s += '<circle cx="' + p.x + '" cy="' + p.y + '" r="2.6" fill="#000"/>'; } });
+    Object.keys(deg).forEach(function (ref) { var nb = m.blocks.filter(function (B) { return B.id === split(ref)[0]; })[0], hid = nb && SL.blocks[nb.t] && SL.blocks[nb.t].hidden; if (deg[ref] > (hid ? 2 : 1)) { var p = portAt(G, ref); if (p && p.k === "e") s += '<circle cx="' + p.x + '" cy="' + p.y + '" r="2.6" fill="#000"/>'; } });
     m.blocks.forEach(function (B) {
       var d = SL.blocks[B.t], g = G[B.id]; if (!d || !vis(B.id)) return;
       var pop = o.pop && o.pop[B.id] !== undefined ? o.pop[B.id] : 1; if (pop <= 0) return;
@@ -87,7 +87,7 @@
       var tr = "translate(" + g.x + "," + g.y + ")" + (pop < 1 ? " translate(" + g.w / 2 + "," + g.h / 2 + ") scale(" + (0.6 + 0.4 * pop).toFixed(3) + ") translate(" + -g.w / 2 + "," + -g.h / 2 + ")" : "");
       s += '<g class="sl-b" data-b="' + esc(B.id) + '" transform="' + tr + '"' + (pop < 1 ? ' opacity="' + pop.toFixed(3) + '"' : "") + ">";
       if (hi) s += '<rect x="-6" y="-6" width="' + (g.w + 12) + '" height="' + (g.h + 12) + '" rx="6" fill="rgba(255,181,71,.25)" stroke="#ffb547" stroke-width="2"/>';
-      var bare = B.t === "Ground" || B.t === "Mux";
+      var bare = B.t === "Ground" || B.t === "Mux" || d.hidden;
       s += '<g transform="rotate(' + g.r + "," + g.w / 2 + "," + g.h / 2 + ") translate(" + (g.w - g.ow) / 2 + "," + (g.h - g.oh) / 2 + ')">';
       if (!bare) s += '<rect x="2" y="2" width="' + g.ow + '" height="' + g.oh + '" fill="#d9d9d9"/><rect width="' + g.ow + '" height="' + g.oh + '" fill="#fff" stroke="' + (sel ? "#1d6cf5" : "#000") + '" stroke-width="' + (sel ? 2 : 1) + '"/>';
       else if (sel) s += '<rect x="-3" y="-3" width="' + (g.ow + 6) + '" height="' + (g.oh + 6) + '" fill="none" stroke="#1d6cf5" stroke-width="1.5"/>';
@@ -100,12 +100,12 @@
       if (txts) s += '<g font-family="Helvetica,Arial,sans-serif">' + txts.replace(/<text /g, '<text fill="#000" stroke="none" ') + "</g>";
       g.ports.forEach(function (p) {
         var lx = p.x - g.x, ly = p.y - g.y, ref = B.id + ":" + p.id, con = deg[ref];
-        if (p.k === "e") s += con ? "" : '<rect class="sl-p" data-p="' + esc(ref) + '" x="' + (lx - 3) + '" y="' + (ly - 3) + '" width="6" height="6" fill="#fff" stroke="#000" stroke-width="1"/>';
+        if (p.k === "e") s += con || d.hidden ? "" : '<rect class="sl-p" data-p="' + esc(ref) + '" x="' + (lx - 3) + '" y="' + (ly - 3) + '" width="6" height="6" fill="#fff" stroke="#000" stroke-width="1"/>';
         else { var a = p.d === "l" ? 180 : p.d === "t" ? 270 : p.d === "b" ? 90 : 0; if (p.k === "i") a += 180; s += '<path class="sl-p" data-p="' + esc(ref) + '" transform="translate(' + lx + "," + ly + ") rotate(" + a + ')" d="' + (p.k === "o" ? "M0,-3.5 L5,0 L0,3.5" : "M-5,-3.5 L0,0 L-5,3.5") + '" fill="none" stroke="#000" stroke-width="1"/>'; }
         if (o.interactive) s += '<circle class="sl-phit" data-p="' + esc(ref) + '" data-k="' + p.k + '" cx="' + lx + '" cy="' + ly + '" r="9" fill="transparent"/>';
       });
       var nm = B.name || d.n;
-      if (!B.hideName) nm.split("\n").forEach(function (ln, k) { s += '<text x="' + g.w / 2 + '" y="' + (g.h + 12 + k * 11) + '" font-size="9.5" text-anchor="middle" stroke="#fff" stroke-width="3" paint-order="stroke" fill="' + (sel ? "#1d6cf5" : "#000") + '">' + esc(ln) + "</text>"; });
+      if (!B.hideName && !d.hidden) nm.split("\n").forEach(function (ln, k) { var tw = ln.length * 5.3 + 4; s += '<rect x="' + (g.w / 2 - tw / 2).toFixed(1) + '" y="' + (g.h + 3.5 + k * 11) + '" width="' + tw.toFixed(1) + '" height="11" fill="#fff"/><text x="' + g.w / 2 + '" y="' + (g.h + 12 + k * 11) + '" font-size="9.5" text-anchor="middle" stroke="#fff" stroke-width="3" paint-order="stroke" fill="' + (sel ? "#1d6cf5" : "#000") + '">' + esc(ln) + "</text>"; });
       s += "</g>";
     });
     return s + "</svg>";

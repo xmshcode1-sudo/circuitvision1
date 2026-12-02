@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>CircuitVision · explainer studio (Simulink lessons)</title>
+<!-- One 1920×1080 frame of a Simulink lesson video in the lab-video design: the Simulink window (model, Block Parameters, Scope) on the left,
+     the explanation beats on the right. Drawn by sl-explain.js, driven by tools/videos/sl-explain-render.py: EX.frame(id, t). Not part of the site. -->
+<script>try { localStorage.clear(); localStorage.setItem("cv.lang", "en"); localStorage.setItem("cv.lang2", "solo"); } catch (e) {}</script>
+<link rel="stylesheet" href="../../style.css">
+<link rel="stylesheet" href="../../sl.css">
+<style>
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #060b1a; }
+  #frame { position: relative; width: 1920px; height: 1080px; overflow: hidden; color: #eaf0ff; direction: ltr; text-align: left; font-family: "Inter", "DejaVu Sans", sans-serif; }
+  #frame * { box-sizing: border-box; }
+  .bg { position: absolute; inset: 0; background: radial-gradient(110% 95% at 38% 34%, #0d1a3d, #060b1a 72%); }
+  .grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(47,123,255,.065) 1px, transparent 1px), linear-gradient(90deg, rgba(47,123,255,.065) 1px, transparent 1px); background-size: 60px 60px; }
+  .hdr { position: absolute; left: 64px; right: 64px; top: 30px; display: flex; align-items: center; gap: 26px; font-size: 24px; color: #8e9cc0; }
+  .hdr .brand { display: flex; align-items: center; gap: 12px; color: #eaf0ff; font-weight: 600; font-size: 26px; } .hdr .brand svg { width: 40px; height: 28px; }
+  .hdr .ttl { margin-left: auto; color: #c5d0ea; font-weight: 500; max-width: 900px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lab { position: absolute; left: 64px; top: 92px; display: flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 600; color: #3fb6ff; }
+  .lab .dot { width: 14px; height: 14px; border-radius: 50%; background: #3fb6ff; box-shadow: 0 0 14px #3fb6ff; }
+  .pbar { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: rgba(255,255,255,.06); } .pbar i { display: block; height: 100%; background: linear-gradient(90deg, #2f7bff, #3fb6ff); }
+  #dev { position: absolute; left: 64px; top: 150px; width: 1130px; height: 730px; }
+  .win { position: absolute; inset: 0; border-radius: 22px; overflow: hidden; background: #fff; border: 1.5px solid rgba(63,182,255,.4); box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+  .wt { height: 46px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; background: #eef1f6; color: #333; font: 19px Arial, sans-serif; border-bottom: 1px solid #ccd2dc; }
+  .tb { font: 17px Arial, sans-serif; color: #2b5d2b; padding: 4px 12px; border-radius: 6px; } .tb b { font-family: "DejaVu Sans Mono", monospace; color: #111; font-weight: normal; }
+  .tb.go { background: #c9f0d3; box-shadow: 0 0 0 3px #43a35b; }
+  .cvs { position: absolute; left: 0; right: 0; top: 46px; bottom: 0; padding: 14px; }
+  .cvs svg { width: 100%; height: 100%; display: block; }
+  .env { font: 24px Arial, sans-serif; color: #111; padding: 30px; }
+  .env .cmd { font-family: "DejaVu Sans Mono", monospace; font-size: 30px; padding: 20px; border: 1px solid #ccd; margin-bottom: 40px; } .env .cmd span { color: #888; }
+  .stt { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; } .stt div { border: 1px solid #ccd; border-radius: 10px; padding: 18px; text-align: center; font-size: 22px; } .stt div.on { border: 4px solid #1d6cf5; }
+  .stt b { display: block; height: 170px; margin-bottom: 14px; background: repeating-linear-gradient(0deg, #f3f4f7 0 16px, #fff 16px 32px); border: 1px solid #e0e3ea; }
+  .libb .srch { border: 1px solid #aab; padding: 10px 14px; margin-bottom: 20px; font-size: 24px; border-radius: 6px; }
+  .libb .r { padding: 9px 0; font-size: 26px; } .libb .r.on { background: #d6e6ff; font-weight: bold; border-radius: 6px; }
+  .dlgw { position: absolute; right: -30px; top: 40px; width: 560px; opacity: 0; transform-origin: 100% 0; }
+  .dlgw .sl-dlg { max-width: none; font-size: 19px; box-shadow: 0 24px 60px rgba(0,0,0,.55); } .dlgw .sl-dbody { max-height: none; } .dlgw .sl-in, .dlgw .sl-f input { font-size: 19px; min-height: 34px; }
+  .dlgw .sl-db button { font-size: 18px; padding: 6px 18px; }
+  .scw { position: absolute; right: -40px; bottom: -30px; width: 780px; border-radius: 14px; overflow: hidden; background: #2b2b2b; border: 1.5px solid #3fb6ff; box-shadow: 0 24px 60px rgba(0,0,0,.65); opacity: 0; }
+  .scw .sct { background: #3a3a3a; color: #ddd; font: 18px Arial, sans-serif; padding: 8px 14px; } .scw svg { display: block; width: 100%; height: auto; }
+  .col { position: absolute; left: 1236px; top: 150px; width: 620px; height: 730px; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 40px); mask-image: linear-gradient(transparent, #000 40px); }
+  .col-in { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; gap: 22px; padding-top: 24px; }
+  .bt { font-size: 31px; line-height: 1.42; color: #eaf0ff; padding-left: 24px; border-left: 4px solid transparent; opacity: 0; }
+  .bt.now { border-left-color: #3fb6ff; } .bt.old { color: #9aa8c8; } .bt.mod { color: #ffb547; font-family: "DejaVu Sans Mono", monospace; font-size: 28px; border-left-color: #ffb547; }
+  .tcard { position: absolute; left: 160px; right: 160px; top: 180px; display: none; flex-direction: column; gap: 26px; }
+  .tchip { align-self: flex-start; padding: 8px 24px; border-radius: 99px; background: rgba(47,123,255,.22); border: 1.5px solid rgba(63,182,255,.32); color: #3fb6ff; font-size: 30px; font-weight: 600; opacity: 0; }
+  .tcard h1 { margin: 0; font-size: 76px; line-height: 1.12; font-weight: 700; opacity: 0; }
+  .trule { height: 4px; width: 900px; background: linear-gradient(90deg, #3fb6ff, transparent); transform-origin: 0 50%; transform: scaleX(0); }
+  .tgo { font-size: 32px; color: #3fb6ff; font-weight: 600; opacity: 0; }
+  .tcard ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 16px; }
+  .tcard li { font-size: 34px; line-height: 1.32; padding-left: 40px; position: relative; opacity: 0; } .tcard li::before { content: ""; position: absolute; left: 4px; top: 16px; width: 14px; height: 14px; border-radius: 50%; background: #3fb6ff; }
+  .tcard.thy li { display: grid; grid-template-columns: 1fr 260px 260px 60px; gap: 20px; align-items: baseline; border-bottom: 1px solid rgba(63,182,255,.2); padding-bottom: 12px; }
+  .tcard.thy .tv { font-family: "DejaVu Sans Mono", monospace; font-size: 32px; color: #c5d0ea; } .tcard.thy .tv.sim { color: #7dffb0; } .tcard.thy .tok { color: #2fd08a; }
+</style>
+</head>
+<body>
+<div id="frame"></div>
+<script>window.CV_CONFIG = {};</script>
+<script src="../../sl-engine.js"></script><script src="../../sl-blocks.js"></script><script src="../../sl-draw.js"></script><script src="../../sl-lessons.js"></script>
+<script src="sl-explain.js"></script>
+</body>
+</html>

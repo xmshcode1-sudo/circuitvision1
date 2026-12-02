@@ -11,9 +11,10 @@
   var root = typeof window !== "undefined" ? window : global;
   var CV = root.CV = root.CV || {};
   var SL = CV.sl = CV.sl || {};
+  var TH = 0.55;
 
   /* ---------- parameter values: numbers, expressions and vectors, as typed in a Block Parameters dialog ---------- */
-  var FN = { pi: "Math.PI", sqrt: "Math.sqrt", sin: "Math.sin", cos: "Math.cos", tan: "Math.tan", exp: "Math.exp", log: "Math.log", log10: "Math.log10", abs: "Math.abs", inf: "Infinity", Inf: "Infinity", asin: "Math.asin", acos: "Math.acos", atan: "Math.atan" };
+  var FN = { min: "Math.min", max: "Math.max", pi: "Math.PI", sqrt: "Math.sqrt", sin: "Math.sin", cos: "Math.cos", tan: "Math.tan", exp: "Math.exp", log: "Math.log", log10: "Math.log10", abs: "Math.abs", inf: "Infinity", Inf: "Infinity", asin: "Math.asin", acos: "Math.acos", atan: "Math.atan" };
   function evalExpr(s) {
     if (typeof s === "number") return s;
     if (Array.isArray(s)) return s.map(evalExpr);
@@ -42,6 +43,14 @@
     return v;
   }
   SL.evalExpr = evalExpr;
+  SL.compileU = function (s) {   /* an expression in u (Fcn block) → function */
+    s = String(s).trim(); if (!/^[\w\s.+\-*/^(),<>=]*$/.test(s)) throw new Error("bad characters");
+    var js = s.replace(/[A-Za-z_]\w*/g, function (w, at) {
+      if (/^e\d*$/i.test(w) && /[0-9.]$/.test(s.slice(0, at))) return w;
+      if (w === "u") return "u"; if (FN[w]) return FN[w]; throw new Error("unknown name " + w);
+    }).replace(/\^/g, "**").replace(/u\(1\)/g, "u");
+    var f = Function("u", "return +(" + js + ");"); f(0); return f;
+  };
   function fmt(x) {   // numbers as Simulink prints them in a Display (short g)
     if (!isFinite(x)) return String(x);
     if (x === 0) return "0";
@@ -49,7 +58,7 @@
     if (a >= 1e5 || a < 1e-3) return x.toExponential(4).replace(/\.?0+e/, "e").replace(/e\+?(-?)0*(\d)/, "e$1$2");
     return String(+x.toPrecision(5));
   }
-  SL.fmt = fmt;
+  SL.fmt = function (x) { if (x && typeof x === "object") { var r = fmt(Math.abs(x.re) < 1e-9 * Math.max(1, Math.abs(x.im)) ? 0 : x.re), i = Math.abs(x.im) < 1e-9 * Math.max(1, Math.abs(x.re)) ? 0 : x.im; return i === 0 ? r : (x.re === 0 && r === "0" ? "" : r + " ") + (i < 0 ? "- " : r === "0" && x.re === 0 ? "" : "+ ") + fmt(Math.abs(i)) + "i"; } return fmt(x); };
 
   /* ---------- dense LU with partial pivoting ---------- */
   function LU(A, n) {
@@ -140,28 +149,44 @@
     opt = opt || {};
     var C;
     try { C = compile(model); } catch (e) { return { ok: false, err: e.message, warn: [] }; }
-    var pg = C.pg.P, mode = pg.type || "Discrete";
-    if (mode === "Phasor") return { ok: false, err: "PHASOR", warn: C.warn };
+    var pg = C.pg.P, mode = pg.type || "Discrete", phasor = mode === "Phasor";
     var stop = evalSafe(model.stop, 0.1), dt = mode === "Discrete" ? pg.Ts : Math.min(stop / 40000, 2e-5);
-    if (!(dt > 0) || !(stop > 0)) return { ok: false, err: "BAD_TIME", warn: C.warn };
-    var steps = Math.round(stop / dt);
+    if (phasor) { dt = 1e-6; if (!(pg.f > 0)) return { ok: false, err: "BAD_TIME", warn: C.warn }; }
+    else if (!(dt > 0) || !(stop > 0)) return { ok: false, err: "BAD_TIME", warn: C.warn };
+    var steps = phasor ? 0 : Math.round(stop / dt);
     if (steps > (opt.maxSteps || 400000)) return { ok: false, err: "TOO_MANY_STEPS", steps: steps, warn: C.warn };
 
     /* electrical elements */
-    var N = C.N, nodes = N, R = [], Ls = [], Cs = [], Vs = [], Xs = [], SWs = [], outs = [], gates = [];
-    var cur = null;
+    var N = C.N, nodes = N, R = [], Ls = [], Cs = [], Vs = [], Xs = [], SWs = [], Is = [], Ms = [], outs = [], deps = [], meas = {};
+    var cur = null, fixed = false;
     var E = {
       n: function (p) { var k = cur.id + ":" + p; return C.nodeOf[k] === undefined ? 0 : C.nodeOf[k]; },
       node: function () { return ++nodes; },
       R: function (a, b, r) { if (r === Infinity) return; if (!(r > 0)) r = 1e-9; R.push([a, b, 1 / r]); },
-      L: function (a, b, l, i0) { if (!(l > 0)) { E.R(a, b, 1e-9); return; } if (l === Infinity) return; var o = { a: a, b: b, L: l, i: i0 || 0, v: 0 }; Ls.push(o); return o; },
-      C: function (a, b, c, v0) { if (c === Infinity) { E.R(a, b, 1e-9); return; } if (!(c > 0)) return; var o = { a: a, b: b, C: c, v: v0 || 0, i: 0 }; Cs.push(o); return o; },
+      L: function (a, b, l, i0) { if (!(l > 0)) { E.R(a, b, 1e-9); return; } if (l === Infinity) return; var o = { a: a, b: b, L: l, i: i0 && i0.v !== undefined ? i0.v : 0, v: 0, fix: !!(i0 && i0.v !== undefined) }; if (o.fix) fixed = true; Ls.push(o); return o; },
+      C: function (a, b, c, v0) { if (c === Infinity) { E.R(a, b, 1e-9); return; } if (!(c > 0)) return; var o = { a: a, b: b, C: c, v: v0 && v0.v !== undefined ? v0.v : 0, i: 0, fix: !!(v0 && v0.v !== undefined) }; if (o.fix) fixed = true; Cs.push(o); return o; },
       V: function (a, b, fn, ac) { var o = { a: a, b: b, f: fn, k: 0, ac: ac || null }; Vs.push(o); return o; },
+      I: function (a, b, fn, ac) { var o = { a: a, b: b, f: fn, ac: ac || null }; Is.push(o); return o; },   // current a → b through the source (it comes out at b)
       X: function (p1, n1, p2, n2, ratio) { var o = { p1: p1, n1: n1, p2: p2, n2: n2, r: ratio, k: 0 }; Xs.push(o); return o; },
+      M: function (a1, b1, a2, b2, L1, L2, M) { var d = L1 * L2 - M * M; if (!(d > 0)) throw new Error("«" + (cur.name || cur.id) + "»: L1·L2 must be larger than M²"); var o = { a1: a1, b1: b1, a2: a2, b2: b2, G: [L2 / d, -M / d, -M / d, L1 / d], i1: 0, i2: 0, v1: 0, v2: 0 }; Ms.push(o); return o; },
       SW: function (a, b, o) { o.a = a; o.b = b; o.on = !!o.on; o.Ron = o.Ron > 0 ? o.Ron : 1e-6; o.Vf = o.Vf || 0; SWs.push(o); return o; },
       out: function (k, fn) { outs.push({ B: cur, k: k, f: fn }); },
-      inp: function (k) { var B = cur; return function () { return sigIn(B, k)[0] || 0; }; }
+      inp: function (k) { var B = cur; return function () { var v = sigIn(B, k)[0]; return typeof v === "number" ? v : 0; }; },
+      meas: function (info) { meas[cur.id] = info; },
+      /* a controlled source whose input is a measurement (through Gains): stamped into the matrix as a linear dependent source */
+      dep: function (o, kind, port) { var ch = chain(cur, port); if (ch) { o.dep = { kind: kind, src: ch.src, K: ch.K }; deps.push(o); return true; } return false; }
     };
+    function chain(B, port) {   // measurement → Gain → … → this input: { src: measurement block id, K }
+      var K = 1, ref = C.srcOf[B.id + ":" + port], guard = 0;
+      while (ref && guard++ < 10) {
+        var s = split(ref), b2 = C.byId[s[0]];
+        if (!b2) return null;
+        if (b2.t === "Gain") { K *= b2.P.K; ref = C.srcOf[b2.id + ":i1"]; continue; }
+        if (b2.t === "CMeas" || b2.t === "VMeas") return { src: b2.id, K: K };
+        return null;
+      }
+      return null;
+    }
     /* signal values */
     var val = {};
     function sigIn(B, port) {
@@ -176,21 +201,84 @@
     N = nodes;
     var nv = Vs.length + Xs.length, n = N + nv;
     Vs.forEach(function (o, k) { o.k = N + k; }); Xs.forEach(function (o, k) { o.k = N + Vs.length + k; });
-    if (n === 0) return { ok: false, err: "NO_CIRCUIT", warn: C.warn };
+    if (n === 0 && !C.blocks.some(function (B) { return T()[B.t].sig; })) return { ok: false, err: "NO_CIRCUIT", warn: C.warn };
+    deps.forEach(function (o) { o.dep.m = meas[o.dep.src]; });
+    deps = deps.filter(function (o) { return o.dep.m; });
+
+    /* stamping shared by the real (time) and the complex (phasor) matrix: st(i, j, re, im) adds at row i, column j (1-based; 0 = ground) */
+    function stampAll(st, w, real) {
+      function Y(a, c, gr, gi) { st(a, a, gr, gi); st(c, c, gr, gi); st(a, c, -gr, -gi); st(c, a, -gr, -gi); }
+      Vs.forEach(function (o) { var k = o.k + 1; st(o.a, k, 1, 0); st(o.b, k, -1, 0); st(k, o.a, 1, 0); st(k, o.b, -1, 0); });
+      Xs.forEach(function (o) { var k = o.k + 1; st(o.p1, k, 1, 0); st(o.n1, k, -1, 0); st(o.p2, k, -o.r, 0); st(o.n2, k, o.r, 0); st(k, o.p1, 1, 0); st(k, o.n1, -1, 0); st(k, o.p2, -o.r, 0); st(k, o.n2, o.r, 0); });
+      R.forEach(function (r) { Y(r[0], r[1], r[2], 0); });
+      deps.forEach(function (o) {
+        var m = o.dep.m, K = o.dep.K;
+        function ctrl(row, f) { if (m.j) st(row, m.j.k + 1, f * K, 0); else { st(row, m.p, f * K, 0); st(row, m.q, -f * K, 0); } }
+        if (o.k !== undefined && o.f) ctrl(o.k + 1, -1);   // controlled voltage source: v(a) − v(b) − K·x = 0
+        else { ctrl(o.a, 1); ctrl(o.b, -1); }               // controlled current source: K·x from a to b
+      });
+      return Y;
+    }
+    function isDep(o) { return !!o.dep; }
+
+    /* the complex solution at angular frequency w with the sources of that frequency (phasor mode, and the steady state at t = 0) */
+    function csolve(w) {
+      var Ar = new Float64Array(n * n), Ai = new Float64Array(n * n), br = new Float64Array(n), bi = new Float64Array(n);
+      function st(i, j, gr, gi) { if (i > 0 && j > 0) { Ar[(i - 1) * n + j - 1] += gr; Ai[(i - 1) * n + j - 1] += gi; } }
+      for (var i = 1; i <= N; i++) st(i, i, 1e-12, 0);
+      var Y = stampAll(st, w);
+      Ls.forEach(function (o) { if (w === 0) Y(o.a, o.b, 1e9, 0); else Y(o.a, o.b, 0, -1 / (w * o.L)); });
+      Cs.forEach(function (o) { if (w > 0) Y(o.a, o.b, 0, w * o.C); });
+      SWs.forEach(function (o) { if (o.on) Y(o.a, o.b, 1 / o.Ron, 0); });
+      Ms.forEach(function (o) {
+        var g = o.G, s = w === 0 ? [1e9, 0, 0, 1e9] : g.map(function (x) { return -x / w; }), re = w === 0, A = [[o.a1, o.b1], [o.a2, o.b2]];
+        for (var p = 0; p < 2; p++) for (var q = 0; q < 2; q++) { var y = s[p * 2 + q]; if (!y) continue; st(A[p][0], A[q][0], re ? y : 0, re ? 0 : y); st(A[p][0], A[q][1], re ? -y : 0, re ? 0 : -y); st(A[p][1], A[q][0], re ? -y : 0, re ? 0 : -y); st(A[p][1], A[q][1], re ? y : 0, re ? 0 : y); }
+      });
+      Vs.forEach(function (o) { if (!isDep(o) && o.ac && o.ac.w === w) { br[o.k] = o.ac.A * Math.cos(o.ac.ph || 0); bi[o.k] = o.ac.A * Math.sin(o.ac.ph || 0); } });
+      Is.forEach(function (o) { if (o.ac && o.ac.w === w) { var cr = o.ac.A * Math.cos(o.ac.ph || 0), ci = o.ac.A * Math.sin(o.ac.ph || 0); if (o.a > 0) { br[o.a - 1] -= cr; bi[o.a - 1] -= ci; } if (o.b > 0) { br[o.b - 1] += cr; bi[o.b - 1] += ci; } } });
+      for (var c = 0; c < n; c++) {
+        var m = c, big = 0; for (var r2 = c; r2 < n; r2++) { var mg = Math.hypot(Ar[r2 * n + c], Ai[r2 * n + c]); if (mg > big) { big = mg; m = r2; } }
+        if (big < 1e-300) throw new Error("singular");
+        if (m !== c) { for (var j = 0; j < n; j++) { var t1 = Ar[c * n + j]; Ar[c * n + j] = Ar[m * n + j]; Ar[m * n + j] = t1; t1 = Ai[c * n + j]; Ai[c * n + j] = Ai[m * n + j]; Ai[m * n + j] = t1; } var t2 = br[c]; br[c] = br[m]; br[m] = t2; t2 = bi[c]; bi[c] = bi[m]; bi[m] = t2; }
+        var pr = Ar[c * n + c], pi = Ai[c * n + c], pd = pr * pr + pi * pi;
+        for (r2 = c + 1; r2 < n; r2++) {
+          var xr = Ar[r2 * n + c], xi = Ai[r2 * n + c]; if (!xr && !xi) continue;
+          var fr = (xr * pr + xi * pi) / pd, fi = (xi * pr - xr * pi) / pd;
+          for (j = c; j < n; j++) { var ur = Ar[c * n + j], ui = Ai[c * n + j]; Ar[r2 * n + j] -= fr * ur - fi * ui; Ai[r2 * n + j] -= fr * ui + fi * ur; }
+          br[r2] -= fr * br[c] - fi * bi[c]; bi[r2] -= fr * bi[c] + fi * br[c];
+        }
+      }
+      var zr = new Float64Array(n), zi = new Float64Array(n);
+      for (c = n - 1; c >= 0; c--) { var sr = br[c], si = bi[c]; for (j = c + 1; j < n; j++) { sr -= Ar[c * n + j] * zr[j] - Ai[c * n + j] * zi[j]; si -= Ar[c * n + j] * zi[j] + Ai[c * n + j] * zr[j]; } var dr = Ar[c * n + c], di = Ai[c * n + c], dd = dr * dr + di * di; zr[c] = (sr * dr + si * di) / dd; zi[c] = (si * dr - sr * di) / dd; }
+      return { zr: zr, zi: zi };
+    }
 
     /* signal blocks: order, and which run before the electrical solve (time-only sources feeding gates) */
-    var sigB = C.blocks.filter(function (B) { return T()[B.t].sig; }), elecOut = {};
-    outs.forEach(function (o) { elecOut[o.B.id] = 1; });
-    var deps = {}; sigB.forEach(function (B) { deps[B.id] = []; (B._ports || []).forEach(function (p) { if (p.k === "i") { var s = C.srcOf[B.id + ":" + p.id]; if (s) deps[B.id].push(split(s)[0]); } }); });
+    var sigB = C.blocks.filter(function (B) { return T()[B.t].sig; });
+    var sdeps = {}; sigB.forEach(function (B) { sdeps[B.id] = []; (B._ports || []).forEach(function (p) { if (p.k === "i") { var s = C.srcOf[B.id + ":" + p.id]; if (s) sdeps[B.id].push(split(s)[0]); } }); });
     var order = [], seen = {}, onstack = {};
-    function visit(id) { if (seen[id]) return; if (onstack[id]) return; onstack[id] = 1; (deps[id] || []).forEach(function (d) { if (deps[d]) visit(d); }); onstack[id] = 0; seen[id] = 1; order.push(C.byId[id]); }
+    function visit(id) { if (seen[id]) return; if (onstack[id]) return; onstack[id] = 1; (sdeps[id] || []).forEach(function (d) { if (sdeps[d]) visit(d); }); onstack[id] = 0; seen[id] = 1; order.push(C.byId[id]); }
     sigB.forEach(function (B) { visit(B.id); });
     var pre = {};
-    order.forEach(function (B) { var d = T()[B.t]; pre[B.id] = !!d.pure && deps[B.id].every(function (x) { return pre[x]; }); });
+    order.forEach(function (B) { var d = T()[B.t]; pre[B.id] = !!d.pure && sdeps[B.id].every(function (x) { return pre[x]; }); });
     var preList = order.filter(function (B) { return pre[B.id]; }), postList = order.filter(function (B) { return !pre[B.id]; });
     order.forEach(function (B) { var d = T()[B.t]; B._st = d.sig.init ? d.sig.init(B, B.P, dt) : {}; val[B.id] = []; });
     function inputs(B) { return B._ports.filter(function (p) { return p.k === "i"; }).map(function (p) { return sigIn(B, p.id); }); }
     outs.forEach(function (o) { if (!val[o.B.id]) val[o.B.id] = []; val[o.B.id][o.k] = [0]; });
+    var res0 = { warn: C.warn, mode: mode, scopes: {}, displays: {}, byName: {} };
+    C.blocks.forEach(function (B) { res0.byName[B.name || B.id] = B.id; });
+    res0.disp = function (id, k) { var id2 = res0.displays[id] ? id : res0.byName[id]; var d = res0.displays[id2]; if (!d) throw new Error("no display " + id); return d[k || 0]; };
+
+    /* ---------- Phasor: one complex solution at the powergui frequency; the signals are complex ---------- */
+    if (phasor) {
+      var z;
+      try { SWs.forEach(function (o) { if (o.pre) o.pre(o, 0); }); z = csolve(2 * Math.PI * pg.f); } catch (e) { res0.ok = false; res0.err = e.message; return res0; }
+      var Sc = { v: function (i) { return i > 0 ? { re: z.zr[i - 1], im: z.zi[i - 1] } : { re: 0, im: 0 }; }, j: function (o) { return { re: z.zr[o.k], im: z.zi[o.k] }; } };
+      outs.forEach(function (o) { val[o.B.id][o.k] = o.f(Sc, true); });
+      order.forEach(function (B) { var d = T()[B.t]; val[B.id] = d.phasor ? d.phasor(B, B.P, inputs(B)) : []; if (d.rec === "display") res0.displays[B.id] = inputs(B)[0].slice(); });
+      res0.ok = true; res0.phasor = true; res0.f = pg.f;
+      return res0;
+    }
 
     /* recording: every Scope input, every Display */
     var NB = Math.min(opt.buckets || 2400, steps + 1), rec = {};
@@ -201,21 +289,22 @@
       return (rec[key] = r);
     }
 
-    /* the matrix */
+    /* the time-domain matrix */
     var A = new Float64Array(n * n), Af = new Float64Array(n * n), piv = null, b = new Float64Array(n), x = new Float64Array(n), dirty = true, be = false;
     function stamp(i, j, g) { if (i > 0 && j > 0) A[(i - 1) * n + (j - 1)] += g; }
+    function stR(i, j, g) { stamp(i, j, g); }
     function G2(a, b2, g) { stamp(a, a, g); stamp(b2, b2, g); stamp(a, b2, -g); stamp(b2, a, -g); }
     function build() {
       A.fill(0);
       for (var i = 1; i <= N; i++) stamp(i, i, 1e-9);   // gmin
-      R.forEach(function (r) { G2(r[0], r[1], r[2]); });
-      Ls.forEach(function (o) { o.g = be ? dt / o.L : dt / (2 * o.L); G2(o.a, o.b, o.g); });
-      Cs.forEach(function (o) { o.g = be ? o.C / dt : 2 * o.C / dt; G2(o.a, o.b, o.g); });
+      stampAll(stR, 0, true);
+      var th = be ? 1 : TH;   // θ-method: 1 = backward Euler, ½ = trapezoidal (Tustin); TH a little above ½ damps the numerical ringing as TBE does
+      Ls.forEach(function (o) { o.g = th * dt / o.L; G2(o.a, o.b, o.g); });
+      Cs.forEach(function (o) { o.g = o.C / (th * dt); G2(o.a, o.b, o.g); });
       SWs.forEach(function (o) { o.g = o.on ? 1 / o.Ron : 1e-9; G2(o.a, o.b, o.g); });
-      Vs.forEach(function (o) { var k = o.k + 1; stamp(o.a, k, 1); stamp(o.b, k, -1); stamp(k, o.a, 1); stamp(k, o.b, -1); });
-      Xs.forEach(function (o) {   // ideal transformer: v1 = r v2, i2 = -r i1 (i1 into p1)
-        var k = o.k + 1; stamp(o.p1, k, 1); stamp(o.n1, k, -1); stamp(o.p2, k, -o.r); stamp(o.n2, k, o.r);
-        stamp(k, o.p1, 1); stamp(k, o.n1, -1); stamp(k, o.p2, -o.r); stamp(k, o.n2, o.r);
+      Ms.forEach(function (o) {
+        var f = th * dt, A2 = [[o.a1, o.b1], [o.a2, o.b2]]; o.gm = o.G.map(function (y) { return y * f; });
+        for (var p = 0; p < 2; p++) for (var q = 0; q < 2; q++) { var y = o.gm[p * 2 + q]; stamp(A2[p][0], A2[q][0], y); stamp(A2[p][0], A2[q][1], -y); stamp(A2[p][1], A2[q][0], -y); stamp(A2[p][1], A2[q][1], y); }
       });
       Af.set(A); piv = LU(Af, n); dirty = false;
     }
@@ -224,10 +313,13 @@
     var S = { v: V, j: function (o) { return x[o.k]; } };
     function rhs(t) {
       b.fill(0);
-      Ls.forEach(function (o) { o.h = be ? o.i : o.i + o.g * o.v; inj(o.a, -o.h); inj(o.b, o.h); });
-      Cs.forEach(function (o) { o.h = be ? -o.g * o.v : -(o.g * o.v + o.i); inj(o.a, -o.h); inj(o.b, o.h); });
+      var th = be ? 1 : TH, k1 = (1 - th) / th;
+      Ls.forEach(function (o) { o.h = o.i + k1 * o.g * o.v; inj(o.a, -o.h); inj(o.b, o.h); });
+      Cs.forEach(function (o) { o.h = -(o.g * o.v + k1 * o.i); inj(o.a, -o.h); inj(o.b, o.h); });
       SWs.forEach(function (o) { o.h = o.on && o.Vf ? -o.Vf / o.Ron : 0; inj(o.a, -o.h); inj(o.b, o.h); });
-      Vs.forEach(function (o) { b[o.k] = o.f(t); });
+      Ms.forEach(function (o) { var g = o.gm; o.h1 = o.i1 + k1 * (g[0] * o.v1 + g[1] * o.v2); o.h2 = o.i2 + k1 * (g[2] * o.v1 + g[3] * o.v2); inj(o.a1, -o.h1); inj(o.b1, o.h1); inj(o.a2, -o.h2); inj(o.b2, o.h2); });
+      Vs.forEach(function (o) { b[o.k] = isDep(o) ? 0 : o.f(t); });
+      Is.forEach(function (o) { if (isDep(o)) return; var c = o.f(t); inj(o.a, -c); inj(o.b, c); });
     }
     function solve(t) {
       for (var it = 0; it < 30; it++) {
@@ -247,43 +339,25 @@
     /* start the linear part in its sinusoidal (and DC) steady state, each switch in its initial state, as powergui does */
     function steady() {
       var freqs = {};
-      Vs.forEach(function (o) { if (o.ac && o.ac.A) freqs[o.ac.w] = 1; });
+      Vs.concat(Is).forEach(function (o) { if (!isDep(o) && o.ac && o.ac.A) freqs[o.ac.w] = 1; });
       Object.keys(freqs).forEach(function (wk) {
-        var w = +wk, Ar = new Float64Array(n * n), Ai = new Float64Array(n * n), br = new Float64Array(n), bi = new Float64Array(n);
-        function st(i, j, gr, gi) { if (i > 0 && j > 0) { Ar[(i - 1) * n + j - 1] += gr; Ai[(i - 1) * n + j - 1] += gi; } }
-        function Y(a, c, gr, gi) { st(a, a, gr, gi); st(c, c, gr, gi); st(a, c, -gr, -gi); st(c, a, -gr, -gi); }
-        for (var i = 1; i <= N; i++) st(i, i, 1e-12, 0);
-        R.forEach(function (r) { Y(r[0], r[1], r[2], 0); });
-        Ls.forEach(function (o) { if (w === 0) Y(o.a, o.b, 1e9, 0); else Y(o.a, o.b, 0, -1 / (w * o.L)); });
-        Cs.forEach(function (o) { if (w > 0) Y(o.a, o.b, 0, w * o.C); });
-        SWs.forEach(function (o) { if (o.on) Y(o.a, o.b, 1 / o.Ron, 0); });
-        Vs.forEach(function (o) { var k = o.k + 1; st(o.a, k, 1, 0); st(o.b, k, -1, 0); st(k, o.a, 1, 0); st(k, o.b, -1, 0); if (o.ac && o.ac.w === w) { br[o.k] = o.ac.A * Math.cos(o.ac.ph || 0); bi[o.k] = o.ac.A * Math.sin(o.ac.ph || 0); } });
-        Xs.forEach(function (o) { var k = o.k + 1; st(o.p1, k, 1, 0); st(o.n1, k, -1, 0); st(o.p2, k, -o.r, 0); st(o.n2, k, o.r, 0); st(k, o.p1, 1, 0); st(k, o.n1, -1, 0); st(k, o.p2, -o.r, 0); st(k, o.n2, o.r, 0); });
-        /* complex Gaussian elimination with partial pivoting */
-        for (var c = 0; c < n; c++) {
-          var m = c, big = 0; for (var r2 = c; r2 < n; r2++) { var mg = Math.hypot(Ar[r2 * n + c], Ai[r2 * n + c]); if (mg > big) { big = mg; m = r2; } }
-          if (big < 1e-300) return;
-          if (m !== c) { for (var j = 0; j < n; j++) { var t1 = Ar[c * n + j]; Ar[c * n + j] = Ar[m * n + j]; Ar[m * n + j] = t1; t1 = Ai[c * n + j]; Ai[c * n + j] = Ai[m * n + j]; Ai[m * n + j] = t1; } var t2 = br[c]; br[c] = br[m]; br[m] = t2; t2 = bi[c]; bi[c] = bi[m]; bi[m] = t2; }
-          var pr = Ar[c * n + c], pi = Ai[c * n + c], pd = pr * pr + pi * pi;
-          for (r2 = c + 1; r2 < n; r2++) {
-            var xr = Ar[r2 * n + c], xi = Ai[r2 * n + c]; if (!xr && !xi) continue;
-            var fr = (xr * pr + xi * pi) / pd, fi = (xi * pr - xr * pi) / pd;
-            for (j = c; j < n; j++) { var ur = Ar[c * n + j], ui = Ai[c * n + j]; Ar[r2 * n + j] -= fr * ur - fi * ui; Ai[r2 * n + j] -= fr * ui + fi * ur; }
-            br[r2] -= fr * br[c] - fi * bi[c]; bi[r2] -= fr * bi[c] + fi * br[c];
-          }
-        }
-        var zr = new Float64Array(n), zi = new Float64Array(n);
-        for (c = n - 1; c >= 0; c--) { var sr = br[c], si = bi[c]; for (j = c + 1; j < n; j++) { sr -= Ar[c * n + j] * zr[j] - Ai[c * n + j] * zi[j]; si -= Ar[c * n + j] * zi[j] + Ai[c * n + j] * zr[j]; } var dr = Ar[c * n + c], di = Ai[c * n + c], dd = dr * dr + di * di; zr[c] = (sr * dr + si * di) / dd; zi[c] = (si * dr - sr * di) / dd; }
-        function v0(i) { return i > 0 ? (w === 0 ? zr[i - 1] : zi[i - 1]) : 0; }   // value at t = 0 of M sin(wt + φ) is Im of the phasor
-        function vc(i) { return i > 0 ? [zr[i - 1], zi[i - 1]] : [0, 0]; }
-        Ls.forEach(function (o) { var a = vc(o.a), c2 = vc(o.b), vr = a[0] - c2[0], vi = a[1] - c2[1]; o.v += v0(o.a) - v0(o.b);
-          o.i += w === 0 ? 1e9 * vr : -vr / (w * o.L); });
-        Cs.forEach(function (o) { var a = vc(o.a), c2 = vc(o.b), vr = a[0] - c2[0], vi = a[1] - c2[1]; o.v += w === 0 ? vr : vi; if (w > 0) o.i += w * o.C * vr; });
+        var w = +wk, z = csolve(w);
+        if (w > 0) { var c0 = Math.cos(w * dt), s0 = Math.sin(w * dt); for (var q = 0; q < z.zr.length; q++) { var a = z.zr[q], b2 = z.zi[q]; z.zr[q] = a * c0 + b2 * s0; z.zi[q] = b2 * c0 - a * s0; } }   // the history is the state at t = −Ts
+        function v0(i) { return i > 0 ? (w === 0 ? z.zr[i - 1] : z.zi[i - 1]) : 0; }   // value at t = 0 of M sin(wt + φ) is Im of the phasor
+        function vc(i) { return i > 0 ? [z.zr[i - 1], z.zi[i - 1]] : [0, 0]; }
+        function dv(a, c) { var p = vc(a), q = vc(c); return [p[0] - q[0], p[1] - q[1]]; }
+        Ls.forEach(function (o) { if (o.fix) return; var d = dv(o.a, o.b); o.v += v0(o.a) - v0(o.b); o.i += w === 0 ? 1e9 * d[0] : -d[0] / (w * o.L); });
+        Cs.forEach(function (o) { if (o.fix) return; var d = dv(o.a, o.b); o.v += w === 0 ? d[0] : d[1]; if (w > 0) o.i += w * o.C * d[0]; });
+        Ms.forEach(function (o) {
+          var d1 = dv(o.a1, o.b1), d2 = dv(o.a2, o.b2), g = o.G; o.v1 += w === 0 ? d1[0] : d1[1]; o.v2 += w === 0 ? d2[0] : d2[1];
+          if (w === 0) { o.i1 += 1e9 * d1[0]; o.i2 += 1e9 * d2[0]; }
+          else { /* I = (G/(jw)) V → value at 0 = Im(I) = −(G·Vre)/w */ o.i1 += -(g[0] * d1[0] + g[1] * d2[0]) / w; o.i2 += -(g[2] * d1[0] + g[3] * d2[0]) / w; }
+        });
       });
     }
     try {
       preList.forEach(function (B) { val[B.id] = T()[B.t].sig.step(B, B.P, B._st, inputs(B), 0, dt) || []; });
-      SWs.forEach(function (o) { if (o.pre) o.pre(o, 0); });
+      SWs.forEach(function (o) { if (o.pre) o.pre(o, -dt); });
       steady();
     } catch (e) { /* start from zero */ }
     var buckets = new Float64Array(NB);
@@ -294,10 +368,11 @@
         t = s * dt;
         preList.forEach(function (B) { val[B.id] = T()[B.t].sig.step(B, B.P, B._st, inputs(B), t, dt) || []; });
         SWs.forEach(function (o) { if (o.pre) { var was = o.on; o.pre(o, t); if (o.on !== was) { dirty = true; be = true; } } });
-        if (s === 0) { dirty = true; }
+        if (s === 0) { dirty = true; if (fixed) be = true; }
         solve(t);
         Ls.forEach(function (o) { var v = V(o.a) - V(o.b); o.i = o.g * v + o.h; o.v = v; });
         Cs.forEach(function (o) { var v = V(o.a) - V(o.b); o.i = o.g * v + o.h; o.v = v; });
+        Ms.forEach(function (o) { var v1 = V(o.a1) - V(o.b1), v2 = V(o.a2) - V(o.b2), g = o.gm; o.i1 = g[0] * v1 + g[1] * v2 + o.h1; o.i2 = g[2] * v1 + g[3] * v2 + o.h2; o.v1 = v1; o.v2 = v2; });
         SWs.forEach(function (o) { var v = V(o.a) - V(o.b); o.cur = o.g * v + o.h; o.vv = v; });
         if (be) { be = false; dirty = true; }
         outs.forEach(function (o) { val[o.B.id][o.k] = o.f(S); });
@@ -306,15 +381,14 @@
         if (bi < 0) bi = 0;
         order.forEach(function (B) {
           var d = T()[B.t];
-          if (d.rec === "scope") inputs(B).forEach(function (u, k) { var r = recFor(B, k, u.length); for (var c = 0; c < r.ch.length; c++) { var ch = r.ch[c], y = u[c] === undefined ? 0 : u[c]; if (!isFinite(y)) throw new Error("NUMERIC"); if (isNaN(ch.mn[bi]) || y < ch.mn[bi]) ch.mn[bi] = y; if (isNaN(ch.mx[bi]) || y > ch.mx[bi]) ch.mx[bi] = y; ch.ls[bi] = y; } });
+          if (d.rec === "scope") inputs(B).forEach(function (u, k) { var r = recFor(B, k, u.length); for (var c = 0; c < r.ch.length; c++) { var ch = r.ch[c], y = u[c] === undefined ? 0 : u[c]; if (typeof y !== "number") y = 0; if (!isFinite(y)) throw new Error("NUMERIC"); if (isNaN(ch.mn[bi]) || y < ch.mn[bi]) ch.mn[bi] = y; if (isNaN(ch.mx[bi]) || y > ch.mx[bi]) ch.mx[bi] = y; ch.ls[bi] = y; } });
           if (d.rec === "display") disp[B.id] = inputs(B)[0].slice();
         });
       }
     } catch (e) { failed = e.message; }
     /* results */
-    var res = { ok: !failed, err: failed, warn: C.warn, stop: stop, dt: dt, steps: steps, mode: mode, tb: buckets, scopes: {}, displays: {}, byName: {} };
+    var res = res0; res.ok = !failed; res.err = failed; res.stop = stop; res.dt = dt; res.steps = steps; res.tb = buckets;
     Object.keys(rec).forEach(function (k) { var r = rec[k]; (res.scopes[r.B.id] = res.scopes[r.B.id] || [])[r.k] = r.ch; });
-    C.blocks.forEach(function (B) { res.byName[B.name || B.id] = B.id; });
     Object.keys(disp).forEach(function (k) { res.displays[k] = disp[k]; });
     function sc(id, p, c) { var id2 = res.scopes[id] ? id : res.byName[id]; var s = res.scopes[id2]; if (!s || !s[p || 0]) throw new Error("no trace " + id + ":" + p); return s[p || 0][c || 0]; }
     res.at = function (id, p, c, tt) {
@@ -327,7 +401,6 @@
       for (var k = a; k <= z; k++) { if (what === "max") m = Math.max(m, ch.mx[k]); else if (what === "min") m = Math.min(m, ch.mn[k]); else { s2 += ch.ls[k]; nn++; } }
       return what === "max" || what === "min" ? m : s2 / nn;
     };
-    res.disp = function (id, k) { var id2 = res.displays[id] ? id : res.byName[id]; var d = res.displays[id2]; if (!d) throw new Error("no display " + id); return d[k || 0]; };
     return res;
   };
   function evalSafe(v, d) { try { var x = evalExpr(v); return isFinite(x) ? x : d; } catch (e) { return d; } }

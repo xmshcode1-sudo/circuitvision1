@@ -20,5 +20,5 @@ for (const L of SL.lessons) {
   ok(!L.task.check(r, L.model).every(x => x.ok), L.id + ": the lesson's model alone does not pass the task");
   for (const a of L.task.ask || []) ok(isFinite(a.ans), L.id + ": answer");
 }
-for (const t of Object.keys(SL.blocks)) { const d = SL.blocks[t]; ok(d.path && d.brief && d.brief.length === 2, t + ": path and brief"); }
+for (const t of Object.keys(SL.blocks)) { const d = SL.blocks[t]; if (d.hidden) continue; ok(d.path && d.brief && d.brief.length === 2, t + ": path and brief"); }
 console.log("simulink: " + SL.lessons.length + " lessons, " + n + " checks passed");

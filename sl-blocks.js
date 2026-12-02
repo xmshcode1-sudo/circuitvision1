@@ -25,24 +25,31 @@
   function vcap(x, y0, h) { var m = y0 + h / 2; return L([[x, y0], [x, m - 2]]) + L([[x - 6, m - 2], [x + 6, m - 2]]) + L([[x - 6, m + 2], [x + 6, m + 2]]) + L([[x, m + 2], [x, y0 + h]]); }
   function sine(cx, cy, w, h) { var p = []; for (var i = 0; i <= 16; i++) p.push([+(cx - w / 2 + w * i / 16).toFixed(1), +(cy - h * Math.sin(PI2 * i / 16)).toFixed(1)]); return L(p); }
   function diode(x0, y, w) { var m = x0 + w / 2; return L([[x0, y], [m - 5, y]]) + '<polygon points="' + (m - 5) + "," + (y - 6) + " " + (m - 5) + "," + (y + 6) + " " + (m + 5) + "," + y + '" fill="#000"/>' + L([[m + 5, y - 6], [m + 5, y + 6]]) + L([[m + 5, y], [x0 + w, y]]); }
+  function on(x) { return x === true || x === "on" || x === "true"; }
   function types(t) { return { R: /R/.test(t), L: /L/.test(t), C: /C/.test(t) && !/Open/.test(t) }; }
   /* ---------- helpers for the electrical part ---------- */
-  function series(E, a, b, R, Lh, C, i0) {   // R, L, C in series from a to b (missing parts are skipped)
+  function series(E, a, b, R, Lh, C, i0, v0) {   // R, L, C in series from a to b (missing parts are skipped)
     var parts = [];
     if (R !== null && R !== undefined) parts.push(["R", R]); if (Lh !== null && Lh !== undefined) parts.push(["L", Lh]); if (C !== null && C !== undefined) parts.push(["C", C]);
     if (!parts.length) return;
     var x = a;
-    parts.forEach(function (q, k) { var y = k === parts.length - 1 ? b : E.node(); if (q[0] === "R") E.R(x, y, q[1]); else if (q[0] === "L") E.L(x, y, q[1], i0); else E.C(x, y, q[1]); x = y; });
+    parts.forEach(function (q, k) { var y = k === parts.length - 1 ? b : E.node(); if (q[0] === "R") E.R(x, y, q[1]); else if (q[0] === "L") E.L(x, y, q[1], i0); else E.C(x, y, q[1], v0); x = y; });
   }
   function snub(E, a, b, Rs, Cs) { if (Rs === Infinity || !(Rs >= 0)) return; if (Cs === Infinity) E.R(a, b, Rs); else if (Cs > 0) series(E, a, b, Rs > 0 ? Rs : null, null, Cs); }
   function winState(dt, F) { var n = Math.max(1, Math.round(1 / (F * dt))); return { n: n, k: 0, full: false }; }
 
+  /* complex values (Phasor simulation) */
+  function cz(x) { return typeof x === "number" ? { re: x, im: 0 } : x; }
+  function cs(a, b2, sg) { if (typeof a === "number" && typeof b2 === "number") return a + sg * b2; a = cz(a); b2 = cz(b2); return { re: a.re + sg * b2.re, im: a.im + sg * b2.im }; }
+  function cm(a, b2) { if (typeof a === "number" && typeof b2 === "number") return a * b2; a = cz(a); b2 = cz(b2); return { re: a.re * b2.re - a.im * b2.im, im: a.re * b2.im + a.im * b2.re }; }
+  function vd(S, a, c) { var x = S.v(a), y = S.v(c); return typeof x === "number" ? x - y : cs(x, y, -1); }
+  SL.cx = { cz: cz, cs: cs, cm: cm };
   var B = {};
   /* ===== powergui ===== */
   B.powergui = { n: "powergui", w: 66, h: 40, ports: [], noName: false,
-    par: [sel("Simulation type:", "type", "Discrete", ["Continuous", "Discrete", "Phasor"]), num("Sample time (s):", "Ts", "50e-6")],
+    par: [sel("Simulation type:", "type", "Discrete", ["Continuous", "Discrete", "Phasor"]), num("Sample time (s):", "Ts", "50e-6"), num("Frequency (Hz) (Phasor):", "f", "60")],
     desc: "powergui (mask) (link)\nEnvironment block for Specialized Power Systems models. Discrete: the electrical model is discretized at the sample time Ts with the Tustin/Backward Euler method.",
-    icon: function (p) { return T(33, p.type === "Discrete" ? 17 : 23, p.type || "Discrete", 10) + (p.type === "Discrete" ? T(33, 30, SL.fmt(+p.Ts || 0) + " s.", 9) : ""); },
+    icon: function (p) { var tp = p.type || "Discrete"; return T(33, tp === "Continuous" ? 23 : 17, tp, 10) + (tp === "Discrete" ? T(33, 30, SL.fmt(+p.Ts || 0) + " s.", 9) : tp === "Phasor" ? T(33, 30, SL.fmt(+p.f || 0) + " Hz", 9) : ""); },
     brief: ["بلوك البيئة: لازم يكون في كل نموذج Specialized Power Systems مرة واحدة، ومنه نختار نوع المحاكاة وزمن العينة Ts.", "The environment block: every Specialized Power Systems model needs exactly one; it sets the simulation type and the sample time Ts."] };
   /* ===== sources ===== */
   B.DCV = { n: "DC Voltage Source", w: 30, h: 50, ports: [P("+", "e", 15, 0, "t"), P("-", "e", 15, 50, "b")],
@@ -59,8 +66,20 @@
   B.CVS = { n: "Controlled Voltage Source", w: 40, h: 50, ports: [P("s", "i", 0, 25, "l"), P("+", "e", 22, 0, "t"), P("-", "e", 22, 50, "b")],
     par: [sel("Source type:", "st", "AC", ["AC", "DC"]), num("Initial amplitude:", "A0", "0")], desc: "Controlled Voltage Source (mask) (link)\nThe output voltage is the Simulink signal s.",
     icon: function () { return L([[22, 0], [22, 13]]) + '<polygon points="22,13 34,25 22,37 10,25" fill="#fff"/>' + T(22, 23, "+", 8) + T(22, 33, "−", 8) + L([[22, 37], [22, 50]]) + L([[0, 25], [10, 25]]) + T(5, 21, "s", 8); },
-    elec: function (b, p, E) { var g = E.inp("s"); E.V(E.n("+"), E.n("-"), function () { return g(); }); },
+    elec: function (b, p, E) { var g = E.inp("s"), o = E.V(E.n("+"), E.n("-"), function () { return g(); }); E.dep(o, "V", "s"); },
     brief: ["مصدر جهد قيمته إشارة Simulink تدخل من المنفذ s.", "A voltage source whose value is the Simulink signal at port s."] };
+  function arrowUp(x) { return L([[x, 18], [x, 32]]) + '<polygon points="' + (x - 4) + ',21 ' + (x + 4) + ',21 ' + x + ',14" fill="#000"/>'; }
+  B.ACI = { n: "AC Current Source", w: 36, h: 50, ports: [P("b", "e", 18, 0, "t"), P("a", "e", 18, 50, "b")],
+    par: [num("Peak amplitude (A):", "A", "100"), num("Phase (deg):", "ph", "0"), num("Frequency (Hz):", "f", "60"), num("Sample time:", "Ts", "0")],
+    desc: "AC Current Source (mask) (link)\nIdeal sinusoidal AC current source. The positive direction of the current is indicated by the arrow. With Frequency = 0 and Phase = 90 it is a DC current source of value Peak amplitude.",
+    icon: function () { return L([[18, 0], [18, 11]]) + '<circle cx="18" cy="25" r="14" fill="#fff"/>' + arrowUp(18) + L([[18, 39], [18, 50]]); },
+    elec: function (b, p, E) { var w = PI2 * p.f, ph = p.ph * D2R; E.I(E.n("a"), E.n("b"), function (t) { return p.A * Math.sin(w * t + ph); }, { w: w, A: w === 0 ? p.A * Math.sin(ph) : p.A, ph: w === 0 ? 0 : ph }); },
+    brief: ["مصدر تيار متردد مثالي، والسهم اتجاه التيار. بتردد 0 وطور 90° يصير مصدر تيار مستمر قيمته Peak amplitude.", "An ideal AC current source; the arrow is the current direction. With frequency 0 and phase 90° it is a DC current source of value Peak amplitude."] };
+  B.CCS = { n: "Controlled Current Source", w: 40, h: 50, ports: [P("s", "i", 0, 25, "l"), P("b", "e", 22, 0, "t"), P("a", "e", 22, 50, "b")],
+    par: [sel("Source type:", "st", "DC", ["AC", "DC"]), num("Initial amplitude:", "A0", "0")], desc: "Controlled Current Source (mask) (link)\nThe output current is the Simulink signal s, positive in the direction of the arrow.",
+    icon: function () { return L([[22, 0], [22, 13]]) + '<polygon points="22,13 34,25 22,37 10,25" fill="#fff"/>' + L([[22, 31], [22, 20]]) + '<polygon points="19,22 25,22 22,17" fill="#000"/>' + L([[22, 37], [22, 50]]) + L([[0, 25], [10, 25]]) + T(5, 21, "s", 8); },
+    elec: function (b, p, E) { var g = E.inp("s"), o = E.I(E.n("a"), E.n("b"), function () { return g(); }); E.dep(o, "I", "s"); },
+    brief: ["مصدر تيار قيمته إشارة Simulink على المنفذ s. نوصّله بقياس عبر Gain فيصير مصدرًا تابعًا (Dependent source).", "A current source whose value is the Simulink signal at s. Fed by a measurement through a Gain it becomes a dependent source."] };
   B.Source3 = { n: "Three-Phase Source", w: 54, h: 66,
     ports: function (p) { var a = [P("A", "e", 54, 15, "r"), P("B", "e", 54, 33, "r"), P("C", "e", 54, 51, "r")]; if (p.conn === "Yn") a.push(P("N", "e", 27, 66, "b")); return a; },
     par: [num("Phase-to-phase voltage (Vrms):", "V", "25e3"), num("Phase angle of phase A (degrees):", "ph", "0"), num("Frequency (Hz):", "f", "60"), sel("Internal connection:", "conn", "Yg", ["Y", "Yn", "Yg"]), num("Source resistance (Ohms):", "R", "0.8929"), num("Source inductance (H):", "L", "16.58e-3")],
@@ -89,7 +108,7 @@
     brief: ["الأرضي: المرجع اللي تُقاس منه كل الجهود (0 V).", "Ground: the reference every voltage is measured from (0 V)."] };
   var BT = ["RLC", "R", "L", "C", "RL", "RC", "LC", "Open circuit"];
   B.SeriesRLC = { n: "Series RLC Branch", w: 60, h: 24, ports: [P("1", "e", 0, 12, "l"), P("2", "e", 60, 12, "r")],
-    par: [sel("Branch type:", "type", "RLC", BT), num("Resistance (Ohms):", "R", "1"), num("Inductance (H):", "L", "1e-3"), num("Capacitance (F):", "C", "1e-6")],
+    par: [sel("Branch type:", "type", "RLC", BT), num("Resistance (Ohms):", "R", "1"), num("Inductance (H):", "L", "1e-3"), chk("Set the initial inductor current", "setI", false), num("Inductor initial current (A):", "IL0", "0"), num("Capacitance (F):", "C", "1e-6"), chk("Set the initial capacitor voltage", "setV", false), num("Capacitor initial voltage (V):", "VC0", "0")],
     desc: "Series RLC Branch (mask) (link)\nImplements a series branch of RLC elements. Use the 'Branch type' parameter to add or remove elements from the branch.",
     icon: function (p) {
       var t = types(p.type || "RLC"), parts = []; if (t.R) parts.push(zig); if (t.L) parts.push(coil); if (t.C) parts.push(cap);
@@ -98,7 +117,7 @@
       parts.forEach(function (f, k) { s += f(4 + k * w + 1, 12, w - 2) + (k ? L([[4 + k * w - 1, 12], [4 + k * w + 1, 12]]) : ""); });
       return s;
     },
-    elec: function (b, p, E) { var t = types(p.type); if (!t.R && !t.L && !t.C) return; series(E, E.n("1"), E.n("2"), t.R ? p.R : null, t.L ? p.L : null, t.C ? p.C : null); },
+    elec: function (b, p, E) { var t = types(p.type); if (!t.R && !t.L && !t.C) return; series(E, E.n("1"), E.n("2"), t.R ? p.R : null, t.L ? p.L : null, t.C ? p.C : null, on(p.setI) ? { v: p.IL0 } : null, on(p.setV) ? { v: p.VC0 } : null); },
     brief: ["فرع توالي: مقاومة وملف ومكثف على التوالي، ومن Branch type نختار أي العناصر موجودة (R فقط، RL، RC…).", "A series branch: R, L and C in series; Branch type chooses which elements are present (R only, RL, RC…)."] };
   B.ParallelRLC = { n: "Parallel RLC Branch", w: 60, h: 44, ports: [P("1", "e", 0, 22, "l"), P("2", "e", 60, 22, "r")],
     par: [sel("Branch type:", "type", "RLC", BT.slice(0, 7)), num("Resistance (Ohms):", "R", "1"), num("Inductance (H):", "L", "1e-3"), num("Capacitance (F):", "C", "1e-6")],
@@ -167,16 +186,23 @@
       });
     },
     brief: ["حمل ثلاثي الطور نعرّفه بالقدرة الكلية P وQL وQC عند جهد الخط Vn، موصّل نجمة (Y) أو دلتا (Δ).", "A three-phase load given by its total P, QL and QC at the line voltage Vn, connected in star (Y) or delta (Δ)."] };
+  B.MutualInd = { n: "Mutual Inductance", w: 50, h: 56, ports: [P("1+", "e", 0, 12, "l"), P("1-", "e", 0, 44, "l"), P("2+", "e", 50, 12, "r"), P("2-", "e", 50, 44, "r")],
+    par: [vec("Winding 1 self impedance [ R1(Ohm) L1(H) ]:", "w1", "[0 5]"), vec("Winding 2 self impedance [ R2(Ohm) L2(H) ]:", "w2", "[0 4]"), vec("Mutual impedance [ Rm(Ohm) Lm(H) ]:", "m", "[0 2.5]")],
+    desc: "Mutual Inductance (mask) (link)\nImplements two magnetically coupled windings: self inductances L1 and L2 and mutual inductance Lm. The dots are at the + terminals.",
+    icon: function () { return L([[0, 12], [14, 12], [14, 16]]) + vcoil(14, 16, 24) + L([[14, 40], [14, 44], [0, 44]]) + L([[50, 12], [36, 12], [36, 16]]) + '<path d="M36,16 a4,4 0 0 0 0,8 a4,4 0 0 0 0,8 a4,4 0 0 0 0,8"/>' + L([[36, 40], [36, 44], [50, 44]]) + '<circle cx="20" cy="15" r="2" fill="#000"/><circle cx="30" cy="15" r="2" fill="#000"/>' + T(25, 52, "M", 7); },
+    elec: function (b, p, E) { var a1 = E.n("1+"), a2 = E.n("2+"), m1 = a1, m2 = a2; if (p.w1[0] > 0) { m1 = E.node(); E.R(a1, m1, p.w1[0]); } if (p.w2[0] > 0) { m2 = E.node(); E.R(a2, m2, p.w2[0]); } E.M(m1, E.n("1-"), m2, E.n("2-"), p.w1[1], p.w2[1], p.m[1]); },
+    brief: ["ملفان مقترنان: المحاثة الذاتية L1 وL2 والمتبادلة M، والنقطتان عند الطرفين +.", "Two coupled coils: self inductances L1 and L2 and mutual inductance M; the dots are at the + terminals."] };
+  B.Node = { n: "Node", path: "", w: 0, h: 0, ports: [P("n", "e", 0, 0, "c")], par: [], hidden: true, desc: "Junction", icon: function () { return ""; }, brief: ["نقطة تفرع", "A junction"] };
   /* ===== measurements ===== */
   B.VMeas = { n: "Voltage Measurement", w: 32, h: 40, ports: [P("+", "e", 0, 10, "l"), P("-", "e", 0, 30, "l"), P("v", "o", 32, 20, "r")],
     par: [], desc: "Voltage Measurement (mask) (link)\nIdeal voltage measurement. The output is the voltage between the + and − terminals.",
     icon: function () { return T(7, 13, "+", 9) + T(7, 33, "−", 9) + T(22, 24, "v", 12); },
-    elec: function (b, p, E) { var a = E.n("+"), c = E.n("-"); E.out(0, function (S) { return [S.v(a) - S.v(c)]; }); },
+    elec: function (b, p, E) { var a = E.n("+"), c = E.n("-"); E.meas({ p: a, q: c }); E.out(0, function (S) { return [vd(S, a, c)]; }); },
     brief: ["فولتميتر مثالي: يطلع إشارة Simulink تساوي v(+) − v(−). لا يُدخل أي حمل على الدائرة.", "An ideal voltmeter: outputs the Simulink signal v(+) − v(−). It does not load the circuit."] };
-  B.CMeas = { n: "Current Measurement", w: 40, h: 32, ports: [P("+", "e", 0, 20, "l"), P("-", "e", 40, 20, "r"), P("i", "o", 20, 0, "t")],
+  B.CMeas = { n: "Current Measurement", w: 40, h: 32, ports: [P("+", "e", 0, 16, "l"), P("-", "e", 40, 16, "r"), P("i", "o", 20, 0, "t")],
     par: [], desc: "Current Measurement (mask) (link)\nIdeal current measurement. The output is the current flowing from the + terminal to the − terminal.",
-    icon: function () { return L([[0, 20], [40, 20]]) + '<polygon points="24,20 18,17 18,23" fill="#000"/>' + T(7, 15, "+", 9) + T(33, 15, "−", 9) + T(20, 13, "i", 10); },
-    elec: function (b, p, E) { var o = E.V(E.n("+"), E.n("-"), function () { return 0; }); E.out(0, function (S) { return [S.j(o)]; }); },
+    icon: function () { return L([[0, 16], [40, 16]]) + '<polygon points="24,16 18,13 18,19" fill="#000"/>' + T(7, 28, "+", 9) + T(33, 28, "−", 9) + T(20, 11, "i", 9); },
+    elec: function (b, p, E) { var o = E.V(E.n("+"), E.n("-"), function () { return 0; }); E.meas({ j: o }); E.out(0, function (S) { return [S.j(o)]; }); },
     brief: ["أميتر مثالي: يوصل على التوالي، ويطلع التيار الداخل من + والخارج من −.", "An ideal ammeter: goes in series and outputs the current entering + and leaving −."] };
   B.VI3 = { n: "Three-Phase V-I Measurement", w: 52, h: 66,
     ports: function (p) { var a = [P("A", "e", 0, 15, "l"), P("B", "e", 0, 33, "l"), P("C", "e", 0, 51, "l"), P("a", "e", 52, 15, "r"), P("b", "e", 52, 33, "r"), P("c", "e", 52, 51, "r")]; if (p.vm !== "no") a.push(P("Vabc", "o", 17, 0, "t")); if (p.im !== "no") a.push(P("Iabc", "o", 35, 0, "t")); return a; },
@@ -185,7 +211,7 @@
     icon: function () { var s = ""; [15, 33, 51].forEach(function (y, k) { s += L([[0, y], [52, y]]) + T(6, y - 3, "ABC"[k], 7) + T(46, y - 3, "abc"[k], 7); }); return s + T(17, 9, "Vabc", 6.5) + T(36, 9, "Iabc", 6.5); },
     elec: function (b, p, E) {
       var A = E.n("A"), Bn = E.n("B"), C = E.n("C"), s = [[A, E.n("a")], [Bn, E.n("b")], [C, E.n("c")]].map(function (q) { return E.V(q[0], q[1], function () { return 0; }); }), k = 0;
-      if (p.vm !== "no") E.out(k++, function (S) { var a = S.v(A), b2 = S.v(Bn), c = S.v(C); return p.vm === "phase-to-phase" ? [a - b2, b2 - c, c - a] : [a, b2, c]; });
+      if (p.vm !== "no") E.out(k++, function (S) { return p.vm === "phase-to-phase" ? [vd(S, A, Bn), vd(S, Bn, C), vd(S, C, A)] : [S.v(A), S.v(Bn), S.v(C)]; });
       if (p.im !== "no") E.out(k++, function (S) { return s.map(function (o) { return S.j(o); }); });
     },
     brief: ["يقيس الثلاث جهود (طور–أرضي أو بين الأطوار) والثلاث تيارات معًا، ويطلعها كمتجهات Vabc وIabc.", "Measures the three voltages (phase-to-ground or phase-to-phase) and the three currents at once, as the vectors Vabc and Iabc."] };
@@ -213,11 +239,15 @@
     elec: function (b, p, E) { var a = E.n("1"), c = E.n("2"), g = E.inp("g"); E.SW(a, c, { Ron: p.Ron, on: !!p.init, pre: function (o) { o.on = g() > 0; } }); snub(E, a, c, p.Rs, p.Cs); },
     brief: ["مفتاح مثالي يُغلق لما الإشارة g أكبر من صفر ويفتح لما g = 0.", "An ideal switch: closed when signal g > 0, open when g = 0."] };
   /* ===== Simulink blocks ===== */
+  function inv(M) { var n = M.length, A = M.map(function (r, i) { return r.concat(M.map(function (x, j) { return i === j ? 1 : 0; })); });
+    for (var c = 0; c < n; c++) { var m = c; for (var r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[m][c])) m = r; var t = A[c]; A[c] = A[m]; A[m] = t; var d = A[c][c]; for (var j = 0; j < 2 * n; j++) A[c][j] /= d;
+      for (r = 0; r < n; r++) if (r !== c) { var f = A[r][c]; for (j = 0; j < 2 * n; j++) A[r][j] -= f * A[c][j]; } }
+    return A.map(function (r) { return r.slice(n); }); }
   function sOut(w, h) { return [P("o1", "o", w, h / 2, "r")]; }
   function sIn(n, w, h) { var a = []; for (var i = 0; i < n; i++) a.push(P("i" + (i + 1), "i", 0, h * (i + 1) / (n + 1), "l")); return a; }
   function bc(u, k) { return u.length === 1 ? u[0] : u[k] === undefined ? 0 : u[k]; }
   B.Constant = { n: "Constant", w: 40, h: 28, ports: sOut(40, 28), par: [vec("Constant value:", "V", "1")], pure: true, desc: "Constant\nOutput the constant specified by the 'Constant value' parameter.",
-    icon: function (p) { return T(20, 18, String(Array.isArray(p.V) && p.V.length === 1 ? p.V[0] : p.V).slice(0, 7), 11); }, sig: { step: function (b, p) { return [p.V.slice()]; } },
+    icon: function (p) { return T(20, 18, String(Array.isArray(p.V) && p.V.length === 1 ? p.V[0] : p.V).slice(0, 7), 11); }, sig: { step: function (b, p) { return [p.V.slice()]; } }, phasor: function (b, p) { return [p.V.slice()]; },
     brief: ["ثابت: يطلع القيمة اللي نكتبها طول المحاكاة.", "Constant: outputs the value you type, for the whole run."] };
   B.Step = { n: "Step", w: 32, h: 32, ports: sOut(32, 32), par: [num("Step time:", "time", "1"), num("Initial value:", "a", "0"), num("Final value:", "b", "1")], pure: true, desc: "Step\nOutput a step.",
     icon: function () { return L([[5, 24], [16, 24], [16, 8], [27, 8]]); }, sig: { step: function (b, p, s, u, t) { return [[t >= p.time - 1e-12 ? p.b : p.a]]; } },
@@ -228,24 +258,60 @@
     sig: { step: function (b, p, s, u, t) { if (t < p.D - 1e-12) return [[0]]; var x = (t - p.D) / p.per; x = x - Math.floor(x + 1e-9); return [[x < p.W / 100 - 1e-9 ? p.A : 0]]; } },
     brief: ["مولّد نبضات: نبضة ارتفاعها Amplitude كل Period، عرضها نسبة من الدورة، وتتأخر بـ Phase delay.", "Pulse Generator: a pulse of height Amplitude every Period, its width a % of the period, delayed by the Phase delay."] };
   B.Gain = { n: "Gain", w: 32, h: 30, ports: [P("i1", "i", 0, 15, "l")].concat(sOut(32, 30)), par: [num("Gain:", "K", "1")], pure: true, desc: "Gain\nElement-wise gain (y = K.*u).",
-    icon: function (p) { return '<polygon points="2,2 30,15 2,28" fill="#fff"/>' + T(12, 18, String(p.K).slice(0, 5), 8); }, sig: { step: function (b, p, s, u) { return [u[0].map(function (x) { return p.K * x; })]; } },
+    icon: function (p) { return '<polygon points="2,2 30,15 2,28" fill="#fff"/>' + T(12, 18, String(p.K).slice(0, 5), 8); }, sig: { step: function (b, p, s, u) { return [u[0].map(function (x) { return p.K * x; })]; } }, phasor: function (b, p, u) { return [u[0].map(function (x) { return cm(p.K, x); })]; },
     brief: ["Gain: يضرب الإشارة في ثابت K.", "Gain: multiplies the signal by a constant K."] };
   function signsOf(p) { return String(p.s || "++").replace(/[^+\-]/g, "").split(""); }
   B.Sum = { n: "Sum", w: 28, h: 28, ports: function (p) { return sIn(signsOf(p).length, 28, 28).concat(sOut(28, 28)); }, par: [txt("List of signs:", "s", "|++")], pure: true, desc: "Sum\nAdd or subtract inputs.",
     icon: function (p) { var g = signsOf(p), s = '<circle cx="14" cy="14" r="12" fill="#fff"/>'; g.forEach(function (c, k) { s += T(7, 28 * (k + 1) / (g.length + 1) + 3, c === "-" ? "−" : "+", 8); }); return s; },
     sig: { step: function (b, p, s, u) { var g = signsOf(p), n = Math.max.apply(null, u.map(function (x) { return x.length; })), o = []; for (var k = 0; k < n; k++) { var v = 0; u.forEach(function (x, j) { v += (g[j] === "-" ? -1 : 1) * bc(x, k); }); o.push(v); } return [o]; } },
+    phasor: function (b, p, u) { var g = signsOf(p), n = Math.max.apply(null, u.map(function (x) { return x.length; })), o = []; for (var k = 0; k < n; k++) { var v = 0; u.forEach(function (x, j) { v = cs(v, bc(x, k), g[j] === "-" ? -1 : 1); }); o.push(v); } return [o]; },
     brief: ["Sum: يجمع أو يطرح الإشارات حسب List of signs.", "Sum: adds or subtracts its inputs as the List of signs says."] };
   B.Product = { n: "Product", w: 30, h: 30, ports: sIn(2, 30, 30).concat(sOut(30, 30)), par: [], pure: true, desc: "Product\nElement-wise product of the inputs.",
-    icon: function () { return T(15, 20, "×", 16); }, sig: { step: function (b, p, s, u) { var n = Math.max(u[0].length, u[1].length), o = []; for (var k = 0; k < n; k++) o.push(bc(u[0], k) * bc(u[1], k)); return [o]; } },
+    icon: function () { return T(15, 20, "×", 16); }, sig: { step: function (b, p, s, u) { var n = Math.max(u[0].length, u[1].length), o = []; for (var k = 0; k < n; k++) o.push(bc(u[0], k) * bc(u[1], k)); return [o]; } }, phasor: function (b, p, u) { var n = Math.max(u[0].length, u[1].length), o = []; for (var k = 0; k < n; k++) o.push(cm(bc(u[0], k), bc(u[1], k))); return [o]; },
     brief: ["Product: يضرب إشارتين ببعض (مثلًا v·i = القدرة اللحظية).", "Product: multiplies two signals (for example v·i, the instantaneous power)."] };
   B.Mux = { n: "Mux", w: 6, h: 44, ports: function (p) { return sIn(Math.max(1, Math.round(+p.n || 2)), 6, 44).concat(sOut(6, 44)); }, par: [num("Number of inputs:", "n", "2")], pure: true, desc: "Mux\nMultiplex scalar or vector signals into one vector.",
-    icon: function () { return '<rect x="0" y="0" width="6" height="44" fill="#000"/>'; }, sig: { step: function (b, p, s, u) { var o = []; u.forEach(function (x) { o = o.concat(x); }); return [o]; } },
+    icon: function () { return '<rect x="0" y="0" width="6" height="44" fill="#000"/>'; }, sig: { step: function (b, p, s, u) { var o = []; u.forEach(function (x) { o = o.concat(x); }); return [o]; } }, phasor: function (b, p, u) { var o = []; u.forEach(function (x) { o = o.concat(x); }); return [o]; },
     brief: ["Mux: يجمع عدة إشارات في متجه واحد، عشان نرسمها على نفس محاور الـ Scope.", "Mux: bundles several signals into one vector so they share one set of Scope axes."] };
+  B.C2MA = { n: "Complex to Magnitude-Angle", w: 50, h: 36, ports: [P("i1", "i", 0, 18, "l"), P("mag", "o", 50, 10, "r"), P("ang", "o", 50, 26, "r")], par: [], desc: "Complex to Magnitude-Angle\nCompute the magnitude and/or phase angle (radians) of the input.",
+    icon: function () { return T(12, 22, "u", 9) + T(40, 13, "|u|", 7) + T(40, 30, "∠u", 7); }, pure: true,
+    sig: { step: function (b, p, s, u) { return [u[0].map(Math.abs), u[0].map(function (x) { return x < 0 ? Math.PI : 0; })]; } },
+    phasor: function (b, p, u) { return [u[0].map(function (x) { x = cz(x); return Math.hypot(x.re, x.im); }), u[0].map(function (x) { x = cz(x); return Math.atan2(x.im, x.re); })]; },
+    brief: ["يحوّل العدد المركب (الفيزور) إلى مقدار وزاوية بالراديان.", "Turns a complex number (a phasor) into a magnitude and an angle in radians."] };
+  B.Clock = { n: "Clock", w: 32, h: 32, ports: sOut(32, 32), par: [], pure: true, desc: "Clock\nOutput the current simulation time.",
+    icon: function () { return '<circle cx="16" cy="16" r="10" fill="#fff"/>' + L([[16, 16], [16, 9]]) + L([[16, 16], [21, 18]]); }, sig: { step: function (b, p, s, u, t) { return [[t]]; } },
+    brief: ["Clock: يطلع زمن المحاكاة t.", "Clock: outputs the simulation time t."] };
+  B.Fcn = { n: "Fcn", w: 70, h: 28, ports: [P("i1", "i", 0, 14, "l")].concat(sOut(70, 28)), par: [txt("Expression:", "e", "u")], pure: true, desc: "Fcn\nGeneral expression block. Use \"u\" as the input variable name. Example: sin(u*exp(2.3*(-u)))",
+    icon: function (p) { var x = String(p.e || "u"); return T(35, 18, SL.esc ? SL.esc(x.length > 13 ? x.slice(0, 12) + "…" : x) : x, 8.5); },
+    sig: { init: function (b, p) { return { f: SL.compileU(p.e || "u") }; }, step: function (b, p, s, u) { return [[s.f(u[0][0] || 0)]]; } },
+    brief: ["Fcn: يحسب تعبيرًا رياضيًا في المتغير u، مثل 10*u*exp(-5*u). مع Clock يصير دالة في الزمن.", "Fcn: evaluates an expression in u, such as 10*u*exp(-5*u). Fed by a Clock it becomes a function of time."] };
+  B.Sine = { n: "Sine Wave", w: 34, h: 32, ports: sOut(34, 32), par: [num("Amplitude:", "A", "1"), num("Bias:", "b", "0"), num("Frequency (rad/sec):", "w", "1"), num("Phase (rad):", "ph", "0")], pure: true,
+    desc: "Sine Wave\nOutput a sine wave: O(t) = Amp*Sin(Freq*t+Phase) + Bias.",
+    icon: function () { return sine(17, 16, 22, 7); }, sig: { step: function (b, p, s, u, t) { return [[p.A * Math.sin(p.w * t + p.ph) + p.b]]; } },
+    brief: ["Sine Wave: إشارة جيبية A·sin(ωt + φ)، والتردد بالراديان لكل ثانية.", "Sine Wave: a sinusoid A·sin(ωt + φ), with the frequency in rad/s."] };
+  B.TF = { n: "Transfer Fcn", w: 70, h: 40, ports: [P("i1", "i", 0, 20, "l")].concat(sOut(70, 40)), par: [vec("Numerator coefficients:", "num", "[1]"), vec("Denominator coefficients:", "den", "[1 1]")],
+    desc: "Transfer Fcn\nThe numerator coefficients and the denominator coefficients, in descending powers of s.",
+    icon: function (p) { function poly(c) { c = [].concat(c); var n = c.length - 1; return c.map(function (a, k) { var e = n - k; if (!a) return ""; var aa = +(+a).toPrecision(4); return (aa === 1 && e ? "" : aa) + (e ? "s" + (e > 1 ? "^" + e : "") : ""); }).filter(Boolean).join("+") || "0"; }
+      return T(35, 15, poly(p.num), 8.5) + L([[8, 20], [62, 20]]) + T(35, 32, poly(p.den), 8.5); },
+    sig: { init: function (b, p, dt) {   /* controllable canonical form, integrated with the trapezoidal rule (Tustin) */
+      var d = [].concat(p.den).map(Number), n = [].concat(p.num).map(Number), a0 = d[0]; d = d.map(function (x) { return x / a0; }); n = n.map(function (x) { return x / a0; });
+      var N = d.length - 1; while (n.length < d.length) n.unshift(0);
+      var A = [], B = [], C = [], D = n[0];
+      for (var i = 0; i < N; i++) { A.push([]); for (var j = 0; j < N; j++) A[i].push(i < N - 1 ? (j === i + 1 ? 1 : 0) : -d[N - j]); B.push(i === N - 1 ? 1 : 0); C.push(n[N - i] - n[0] * d[N - i]); }
+      /* Tustin: (I − dt/2 A) x+ = (I + dt/2 A) x + dt/2 B (u + u−) */
+      var M = [], P2 = [], k;
+      for (i = 0; i < N; i++) { M.push([]); P2.push([]); for (j = 0; j < N; j++) { M[i].push((i === j ? 1 : 0) - dt / 2 * A[i][j]); P2[i].push((i === j ? 1 : 0) + dt / 2 * A[i][j]); } }
+      var Mi = inv(M); return { N: N, Mi: Mi, P: P2, B: B, C: C, D: D, x: new Array(N).fill(0), u: 0, dt: dt, first: true };
+    }, step: function (b, p, s, u) {
+      var uu = u[0][0] || 0, i, j;
+      if (s.first) { s.first = false; s.u = uu; }
+      else { var r = []; for (i = 0; i < s.N; i++) { var v = s.dt / 2 * s.B[i] * (uu + s.u); for (j = 0; j < s.N; j++) v += s.P[i][j] * s.x[j]; r.push(v); } var nx = []; for (i = 0; i < s.N; i++) { var w = 0; for (j = 0; j < s.N; j++) w += s.Mi[i][j] * r[j]; nx.push(w); } s.x = nx; s.u = uu; }
+      var y = s.D * uu; for (i = 0; i < s.N; i++) y += s.C[i] * s.x[i]; return [[y]]; } },
+    brief: ["Transfer Fcn: يحاكي دالة النقل H(s) مباشرة من معاملات البسط والمقام.", "Transfer Fcn: simulates a transfer function H(s) straight from its numerator and denominator coefficients."] };
   B.Scope = { n: "Scope", w: 34, h: 34, ports: function (p) { return sIn(Math.max(1, Math.round(+p.n || 1)), 34, 34); }, par: [num("Number of input ports:", "n", "1"), num("Time range:", "tr", "inf")], rec: "scope", desc: "Scope\nDisplays the input signals against simulation time.",
     icon: function () { return '<rect x="5" y="6" width="24" height="18" rx="1" fill="#fff"/>' + L([[8, 18], [12, 11], [16, 19], [20, 10], [25, 16]]) + L([[11, 28], [23, 28]]); }, sig: { step: function () { return []; } },
     brief: ["Scope: يرسم الإشارات مع الزمن، وكل منفذ دخل له محاوره الخاصة.", "Scope: plots the signals against time; each input port gets its own axes."] };
   B.Display = { n: "Display", w: 74, h: 26, ports: [P("i1", "i", 0, 13, "l")], par: [sel("Format:", "fmt", "short", ["short", "long"])], rec: "display", desc: "Display\nNumeric display of the input value at the end of the simulation.",
-    icon: function (p, b, live) { var v = live && live.length ? live.map(SL.fmt).join("  ") : "0"; return '<rect x="3" y="3" width="68" height="20" fill="#fff" stroke="#999"/>' + '<text x="68" y="17" font-size="10" text-anchor="end" font-family="Helvetica,Arial">' + v + "</text>"; }, sig: { step: function () { return []; } },
+    icon: function (p, b, live) { var v = live && live.length ? live.map(SL.fmt).join("  ") : "0", fs = Math.min(10, 64 / (v.length * 0.56)).toFixed(1); return '<rect x="3" y="3" width="68" height="20" fill="#fff" stroke="#999"/>' + '<text x="68" y="17" font-size="' + fs + '" text-anchor="end" font-family="Helvetica,Arial">' + v + "</text>"; }, sig: { step: function () { return []; } },
     brief: ["Display: يعرض قيمة الإشارة رقمًا (آخر قيمة في المحاكاة).", "Display: shows the signal as a number (its value at the end of the run)."] };
   /* ===== Control & Measurements ===== */
   function ring(st, x) { if (!st.buf) st.buf = new Float64Array(st.n); var old = st.full ? st.buf[st.k] : 0; st.buf[st.k] = x; st.k = (st.k + 1) % st.n; if (st.k === 0) st.full = true; return old; }
@@ -296,8 +362,8 @@
   /* the Library Browser */
   var SPS = "Simscape › Electrical › Specialized Power Systems";
   SL.lib = [
-    ["Simulink", [["Sources", ["Constant", "Step", "Pulse"]], ["Sinks", ["Scope", "Display"]], ["Math Operations", ["Gain", "Sum", "Product"]], ["Signal Routing", ["Mux"]]]],
-    ["Specialized Power Systems", [["Fundamental Blocks", ["powergui"]], ["Electrical Sources", ["DCV", "ACV", "CVS", "Source3"]], ["Elements", ["SeriesRLC", "ParallelRLC", "ParLoad", "Breaker", "Xfmr", "RLC3", "Load3", "Ground"]], ["Measurements", ["VMeas", "CMeas", "VI3"]], ["Power Electronics", ["Diode", "Thyristor", "IGBT", "IdealSwitch"]], ["Control & Measurements", ["RMS", "Mean", "Fourier", "Power", "Power3", "PWM"]]]]
+    ["Simulink", [["Sources", ["Constant", "Step", "Pulse", "Sine", "Clock"]], ["Continuous", ["TF"]], ["User-Defined Functions", ["Fcn"]], ["Sinks", ["Scope", "Display"]], ["Math Operations", ["Gain", "Sum", "Product", "C2MA"]], ["Signal Routing", ["Mux"]]]],
+    ["Specialized Power Systems", [["Fundamental Blocks", ["powergui"]], ["Electrical Sources", ["DCV", "ACV", "ACI", "CVS", "CCS", "Source3"]], ["Elements", ["SeriesRLC", "ParallelRLC", "ParLoad", "Breaker", "Xfmr", "MutualInd", "RLC3", "Load3", "Ground"]], ["Measurements", ["VMeas", "CMeas", "VI3"]], ["Power Electronics", ["Diode", "Thyristor", "IGBT", "IdealSwitch"]], ["Control & Measurements", ["RMS", "Mean", "Fourier", "Power", "Power3", "PWM"]]]]
   ];
   SL.lib.forEach(function (g) { g[1].forEach(function (sub) { sub[1].forEach(function (t) {
     B[t].path = g[0] === "Simulink" ? "Simulink › " + sub[0] : SPS + " › " + (sub[0] === "Control & Measurements" ? "Control & Measurements › " + (t === "PWM" ? "Pulse & Signal Generators" : "Measurements") : sub[0] === "Fundamental Blocks" ? "Fundamental Blocks" : "Fundamental Blocks › " + sub[0]);
