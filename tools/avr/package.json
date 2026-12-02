@@ -1,0 +1,9 @@
+{
+  "name": "cv-avr-build",
+  "private": true,
+  "description": "Builds ../../avr-runner.js (the ATmega328P emulator bundle). The site itself has no build step; this only runs when the emulator layer changes: npm i && npm run build",
+  "type": "module",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": { "avr8js": "0.21.1" },
+  "devDependencies": { "esbuild": "^0.25.0" }
+}
