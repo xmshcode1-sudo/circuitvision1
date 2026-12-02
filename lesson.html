@@ -171,6 +171,7 @@
       </a>
       <button class="menu-btn" id="menu-btn" aria-label="فتح القائمة" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </div>
+    <div id="cv-quote" data-mode="lesson"></div>
     <div id="lesson-root"></div>
   </main>
 </div>
@@ -222,6 +223,7 @@
 <script src="matlab-index.js"></script>
 <script src="matlab-view.js"></script>
 <script src="summaries.js"></script><script src="visuals.js"></script>
+<script src="quotes.js"></script>
 <script>
   function labCard(L) {
     var n = CV.cloud && CV.cloud.LAB_OF[L.id], lk = 'style="color:var(--glow);text-decoration:underline"';
@@ -275,6 +277,7 @@
     if (idx === -1) { idx = find(defaultId()); }
     var it = list[idx], L = it.data, d = S.get();
     document.title = L.ar + " — CircuitVision";
+    window.CV_LESSON_ID = it.id; window.dispatchEvent(new CustomEvent("cv:lesson", { detail: { id: it.id } }));
 
     var chapterLessons = list.filter(function (x) { return x.chapter.id === it.chapter.id; });
     // Every published chapter of this course, so any lesson is one click away.

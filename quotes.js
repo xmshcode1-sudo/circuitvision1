@@ -2,6 +2,8 @@
  * الاستخدام: ضع <div id="cv-quote"></div> في الصفحة ثم <script src="quotes.js"></script>
  * كل مرة تُفتح الصفحة تظهر عبارة مختلفة (تدوير عشوائي بدون تكرار حتى تنتهي كل العبارات).
  *
+ * في صفحة الدروس (data-mode="lesson") تُختار العبارة حسب الدرس: for: ["c1-elements-2"] = درس بعينه،
+ *   "c1-elements" = فصل كامل، "c1" / "c2" / "ld" / "ss" = مقرر كامل.
  * لإضافة عبارة: أضف عنصرًا جديدًا في CV_QUOTES بالأسفل.
  *   id     : اسم العالم بالإنجليزي صغير بدون مسافات — وهو اسم صورته scientists/<id>.jpg (اختياري)
  *   device : اسم الأداة المرسومة بجانبه (انظر DEVICES)
@@ -11,150 +13,153 @@
   "use strict";
 
   var CV_QUOTES = [
-    { id: "tesla", name: "Nikola Tesla", device: "coil",
+    { id: "tesla", name: "Nikola Tesla", device: "coil", for: ["c2-three-phase", "c1-power-7"],
       en: "The present is theirs; the future, for which I really worked, is mine.",
       ar: "الحاضر لهم، أما المستقبل الذي عملت من أجله حقًا فهو لي." },
-    { id: "faraday", name: "Michael Faraday", device: "toroid",
+    { id: "faraday", name: "Michael Faraday", device: "toroid", for: ["c2-coupled-1", "c2-lc-1", "c2-coupled"],
       en: "Nothing is too wonderful to be true, if it be consistent with the laws of nature.",
       ar: "لا شيء أعجب من أن يكون حقيقة، ما دام متّسقًا مع قوانين الطبيعة." },
-    { id: "faraday", name: "Michael Faraday", device: "motor",
+    { id: "faraday", name: "Michael Faraday", device: "motor", for: ["c1", "c2-two-port"],
       en: "Work. Finish. Publish.",
       ar: "اعمل. أنجِز. انشر." },
-    { id: "faraday", name: "Michael Faraday", device: "leyden",
+    { id: "faraday", name: "Michael Faraday", device: "leyden", for: ["c2-lc-2", "c1-techniques-6"],
       en: "But still try, for who knows what is possible?",
       ar: "لكن حاول مع ذلك، فمن يدري ما الممكن؟" },
-    { id: "kelvin", name: "Lord Kelvin", device: "meter",
+    { id: "kelvin", name: "Lord Kelvin", device: "meter", for: ["c1-variables", "c1-elements-2"],
       en: "When you can measure what you are speaking about, and express it in numbers, you know something about it.",
       ar: "حين تستطيع قياس ما تتحدث عنه والتعبير عنه بالأرقام، فأنت تعرف عنه شيئًا." },
-    { id: "edison", name: "Thomas Edison", device: "bulb",
+    { id: "edison", name: "Thomas Edison", device: "bulb", for: ["c1-techniques", "c1-power-5"],
       en: "Genius is one percent inspiration and ninety-nine percent perspiration.",
       ar: "العبقرية واحد بالمئة إلهام وتسعة وتسعون بالمئة عرق وجهد." },
-    { id: "einstein", name: "Albert Einstein", device: "photocell",
+    { id: "einstein", name: "Albert Einstein", device: "photocell", for: ["ss-ch1", "ld-ch4-5", "ss"],
       en: "Imagination is more important than knowledge.",
       ar: "الخيال أهم من المعرفة." },
-    { id: "einstein", name: "Albert Einstein", device: "circuit",
+    { id: "einstein", name: "Albert Einstein", device: "circuit", for: ["c1-variables-1", "c1"],
       en: "The important thing is not to stop questioning.",
       ar: "المهم ألّا تتوقف عن طرح الأسئلة." },
-    { id: "feynman", name: "Richard Feynman", device: "scope",
+    { id: "feynman", name: "Richard Feynman", device: "scope", for: ["c1-elements-3", "c1-techniques-3", "ld-ch2-2"],
       en: "The first principle is that you must not fool yourself, and you are the easiest person to fool.",
       ar: "المبدأ الأول ألّا تخدع نفسك، وأنت أسهل شخص يمكن خداعه." },
-    { id: "feynman", name: "Richard Feynman", device: "breadboard",
+    { id: "feynman", name: "Richard Feynman", device: "breadboard", for: ["c1-resistive", "ld-ch4", "c2-lc-3"],
       en: "What I cannot create, I do not understand.",
       ar: "ما لا أستطيع بناءه، لا أفهمه." },
-    { id: "newton", name: "Isaac Newton", device: "prism",
+    { id: "newton", name: "Isaac Newton", device: "prism", for: ["ss-ch5", "c1-techniques-9"],
       en: "If I have seen further, it is by standing on the shoulders of giants.",
       ar: "إن كنت قد رأيت أبعد، فذلك لأنني وقفت على أكتاف عمالقة." },
-    { id: "maxwell", name: "James Clerk Maxwell", device: "antenna",
+    { id: "maxwell", name: "James Clerk Maxwell", device: "antenna", for: ["ld-ch2", "ld-ch2-3"],
       en: "The true logic of this world is in the calculus of probabilities.",
       ar: "المنطق الحقيقي لهذا العالم يكمن في حساب الاحتمالات." },
-    { id: "shannon", name: "Claude Shannon", device: "chip",
+    { id: "shannon", name: "Claude Shannon", device: "chip", for: ["ss-ch7-1", "ld-ch1-1", "ss-ch7"],
       en: "I just wondered how things were put together.",
       ar: "كنت فقط أتساءل كيف رُكّبت الأشياء." },
-    { id: "lovelace", name: "Ada Lovelace", device: "gears",
+    { id: "lovelace", name: "Ada Lovelace", device: "gears", for: ["ld-ch4", "ld-ch4-3"],
       en: "The Analytical Engine weaves algebraical patterns just as the Jacquard loom weaves flowers and leaves.",
       ar: "المحرّك التحليلي ينسج أنماطًا جبرية كما ينسج نول جاكار الزهور والأوراق." },
-    { id: "turing", name: "Alan Turing", device: "gate",
+    { id: "turing", name: "Alan Turing", device: "gate", for: ["ld-ch5-6", "ld-ch1"],
       en: "We can only see a short distance ahead, but we can see plenty there that needs to be done.",
       ar: "لا نرى إلا مسافة قصيرة أمامنا، لكنّنا نرى هناك الكثير مما ينبغي عمله." },
-    { id: "gauss", name: "Carl Friedrich Gauss", device: "wave",
+    { id: "gauss", name: "Carl Friedrich Gauss", device: "wave", for: ["c1-techniques-1", "c1-techniques-4"],
       en: "Mathematics is the queen of the sciences.",
       ar: "الرياضيات ملكة العلوم." },
-    { id: "tesla", name: "Nikola Tesla", device: "motor",
+    { id: "tesla", name: "Nikola Tesla", device: "motor", for: ["c2-three-phase-1", "c1-sinusoidal-1"],
       en: "The progressive development of man is vitally dependent on invention.",
       ar: "التطور التدريجي للإنسان يعتمد اعتمادًا حيويًا على الاختراع." },
-    { id: "tesla", name: "Nikola Tesla", device: "coil",
+    { id: "tesla", name: "Nikola Tesla", device: "coil", for: ["c1-power", "c2-coupled-3"],
       en: "Throughout space there is energy… it is a mere question of time when men will succeed in attaching their machinery to the very wheelwork of nature.",
       ar: "الطاقة موجودة في كل أرجاء الفضاء… وما هي إلا مسألة وقت حتى ينجح الإنسان في ربط آلاته بعجلات الطبيعة نفسها." },
-    { id: "einstein", name: "Albert Einstein", device: "photocell",
+    { id: "einstein", name: "Albert Einstein", device: "photocell", for: ["ld", "ss-ch2"],
       en: "Education is what remains after one has forgotten what one has learned in school.",
       ar: "التعليم هو ما يبقى بعد أن ينسى المرء ما تعلّمه في المدرسة." },
-    { id: "einstein", name: "Albert Einstein", device: "bulb",
+    { id: "einstein", name: "Albert Einstein", device: "bulb", for: ["c2", "ld-ch5-1"],
       en: "I have no special talent. I am only passionately curious.",
       ar: "ليست لدي موهبة خاصة، أنا فقط فضولي بشغف." },
-    { id: "einstein", name: "Albert Einstein", device: "circuit",
+    { id: "einstein", name: "Albert Einstein", device: "circuit", for: ["c1-elements", "c1-resistive-1"],
       en: "The whole of science is nothing more than a refinement of everyday thinking.",
       ar: "العلم كله ليس إلا صقلًا للتفكير اليومي." },
-    { id: "einstein", name: "Albert Einstein", device: "atom",
+    { id: "einstein", name: "Albert Einstein", device: "atom", for: ["ss-ch7-3", "c2-rlc-2"],
       en: "The most beautiful thing we can experience is the mysterious.",
       ar: "أجمل ما يمكن أن نختبره هو الغامض." },
-    { id: "edison", name: "Thomas Edison", device: "battery",
+    { id: "edison", name: "Thomas Edison", device: "battery", for: ["c1-techniques-10", "c1-elements-4"],
       en: "Results! Why, man, I have gotten a lot of results! I know several thousand things that won't work.",
       ar: "نتائج؟ لقد حصلت على الكثير منها! أعرف آلاف الأشياء التي لا تنجح." },
-    { id: "feynman", name: "Richard Feynman", device: "meter",
+    { id: "feynman", name: "Richard Feynman", device: "meter", for: ["c2-first-order", "c2-frequency-1"],
       en: "Reality must take precedence over public relations, for nature cannot be fooled.",
       ar: "يجب أن يتقدّم الواقع على العلاقات العامة، فالطبيعة لا يمكن خداعها." },
-    { id: "feynman", name: "Richard Feynman", device: "magnet",
+    { id: "feynman", name: "Richard Feynman", device: "magnet", for: ["ss-ch1", "c1-resistive-5"],
       en: "Science is the belief in the ignorance of experts.",
       ar: "العلم هو الإيمان بجهل الخبراء." },
-    { id: "feynman", name: "Richard Feynman", device: "circuit",
+    { id: "feynman", name: "Richard Feynman", device: "circuit", for: ["c1-variables", "c1-sinusoidal-3"],
       en: "I learned very early the difference between knowing the name of something and knowing something.",
       ar: "تعلّمت مبكرًا الفرق بين أن تعرف اسم الشيء وأن تعرف الشيء نفسه." },
-    { id: "galileo", name: "Galileo Galilei", device: "wave",
+    { id: "galileo", name: "Galileo Galilei", device: "wave", for: ["c1-variables-1", "ss-ch2-6"],
       en: "[The universe] is written in the language of mathematics.",
       ar: "الكون مكتوب بلغة الرياضيات." },
-    { id: "curie", name: "Marie Curie", device: "atom",
+    { id: "curie", name: "Marie Curie", device: "atom", for: ["ss-ch6", "c1-sinusoidal-9"],
       en: "One never notices what has been done; one can only see what remains to be done.",
       ar: "لا ينتبه المرء لما أُنجز، بل يرى فقط ما بقي ليُنجز." },
-    { id: "lovelace", name: "Ada Lovelace", device: "chip",
+    { id: "lovelace", name: "Ada Lovelace", device: "chip", for: ["ld-ch5", "ld-ch5-5"],
       en: "That brain of mine is something more than merely mortal, as time will show.",
       ar: "هذا الدماغ الذي عندي أكثر من مجرد فانٍ، وسيُثبت الزمن ذلك." },
-    { id: "babbage", name: "Charles Babbage", device: "meter",
+    { id: "babbage", name: "Charles Babbage", device: "meter", for: ["ld-ch1-5", "ld-ch1-3"],
       en: "Errors using inadequate data are much less than those using no data at all.",
       ar: "الأخطاء الناتجة عن بيانات غير كافية أقل بكثير من تلك الناتجة عن غياب البيانات تمامًا." },
-    { id: "hertz", name: "Heinrich Hertz", device: "antenna",
+    { id: "hertz", name: "Heinrich Hertz", device: "antenna", for: ["c2-frequency-3", "c2-coupled-2", "c2-frequency"],
       en: "…it has an independent life and intelligence of its own, that it is wiser than we are, wiser even than its discoverers.",
       ar: "…لها حياة وذكاء مستقلان، وإنها أحكم منا، بل أحكم حتى من مكتشفيها. (عن نظرية ماكسويل)" },
-    { id: "fourier", name: "Joseph Fourier", device: "wave",
+    { id: "fourier", name: "Joseph Fourier", device: "wave", for: ["ss-ch3", "c1-sinusoidal-2", "ss-ch4-1", "c1-sinusoidal"],
       en: "Mathematics compares the most diverse phenomena and discovers the secret analogies that unite them.",
       ar: "الرياضيات تقارن بين أكثر الظواهر تباينًا وتكشف التشابهات الخفية التي تجمعها." },
-    { id: "poincare", name: "Henri Poincaré", device: "breadboard",
+    { id: "poincare", name: "Henri Poincaré", device: "breadboard", for: ["ss-ch1-1", "c1-techniques-7"],
       en: "Science is built up of facts, as a house is built of stones; but an accumulation of facts is no more a science than a heap of stones is a house.",
       ar: "العلم يُبنى من الحقائق كما يُبنى البيت من الحجارة، لكن تراكم الحقائق ليس علمًا، كما أن كومة الحجارة ليست بيتًا." },
-    { id: "pasteur", name: "Louis Pasteur", device: "bulb",
+    { id: "pasteur", name: "Louis Pasteur", device: "bulb", for: ["c2-rlc", "c2-first-order-3"],
       en: "Chance favors only the prepared mind.",
       ar: "الحظ لا يحالف إلا العقل المستعد." },
-    { id: "dijkstra", name: "Edsger Dijkstra", device: "gate",
+    { id: "dijkstra", name: "Edsger Dijkstra", device: "gate", for: ["ld-ch3", "ld-ch3-1"],
       en: "Simplicity is prerequisite for reliability.",
       ar: "البساطة شرط مسبق للموثوقية." },
-    { id: "dijkstra", name: "Edsger Dijkstra", device: "chip",
+    { id: "dijkstra", name: "Edsger Dijkstra", device: "chip", for: ["ld-ch4-1", "ld-ch5-3"],
       en: "Program testing can be used to show the presence of bugs, but never to show their absence!",
       ar: "اختبار البرنامج يُظهر وجود الأخطاء، لكنه لا يُثبت غيابها أبدًا!" },
-    { id: "hopper", name: "Grace Hopper", device: "transistor",
+    { id: "hopper", name: "Grace Hopper", device: "transistor", for: ["ld-ch3-4", "c1-power-3"],
       en: "The most dangerous phrase in the language is, “We’ve always done it this way.”",
       ar: "أخطر عبارة في اللغة هي: «هكذا كنا نفعلها دائمًا»." },
-    { id: "knuth", name: "Donald Knuth", device: "gate",
+    { id: "knuth", name: "Donald Knuth", device: "gate", for: ["ld-ch3-5", "ss-ch2-2"],
       en: "Premature optimization is the root of all evil.",
       ar: "التحسين المبكر هو أصل كل شر." },
-    { id: "knuth", name: "Donald Knuth", device: "breadboard",
+    { id: "knuth", name: "Donald Knuth", device: "breadboard", for: ["ld-ch5-4", "ld-ch4-2"],
       en: "Beware of bugs in the above code; I have only proved it correct, not tried it.",
       ar: "احذر من الأخطاء في الشيفرة أعلاه؛ فقد أثبتُّ صحتها فقط ولم أجرّبها." },
-    { id: "kernighan", name: "Brian Kernighan", device: "scope",
+    { id: "kernighan", name: "Brian Kernighan", device: "scope", for: ["ld-ch4-1", "c1-techniques-2", "ld-ch5-3"],
       en: "Debugging is twice as hard as writing the code in the first place.",
       ar: "تصحيح الأخطاء أصعب مرتين من كتابة الشيفرة أصلًا." },
-    { id: "kay", name: "Alan Kay", device: "coil",
+    { id: "kay", name: "Alan Kay", device: "coil", for: ["ld-ch5-2", "c2-lc"],
       en: "The best way to predict the future is to invent it.",
       ar: "أفضل طريقة للتنبؤ بالمستقبل هي أن تخترعه." },
-    { id: "rutherford", name: "Ernest Rutherford", device: "atom",
+    { id: "rutherford", name: "Ernest Rutherford", device: "atom", for: ["c1-power-1", "c1-variables-4"],
       en: "All science is either physics or stamp collecting.",
       ar: "كل العلوم إما فيزياء أو جمع طوابع." },
-    { id: "alhaytham", name: "Ibn al-Haytham", device: "lens",
+    { id: "alhaytham", name: "Ibn al-Haytham", device: "lens", for: ["c1-techniques-8", "ss-ch5-5"],
       en: "The seeker after truth is not one who studies the writings of the ancients and, following his natural disposition, puts his trust in them, but rather the one who suspects his faith in them and questions what he gathers from them.",
       ar: "طالب الحق ليس هو الناظر في كتب المتقدمين المسترسل مع طبعه في حسن الظن بهم، بل هو المتّهم لظنّه فيهم، المتوقّف فيما يفهمه عنهم." },
-    { id: "maxwell", name: "James Clerk Maxwell", device: "antenna",
+    { id: "maxwell", name: "James Clerk Maxwell", device: "antenna", for: ["ss-ch4", "c1-techniques-11"],
       en: "Thoroughly conscious ignorance is the prelude to every real advance in science.",
       ar: "الجهل الواعي تمامًا هو مقدمة كل تقدم حقيقي في العلم." },
-    { id: "hamming", name: "Richard Hamming", device: "meter",
+    { id: "hamming", name: "Richard Hamming", device: "meter", for: ["ss-ch2-2", "c1-power-4"],
       en: "The purpose of computing is insight, not numbers.",
       ar: "الغاية من الحساب هي الفهم، لا الأرقام." },
-    { id: "tukey", name: "John Tukey", device: "lens",
+    { id: "tukey", name: "John Tukey", device: "lens", for: ["c1-techniques-7", "c1-power-6"],
       en: "Far better an approximate answer to the right question than an exact answer to the wrong question.",
       ar: "الأفضل بكثير إجابة تقريبية عن السؤال الصحيح من إجابة دقيقة عن السؤال الخاطئ." },
-    { id: "box", name: "George Box", device: "diode",
+    { id: "box", name: "George Box", device: "diode", for: ["c2-two-port", "c1-resistive-3"],
       en: "All models are wrong, but some are useful.",
       ar: "كل النماذج خاطئة، لكن بعضها مفيد." },
-    { id: "heaviside", name: "Oliver Heaviside", device: "transformer",
+    { id: "heaviside", name: "Oliver Heaviside", device: "transformer", for: ["ss-ch5-1", "ss-ch5-4"],
       en: "Shall I refuse my dinner because I do not fully understand the process of digestion?",
-      ar: "هل أرفض عشائي لأنني لا أفهم عملية الهضم فهمًا كاملًا؟" }
+      ar: "هل أرفض عشائي لأنني لا أفهم عملية الهضم فهمًا كاملًا؟" },
+    { id: "laplace", name: "Pierre-Simon Laplace", device: "wave", for: ["ss-ch1-6","c1-sinusoidal-2","ss-ch5-1","c2-rlc-1"],
+      en: "Read Euler, read Euler, he is the master of us all.",
+      ar: "اقرأوا أويلر، اقرأوا أويلر، فهو أستاذنا جميعًا." }
   ];
 
   /* ---------- رسومات الأدوات (خطوط مضيئة، viewBox 120x120) ---------- */
@@ -263,6 +268,7 @@
     ".cvq-dev{position:relative;justify-self:end;width:100%;max-width:170px;color:#4fa2ff;filter:drop-shadow(0 0 7px rgba(63,182,255,.9)) drop-shadow(0 0 20px rgba(47,123,255,.6))}" +
     ".cvq-dev svg{width:100%;height:auto;display:block;overflow:visible}" +
     ".cvq-dev svg *{vector-effect:non-scaling-stroke}" +
+    ".cvq-lesson{min-height:110px;padding-block:10px}.cvq-lesson .cvq-portrait{height:96px}.cvq-lesson .cvq-en{font-size:clamp(15px,2vw,21px)}.cvq-lesson .cvq-mark{height:18px;font-size:42px}.cvq-lesson .cvq-dev{max-width:120px}" +
     "@keyframes cvq-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}" +
     ".cvq{animation:cvq-in .5s ease both}" +
     "@media (prefers-reduced-motion:reduce){.cvq{animation:none}}" +
@@ -288,15 +294,36 @@
     return idx;
   }
 
+  /* اختيار عبارة مناسبة للدرس: الدرس نفسه ← فصله ← المقرر ← أي عبارة */
+  function pickFor(lessonId) {
+    var n = CV_QUOTES.length;
+    if (!lessonId) return pickIndex(n);
+    var chapter = lessonId.replace(/-\d+$/, "");
+    var course = chapter.indexOf("c1-") === 0 ? "c1" : chapter.indexOf("c2-") === 0 ? "c2" : chapter.indexOf("ld-") === 0 ? "ld" : chapter.indexOf("ss-") === 0 ? "ss" : "";
+    var tiers = [lessonId, chapter, course], last = -1;
+    try { last = parseInt(localStorage.getItem(KEY + "_lastL"), 10); } catch (e) {}
+    for (var t = 0; t < tiers.length; t++) {
+      if (!tiers[t]) continue;
+      var c = [];
+      CV_QUOTES.forEach(function (q, i) { if (q.for && q.for.indexOf(tiers[t]) !== -1) c.push(i); });
+      if (!c.length) continue;
+      var pool = c.filter(function (i) { return i !== last; });
+      var idx = (pool.length ? pool : c)[Math.floor(Math.random() * (pool.length ? pool : c).length)];
+      try { localStorage.setItem(KEY + "_lastL", String(idx)); } catch (e) {}
+      return idx;
+    }
+    return pickIndex(n);
+  }
+
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
-  function render(host) {
-    var q = CV_QUOTES[pickIndex(CV_QUOTES.length)];
+  function render(host, lessonId) {
+    var q = CV_QUOTES[pickFor(lessonId)];
     if (!document.getElementById("cvq-style")) {
       var st = document.createElement("style"); st.id = "cvq-style"; st.textContent = CSS; document.head.appendChild(st);
     }
     var box = document.createElement("figure");
-    box.className = "cvq"; box.style.margin = "18px 0";
+    box.className = "cvq" + (host.getAttribute("data-mode") === "lesson" ? " cvq-lesson" : ""); box.style.margin = host.getAttribute("data-mode") === "lesson" ? "0 0 14px" : "18px 0";
     box.setAttribute("aria-label", "عبارة من " + q.name);
     box.innerHTML =
       '<div class="cvq-portrait"></div>' +
@@ -325,6 +352,14 @@
     host.innerHTML = ""; host.appendChild(box);
   }
 
-  function init() { var host = document.getElementById("cv-quote"); if (host) render(host); }
+  function init() {
+    var host = document.getElementById("cv-quote");
+    if (!host) return;
+    if (host.getAttribute("data-mode") === "lesson") {
+      // صفحة الدروس: العبارة تتبع الدرس المفتوح وتتغير عند الانتقال لدرس آخر
+      if (window.CV_LESSON_ID) render(host, window.CV_LESSON_ID);
+      window.addEventListener("cv:lesson", function (e) { render(host, e.detail && e.detail.id); });
+    } else render(host);
+  }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
