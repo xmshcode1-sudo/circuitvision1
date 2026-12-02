@@ -457,7 +457,35 @@
     try { U.compile(ta.value); setErr(null); if (!quiet) log("✓ تم التحقق: الكود سليم وجاهز للرفع.", "ok", true); return true; }
     catch (e) { setErr(e.line); log("✗ خطأ في الكود" + (e.line ? " (السطر " + e.line + ")" : "") + ":\n" + e.message, "err", true); ui.err = true; renderBoard(); ui.err = false; return false; }
   }
-  $("ua-verify").addEventListener("click", function () { verify(false); });
+  /* ---- real mode: avr-gcc on the compile service + ATmega328P emulator ---- */
+  var REAL = (function () { try { return localStorage.getItem("cv.uno.mode") === "real"; } catch (e) { return false; } })();
+  function setMode(real) {
+    REAL = real; try { localStorage.setItem("cv.uno.mode", real ? "real" : "quick"); } catch (e) {}
+    document.querySelectorAll("#ua-mode button").forEach(function (b) { b.setAttribute("aria-pressed", String((b.dataset.m === "real") === real)); });
+  }
+  document.querySelectorAll("#ua-mode button").forEach(function (b) { b.addEventListener("click", function () {
+    var real = b.dataset.m === "real"; if (real === REAL) return; if (ui.runner) stopRun(); setMode(real);
+    log(real ? "الوضع الحقيقي: يُترجَم الكود بمترجم avr-gcc الحقيقي ويعمل على معالج ATmega328P مُحاكى، فيقبل أي كود Arduino صحيح (المكتبات: Servo, LiquidCrystal, Wire, SPI, EEPROM, Stepper, DHT, SoftwareSerial…)." : "الوضع السريع: ترجمة مبسّطة داخل المتصفح بدون خادم، مناسبة للأكواد البسيطة.", "note", true);
+  }); });
+  setMode(REAL);
+  function realCompile() {
+    var url = ((window.CV_CONFIG && CV_CONFIG.COMPILER_URL) || "").replace(/\/$/, "");
+    if (!url) return Promise.reject(new Error("خادم الترجمة غير مُعدّ."));
+    return CV.cloud.authFetch(url + "/compile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: ta.value }) })
+      .then(function (r) { if (r.status === 401) throw new Error("سجّل الدخول لاستخدام الوضع الحقيقي."); if (r.status === 429) throw new Error("خادم الترجمة مشغول، حاول بعد لحظات."); return r.json(); },
+        function () { throw new Error("تعذّر الوصول إلى خادم الترجمة. تحقق من الاتصال أو استخدم الوضع السريع."); });
+  }
+  function showRealErrors(txt) {
+    var m = /sketch\.ino:(\d+)/.exec(txt || ""), line = m ? +m[1] - 0 : null;
+    // the service prepends "#include <Arduino.h>" on a #line-reset header, so reported numbers already match the editor
+    setErr(line); log("✗ فشلت الترجمة:\n" + String(txt || "").replace(/\/?sketch\.ino:/g, "السطر ").trim(), "err", true); ui.err = true; renderBoard(); ui.err = false;
+  }
+  function sizeNote(r) { return "حجم البرنامج: " + r.flash + " بايت من 32256 (" + Math.round(r.flash / 322.56) + "%) · المتغيرات: " + r.ram + " بايت من 2048 (" + Math.round(r.ram / 20.48) + "%)"; }
+  $("ua-verify").addEventListener("click", function () {
+    if (!REAL) return void verify(false);
+    log("جارٍ الترجمة بمترجم avr-gcc…", "", true);
+    realCompile().then(function (r) { if (r.ok) { setErr(null); log("✓ ترجمة ناجحة.\n" + sizeNote(r), "ok"); } else showRealErrors(r.errors); }, function (e) { log("✗ " + e.message, "err"); });
+  });
   var serBuf = "";
   function serialOut(text) {
     var o = $("ua-ser");
@@ -484,9 +512,40 @@
     if (msg) { log(msg, isErr ? "err" : "", false); ui.err = !!isErr; }
     renderAll(); ui.err = false;
   }
+  function uploadReal() {
+    var prog = $("ua-prog"), bar = prog.firstChild; prog.hidden = false; bar.style.width = "30%";
+    ui.busy = true; $("ua-dot").className = "ua-dot busy"; $("ua-state").textContent = "Arduino Uno · جارٍ الترجمة…";
+    log("جارٍ الترجمة بمترجم avr-gcc… (أول مرة قد تستغرق بضع ثوانٍ)", "", true);
+    var done = function () { prog.hidden = true; ui.busy = false; $("ua-dot").className = "ua-dot"; $("ua-state").textContent = "Arduino Uno · متصل"; };
+    realCompile().then(function (r) {
+      done();
+      if (!r.ok) return showRealErrors(r.errors);
+      setErr(null); log("✓ تمت الترجمة والرفع.\n" + sizeNote(r), "ok"); startReal(r.hex);
+    }, function (e) { done(); log("✗ " + e.message, "err"); });
+  }
+  function startReal(hex) {
+    ui.err = false; ui.baud = 9600; var fail = null, fin;
+    var doneP = new Promise(function (res) { fin = res; });
+    try {
+      var r = CV.avr.create(hex, {
+        onPins: function (pins) { ui.pins = pins; ui.dirty = true; request(); },
+        onSerial: function (text) { serialOut(text); },
+        onBegin: function (b) { ui.baud = b; if (b !== ui.sbaud) log("Serial.begin(" + b + ") بينما الشاشة على " + ui.sbaud + " — غيّر السرعة في الشاشة التسلسلية لتقرأ الرسائل.", "note"); },
+        onRx: function () { flash("RX"); },
+        onError: function (m) { fin({ error: m }); },
+        read: function (pin) { if (ui.dirty) solveNow(); var k = "D" + pin; return { v: ui.res.V(k), floating: ui.res.floating(k) }; }
+      });
+      ui.runner = { done: doneP, input: function (t) { r.serialIn(t); }, stop: function () { r.stop(); }, pins: function () { return ui.pins; } };
+      r.start();
+    } catch (e) { log("✗ " + e.message, "err"); return; }
+    ui.running = true; ui.pins = {}; ui.dirty = true; $("ua-stop").disabled = false; renderAll(); ctrlSig = ""; renderCtrl();
+    var me = ui.runner;
+    me.done.then(function (x) { if (ui.runner !== me) return; if (x && x.error) { stopRun("✗ " + x.error, true); ui.err = true; renderBoard(); } });
+  }
   function upload() {
     audio();
     if (ui.runner) stopRun();
+    if (REAL) return uploadReal();
     if (!verify(true)) return;
     var prog = $("ua-prog"), bar = prog.firstChild; prog.hidden = false; bar.style.width = "0";
     ui.busy = true; $("ua-dot").className = "ua-dot busy"; $("ua-state").textContent = "Arduino Uno · جارٍ الرفع…";

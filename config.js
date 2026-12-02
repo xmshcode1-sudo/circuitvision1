@@ -16,6 +16,8 @@ window.CV_CONFIG = {
      its menu link and the admin's prices/payments tabs are hidden. Accounts and admin approval stay on. */
   /* Where the lesson videos (*.mp4) live. "" = next to the pages (current). After running tools/upload-videos.mjs set it to the
      public bucket, e.g. "https://<project>.supabase.co/storage/v1/object/public/videos/". Subtitles (.vtt) and posters (.jpg) stay local. */
+  /* Real Arduino compiler (avr-gcc) for the Arduino Lab "real" mode: its own Vercel project, source in tools/compile-service. */
+  COMPILER_URL: "https://circuitvision-compiler.vercel.app",
   VIDEO_BASE: "",
   SUBSCRIPTIONS: false,
   MOYASAR_METHODS: ["creditcard"]           // mada, Visa, Mastercard. Add "stcpay" after it is activated in your Moyasar account

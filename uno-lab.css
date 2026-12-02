@@ -181,3 +181,9 @@
 .ua-ser-in { display: flex; gap: 6px; padding: 8px 10px; background: #1b1e26; border-top: 1px solid #262b36; }
 .ua-ser-in input { flex: 1; min-width: 0; font: 400 13px var(--font-mono); padding: 6px 10px; border-radius: 8px; border: 1px solid #343a47; background: #101318; color: #e8ecf3; min-height: 34px; }
 .ua-ser-in select { font: 500 12px var(--font-mono); background: #262b36; color: #e8ecf3; border: 1px solid #343a47; border-radius: 8px; padding: 3px 6px; }
+
+/* simulation mode switch */
+.ua-seg{display:inline-flex;border:1px solid var(--line,#2a3140);border-radius:8px;overflow:hidden;margin-inline-start:6px}
+.ua-seg button{background:transparent;color:inherit;border:0;padding:6px 10px;font:600 12px/1 inherit;cursor:pointer;opacity:.7}
+.ua-seg button[aria-pressed="true"]{background:var(--accent,#2dd4bf);color:#06222a;opacity:1}
+.ua-seg button:focus-visible{outline:2px solid var(--accent,#2dd4bf);outline-offset:-2px}
