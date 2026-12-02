@@ -97,6 +97,14 @@ http.createServer(async (req, res) => {
   if (url === "/health" || url === "/api/health") {
     const v = await run("avr-gcc", ["--version"], "/"); return send(200, { ok: !v.code, gcc: v.out.split("\n")[0], core: fs.existsSync(CORE) });
   }
+  if (url === "/selftest") {   // fixed sketches only: proves the toolchain end to end without a login
+    const t0 = Date.now(), out = {};
+    const T = { blink: "void setup(){ pinMode(13, OUTPUT); }\nvoid loop(){ digitalWrite(13, HIGH); delay(500); digitalWrite(13, LOW); delay(500); }",
+      serial: "void setup(){ Serial.begin(9600); Serial.println(\"Hello\"); }\nvoid loop(){ int v = analogRead(A0); Serial.println(v); delay(100); }",
+      servo: "#include <Servo.h>\nServo s;\nvoid setup(){ s.attach(9); s.write(90); }\nvoid loop(){}" };
+    for (const k of Object.keys(T)) { try { const r = await compile(T[k]); out[k] = r.ok ? { ok: true, flash: r.flash, ram: r.ram, hex: r.hex } : r; } catch (e) { out[k] = { ok: false, errors: String(e.message || e).slice(0, 1500) }; } }
+    return send(200, { ms: Date.now() - t0, out });
+  }
   if (req.method !== "POST" || !/\/compile$/.test(url)) return send(404, { ok: false, errors: "not found" });
   if (!(await authed(req))) return send(401, { ok: false, errors: "سجّل الدخول أولاً." });
   let body = ""; req.on("data", (c) => { body += c; if (body.length > MAX_CODE * 2) req.destroy(); });
