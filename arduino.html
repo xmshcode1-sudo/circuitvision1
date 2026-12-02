@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>معمل Arduino — CircuitVision</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Readex+Pro:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="uno-lab.css">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#060b1a">
+<meta name="description" content="معمل Arduino Uno في CircuitVision: لوحة تجارب حقيقية الشكل، أسلاك توصلها بيدك، ومحرر أكواد يشغّل الكود على الدائرة مباشرة.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CircuitVision">
+<meta property="og:locale" content="ar_SA">
+<meta property="og:title" content="معمل Arduino — CircuitVision">
+<meta property="og:description" content="لوحة تجارب وArduino Uno وأسلاك ومحرر أكواد في المتصفح.">
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side" aria-label="القائمة الرئيسية">
+    <a class="logo" href="index.html" aria-label="CircuitVision">
+      <svg viewBox="0 0 34 24" aria-hidden="true"><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#3fb6ff"/><stop offset="1" stop-color="#2f7bff"/></linearGradient></defs><path d="M14 4.5A8.5 8.5 0 1 0 14 19.5" fill="none" stroke="url(#lg)" stroke-width="3.2" stroke-linecap="round"/><path d="M16 4l7 16 7-16" fill="none" stroke="url(#lg)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      CircuitVision
+    </a>
+    <nav id="nav"></nav>
+    <div class="side-foot" id="side-foot"></div>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+  <main class="main ua-main" id="main">
+    <div class="mobile-top">
+      <a class="logo" href="index.html" aria-label="CircuitVision">
+        <svg viewBox="0 0 34 24" aria-hidden="true"><path d="M14 4.5A8.5 8.5 0 1 0 14 19.5" fill="none" stroke="#3fb6ff" stroke-width="3.2" stroke-linecap="round"/><path d="M16 4l7 16 7-16" fill="none" stroke="#2f7bff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        CircuitVision
+      </a>
+      <button class="menu-btn" id="menu-btn" aria-label="فتح القائمة" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+
+    <div class="ua-root">
+      <header class="ua-head">
+        <div class="eyebrow">معمل Arduino · Arduino Lab</div>
+        <h1>Arduino Uno ولوحة التجارب</h1>
+        <p>ركّب القطع على لوحة التجارب، صِل الأسلاك بيدك من الفتحات إلى منافذ Arduino، اكتب الكود ثم اضغط <b>رفع وتشغيل</b> — تشتغل الدائرة أمامك كأنك في المعمل.</p>
+      </header>
+
+      <section class="ua-exs" aria-label="أمثلة جاهزة">
+        <div class="ua-exs-h"><h2>أمثلة جاهزة</h2><span>اختر مثالًا لتحميل الدائرة والكود معًا</span></div>
+        <div class="ua-exs-row" id="ua-exs"></div>
+        <div class="ua-idea" id="ua-idea" hidden></div>
+      </section>
+
+      <div class="ua-grid">
+        <section class="card ua-bench" aria-label="طاولة العمل">
+          <div class="ua-tools">
+            <div class="ua-seg" role="group" aria-label="الأداة">
+              <button type="button" class="ua-tool" data-tool="select" aria-pressed="true" title="تحديد وتحريك (V)"><svg viewBox="0 0 24 24"><path d="M5 3l13 8-6 1.5L9 19z"/></svg><span>تحريك</span></button>
+              <button type="button" class="ua-tool" data-tool="wire" aria-pressed="false" title="رسم سلك (W)"><svg viewBox="0 0 24 24"><path d="M4 18c3-9 13-3 16-12"/><circle cx="4" cy="18" r="2"/><circle cx="20" cy="6" r="2"/></svg><span>سلك</span></button>
+            </div>
+            <div class="ua-colors" id="ua-colors" role="group" aria-label="لون السلك"></div>
+            <div class="ua-spacer"></div>
+            <button type="button" class="ua-ib" id="ua-undo" title="تراجع (Ctrl+Z)" aria-label="تراجع"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+            <button type="button" class="ua-ib" id="ua-clear" title="مسح اللوحة" aria-label="مسح اللوحة"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+            <button type="button" class="ua-ib" id="ua-sound" title="الصوت" aria-label="الصوت" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="ua-snd-on" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="ua-snd-off" d="M16 9l5 6M21 9l-5 6"/></svg></button>
+            <div class="ua-zoom" role="group" aria-label="التكبير">
+              <button type="button" class="ua-ib" id="ua-zout" aria-label="تصغير">−</button>
+              <button type="button" class="ua-ib ua-zfit" id="ua-zfit" aria-label="ملاءمة">⤢</button>
+              <button type="button" class="ua-ib" id="ua-zin" aria-label="تكبير">+</button>
+            </div>
+          </div>
+          <div class="ua-parts" id="ua-parts" aria-label="القطع"></div>
+          <div class="ua-canvas" id="ua-canvas" dir="ltr">
+            <svg id="ua-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+          </div>
+          <div class="ua-status" id="ua-status" aria-live="polite"><span class="ua-hint">مرّر أو المس فتحة لترى الفتحات المتصلة بها. اسحب من فتحة إلى أخرى لتوصيل سلك.</span></div>
+          <div class="ua-insp" id="ua-insp" hidden></div>
+          <div class="ua-ctrl" id="ua-ctrl" hidden></div>
+          <ul class="ua-warn" id="ua-warn" hidden></ul>
+        </section>
+
+        <section class="card ua-ide" aria-label="محرر الأكواد">
+          <div class="ua-ibar">
+            <button type="button" class="ua-rb ua-verify" id="ua-verify" title="تحقق من الكود (Ctrl+R)"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>تحقق</span></button>
+            <button type="button" class="ua-rb ua-upload" id="ua-upload" title="رفع وتشغيل (Ctrl+U)"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg><span>رفع وتشغيل</span></button>
+            <button type="button" class="ua-rb ua-stop" id="ua-stop" title="إيقاف" disabled><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg><span>إيقاف</span></button>
+            <div class="ua-board" dir="ltr"><span class="ua-dot" id="ua-dot"></span><span id="ua-state">Arduino Uno · متصل</span></div>
+          </div>
+          <div class="ua-tabs" dir="ltr"><span class="ua-file">sketch.ino</span><span class="ua-mod" id="ua-mod" hidden>●</span><div class="ua-spacer"></div><button type="button" class="ua-tb" id="ua-dl" title="تنزيل ملف .ino">⭳ .ino</button><button type="button" class="ua-tb" id="ua-copy" title="نسخ الكود">نسخ</button></div>
+          <div class="ua-prog" id="ua-prog" hidden><div></div></div>
+          <div class="ua-ed" id="ua-ed" dir="ltr">
+            <div class="ua-gut" id="ua-gut" aria-hidden="true"></div>
+            <div class="ua-code">
+              <div class="ua-errbar" id="ua-errbar" hidden></div>
+              <pre class="ua-hl" id="ua-hl" aria-hidden="true"></pre>
+              <textarea id="ua-ta" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="كود Arduino"></textarea>
+            </div>
+          </div>
+          <div class="ua-out" id="ua-out" dir="auto"><div class="ua-out-h">المخرجات · Output</div><div id="ua-log"><div class="ua-l">جاهز. اكتب الكود أو اختر مثالًا، ثم اضغط «رفع وتشغيل».</div></div></div>
+          <div class="ua-ser">
+            <div class="ua-ser-h">
+              <b>الشاشة التسلسلية</b><span class="ua-en">Serial Monitor</span>
+              <div class="ua-spacer"></div>
+              <label class="ua-chk"><input type="checkbox" id="ua-auto" checked> تمرير تلقائي</label>
+              <select id="ua-baud" aria-label="سرعة الاتصال" dir="ltr"><option>300</option><option>1200</option><option>4800</option><option selected>9600</option><option>19200</option><option>57600</option><option>115200</option></select>
+              <button type="button" class="ua-tb" id="ua-sclear">مسح</button>
+            </div>
+            <pre class="ua-ser-o" id="ua-ser" dir="ltr"></pre>
+          </div>
+        </section>
+      </div>
+
+      <details class="card ua-help">
+        <summary>كيف تعمل لوحة التجارب؟ ونصائح سريعة</summary>
+        <ul>
+          <li>كل عمود من خمس فتحات (a–e) متصل داخليًا، وكذلك (f–j). القناة في المنتصف تفصل النصفين.</li>
+          <li>الخطوط الطويلة في الأعلى والأسفل هي خطوط التغذية: الأحمر (+) والأزرق (−)، وكل فتحات الخط الواحد متصلة.</li>
+          <li>الليد له اتجاه: الرجل الطويلة (+) للمنفذ، والقصيرة (−) عبر مقاومة إلى GND. بدون مقاومة يمر تيار كبير وقد يحترق.</li>
+          <li>اختر قطعة من الشريط لتظهر على اللوحة، ثم اسحبها إلى المكان الذي تريده. المسها لتغيير قيمتها أو تدويرها أو حذفها.</li>
+          <li>اختصارات: <kbd>W</kbd> سلك، <kbd>V</kbd> تحريك، <kbd>R</kbd> تدوير، <kbd>Delete</kbd> حذف، <kbd>Ctrl+U</kbd> رفع، <kbd>Ctrl+Z</kbd> تراجع.</li>
+          <li>المحاكي يدعم أساسيات Arduino: pinMode وdigitalWrite/Read وanalogWrite/Read وdelay وmillis وSerial وtone ومكتبة Servo.</li>
+        </ul>
+      </details>
+    </div>
+  </main>
+</div>
+<script src="store.js"></script>
+<script src="bi.js"></script>
+<script src="ui.en.js"></script>
+<script src="site.en.js"></script>
+<script src="config.js"></script>
+<script src="cloud.js"></script>
+<script src="curriculum.js"></script>
+<script src="shell.js"></script>
+<script>CV.shell.init({ active: "arduino" });</script>
+<script src="arduino.js"></script>
+<script src="uno-sim.js"></script>
+<script src="uno-draw.js"></script>
+<script src="uno-examples.js"></script>
+<script src="uno-lab.js"></script>
+</body>
+</html>

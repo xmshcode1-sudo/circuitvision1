@@ -50,7 +50,7 @@
     out = out.replace(/\bint\s*\(/g, "__int(").replace(/\b(?:float|double)\s*\(/g, "Number(");
     // integer assignments truncate (C semantics)
     Object.keys(intVars).forEach(function (v) {
-      out = out.replace(new RegExp("\\b" + v + "\\s*([+\\-*/%]?)=(?!=)\\s*([^;\\s][^;]*);", "g"), function (m, op, ex) { return op ? v + " = __int(" + v + " " + op + " (" + ex + "));" : v + " = __int(" + ex + ");"; });
+      out = out.replace(new RegExp("\\b" + v + "\\s*([+\\-*/%]?)=(?!=)\\s*([^;\\s][^;\\n{]*);", "g"), function (m, op, ex) { return op ? v + " = __int(" + v + " " + op + " (" + ex + "));" : v + " = __int(" + ex + ");"; });
     });
     // awaits
     fnames.forEach(function (n) { out = out.replace(new RegExp("(?<!function\\s)\\b" + n + "\\s*\\(", "g"), "await " + n + "("); });
