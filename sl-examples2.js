@@ -162,9 +162,9 @@
 
   /* ======================= three-phase (Phasor mode, one row per phase) ======================= */
   function threeRows(ph, el, n) { return { mode: "phasor", f: 60, gnd: [6, 0], gy: 70, el: el.concat(ph) }; }
-  function seqSrc(V, a0, seq, Zg) {   // three phase sources between the neutral column (0) and column 1; rows 0, 2, 4
+  function seqSrc(V, a0, seq, lab) {   // three phase sources between the neutral column (0) and column 1; rows 0, 2, 4
     var s = seq === "acb" ? [0, 120, -120] : [0, -120, 120], out = [];
-    ["a", "b", "c"].forEach(function (p, k) { out.push(["V", [2 * k, 1], [2 * k, 0], V, "V" + p, { ph: a0 + s[k], name: "V" + p + " " + V + "∠" + (a0 + s[k]) + "°" }]); });
+    ["a", "b", "c"].forEach(function (p, k) { out.push(["V", [2 * k, 1], [2 * k, 0], V, "V" + p, { ph: a0 + s[k], name: "V" + p + " " + (lab || V) + "∠" + (a0 + s[k]) + "°" }]); });
     out.push(["W", [0, 0], [2, 0]], ["W", [2, 0], [4, 0]], ["W", [4, 0], [6, 0]]);
     return out;
   }
@@ -195,7 +195,7 @@
   X["c2-three-phase-4"] = [{ t: ["مثال 1: أين تذهب القدرة", "Example 1: where the power goes"],
     txt: [["دائرة Y-Y نفسها بالتيار 2.4 A. بلوك Power على الطور a عند الحمل يعطي P = 2.4² × 39 = 224.6 W وQ = 2.4² × 28 = 161.3 var، والحمل الكلي 3 أضعاف: 673.9 W.", "The same Y-Y circuit at 2.4 A. A Power block on phase a at the load gives P = 2.4² × 39 = 224.6 W and Q = 2.4² × 28 = 161.3 var; the whole load is three times that: 673.9 W."],
       ["هنا المحاكاة زمنية (Discrete) لأن بلوك Power يحسب على موجات حقيقية؛ القيم RMS = القمة/√2.", "This one runs in time (Discrete) because the Power block works on real waveforms; RMS = peak/√2."]],
-    ex: { mode: "time", ac: true, f: 60, stop: "0.1", Ts: "2e-6", gnd: [6, 0], gy: 70, el: seqSrc(120 * S2, 0, "abc").concat([0, 1, 2].reduce(function (a, k) { return a.concat(chain(k, [[[0.2, 0.5], "Zg", "0.2 + j0.5"], [[0.8, 1.5], "Zl", "0.8 + j1.5"], "A", [[39, 28], "ZL", "39 + j28"]])); }, []),
+    ex: { mode: "time", ac: true, f: 60, stop: "0.1", Ts: "2e-6", gnd: [6, 0], gy: 70, el: seqSrc(120 * S2, 0, "abc", "120 V rms").concat([0, 1, 2].reduce(function (a, k) { return a.concat(chain(k, [[[0.2, 0.5], "Zg", "0.2 + j0.5"], [[0.8, 1.5], "Zl", "0.8 + j1.5"], "A", [[39, 28], "ZL", "39 + j28"]])); }, []),
       [["W", [0, 5], [2, 5]], ["W", [2, 5], [4, 5]], ["W", [4, 5], [6, 5]], ["W", [6, 5], [6, 0]], ["VM", [0, 4], [0, 5], "Van", { at: [-0.9, 4.5], nodisp: true }], ["PQ", "Van", "Ia", "PQ", { at: [-1.9, 5.3], dn: "phase a: P (W)  Q (var)" }]]) },
     exp: { PQ: [2.4 * 2.4 * 39, 2.4 * 2.4 * 28] } },
     { t: ["مثال 2: حمل 480 kW عبر خط 0.005 + j0.025", "Example 2: a 480 kW load through a 0.005 + j0.025 line"],
