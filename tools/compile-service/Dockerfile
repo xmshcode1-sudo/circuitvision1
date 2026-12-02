@@ -1,5 +1,5 @@
 # CircuitVision compile service: Arduino sketch -> Uno firmware (.hex) with a real avr-gcc.
-# Deployed as its OWN Vercel project (a Dockerfile.vercel at a project root takes all traffic of that project).
+# Deployed as its OWN Vercel project (root directory tools/compile-service).
 FROM node:22-bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends gcc-avr g++-avr binutils-avr avr-libc git ca-certificates \
  && rm -rf /var/lib/apt/lists/*
