@@ -8,20 +8,23 @@
   "use strict";
   var TYPES = "unsigned\\s+long|unsigned\\s+int|unsigned\\s+char|long\\s+long|int|long|float|double|bool|boolean|byte|char|word|short|String|uint8_t|uint16_t|uint32_t|int8_t|int16_t|int32_t|size_t|void";
   var INT_TYPES = /^(unsigned\s+long|unsigned\s+int|unsigned\s+char|long\s+long|int|long|byte|char|word|short|uint8_t|uint16_t|uint32_t|int8_t|int16_t|int32_t|size_t)$/;
-  var API_NAMES = ["pinMode", "digitalWrite", "digitalRead", "analogRead", "analogWrite", "millis", "micros", "map", "constrain", "abs", "min", "max", "pow", "sqrt", "sin", "cos", "tan", "random", "randomSeed", "__delay", "__delayUs", "__tick", "__int", "Serial", "HIGH", "LOW", "INPUT", "OUTPUT", "INPUT_PULLUP", "LED_BUILTIN", "A0", "A1", "PI", "DEC", "HEX", "BIN", "round", "floor", "ceil", "sq", "isnan"];
+  var API_NAMES = ["pinMode", "digitalWrite", "digitalRead", "analogRead", "analogWrite", "millis", "micros", "map", "constrain", "abs", "min", "max", "pow", "sqrt", "sin", "cos", "tan", "random", "randomSeed", "__delay", "__delayUs", "__tick", "__int", "__idiv", "Serial", "HIGH", "LOW", "INPUT", "OUTPUT", "INPUT_PULLUP", "LED_BUILTIN", "A0", "A1", "PI", "DEC", "HEX", "BIN", "round", "floor", "ceil", "sq", "isnan"];
 
   function SketchError(msg, line) { this.message = msg; this.line = line; }
 
-  function translate(src) {
+  function translate(src, opts) {
+    opts = opts || {};
     var strs = [], out = src.replace(/\r/g, "");
     // protect string and char literals
     out = out.replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])'/g, function (m) { strs.push(m); return "__S" + (strs.length - 1) + "__"; });
     out = out.replace(/\/\*[\s\S]*?\*\//g, function (m) { return m.replace(/[^\n]/g, " "); }).replace(/\/\/[^\n]*/g, "");
     if (/#include/.test(out)) throw new SketchError("المكتبات (#include) غير مدعومة في هذا المحاكي.");
     if (/\b(class|struct|template|new|delete|attachInterrupt)\b/.test(out)) throw new SketchError("هذا الكود يستخدم ميزات غير مدعومة (class / struct / المؤشرات / المقاطعات).");
-    if (/\bSerial\s*\.\s*(read|available|parseInt|readString)\b/.test(out)) throw new SketchError("قراءة Serial غير مدعومة؛ الطباعة فقط (Serial.print / println).");
+    if (!opts.serialIn && /\bSerial\s*\.\s*(read|available|parseInt|readString)\b/.test(out)) throw new SketchError("قراءة Serial غير مدعومة؛ الطباعة فقط (Serial.print / println).");
+    out = out.replace(/^[ \t]*#define\s+(\w+)\(([^)]*)\)[ \t]+([^\n]+)$/gm, "const $1 = ($2) => ($3);");
     out = out.replace(/^[ \t]*#define\s+(\w+)\s+([^\n]+)$/gm, "const $1 = $2;");
-    var fnames = [], intVars = {}, intFns = [];
+    var fnames = [], intVars = {}, intFns = [], charVars = {}, floatVars = {};
+    out.replace(/\bconst (\w+) = (\d+);/g, function (m, n) { intVars[n] = true; return m; });
     // prototypes
     out = out.replace(new RegExp("\\b(?:static\\s+)?(?:" + TYPES + ")\\s+[A-Za-z_]\\w*\\s*\\([^)]*\\)\\s*;", "g"), "");
     // function definitions
@@ -35,15 +38,39 @@
       });
       return "async function " + name + "(" + ps.join(", ") + ") {";
     });
-    // arrays
-    out = out.replace(new RegExp("\\b(?:const\\s+|static\\s+)*(?:" + TYPES + ")\\s+([A-Za-z_]\\w*)\\s*\\[[^\\]]*\\]\\s*=\\s*\\{([^}]*)\\}", "g"), "let $1 = [$2]");
+    // arrays: 1-D and 2-D initialisers (nested braces become brackets), char arrays from strings, zero-filled arrays
+    out = (function (src) {
+      var re = new RegExp("\\b(?:const\\s+|static\\s+)*(?:" + TYPES + ")\\s+([A-Za-z_]\\w*)\\s*(?:\\[[^\\]]*\\])+\\s*=\\s*\\{", "g"), m, res = "", last = 0;
+      while ((m = re.exec(src))) {
+        var st = m.index + m[0].length - 1, depth = 0, i = st;
+        for (; i < src.length; i++) { if (src[i] === "{") depth++; else if (src[i] === "}") { depth--; if (!depth) break; } }
+        res += src.slice(last, m.index) + "let " + m[1] + " = " + src.slice(st, i + 1).replace(/\{/g, "[").replace(/\}/g, "]");
+        last = i + 1; re.lastIndex = last;
+      }
+      return res + src.slice(last);
+    })(out);
+    out = out.replace(/\b(?:const\s+|static\s+)*char\s+([A-Za-z_]\w*)\s*\[[^\]]*\]\s*=\s*(__S\d+__)/g, "let $1 = $2");
+    out = out.replace(new RegExp("\\b(?:const\\s+|static\\s+)*(?:" + TYPES + ")\\s+([A-Za-z_]\\w*)\\s*\\[\\s*(\\w+)\\s*\\]\\s*\\[\\s*(\\w+)\\s*\\]\\s*;", "g"), "let $1 = Array.from({ length: $2 }, function () { return new Array($3).fill(0); });");
     out = out.replace(new RegExp("\\b(?:const\\s+|static\\s+)*(?:" + TYPES + ")\\s+([A-Za-z_]\\w*)\\s*\\[\\s*(\\w+)\\s*\\]\\s*;", "g"), "let $1 = new Array($2).fill(0);");
     // variable declarations (record integer ones)
     out = out.replace(new RegExp("\\b(?:const\\s+|static\\s+|volatile\\s+)*(" + TYPES + ")\\s+(?=[A-Za-z_])([A-Za-z_]\\w*)", "g"), function (m, ty, name) {
       if (ty === "void") return m;
       if (INT_TYPES.test(ty.replace(/\s+/g, " "))) intVars[name] = true;
+      if (ty === "char") charVars[name] = true;
+      if (ty === "float" || ty === "double") floatVars[name] = true;
       return "let " + name;
     });
+    // Serial.print(c) of a char variable prints the character, not its code
+    out = out.replace(/\bSerial\s*\.\s*(print|println)\s*\(\s*(\w+)\s*\)/g, function (m, fn, v) { return charVars[v] ? "Serial." + fn + "(String.fromCharCode(" + v + "))" : floatVars[v] ? "Serial." + fn + "(Number(" + v + ").toFixed(2))" : m; });
+    // integer division like C: both sides integer literals, integer variables or integer-valued calls
+    var INT_CALLS = { int: 1, long: 1, byte: 1, analogRead: 1, digitalRead: 1, millis: 1, micros: 1, random: 1, map: 1 };
+    intFns.forEach(function (n) { INT_CALLS[n] = 1; });
+    function isIntTok(t) { var c = /^(\w+)\(/.exec(t); if (c) return !!INT_CALLS[c[1]]; return /^(?:\d+|0[xX][0-9a-fA-F]+)$/.test(t) || !!intVars[t]; }
+    out = out.replace(/(?<![\w.]|[*\/%]\s*|\(\s*(?:float|double)\s*\)\s*)((?:\w+(?:\([^()]*\))?\s*\*\s*)*\w+(?:\([^()]*\))?)\s*\/\s*(\w+(?:\([^()]*\))?)(?![\w.(\[]|\s*[*\/%])/g, function (m, l, r) {
+      var toks = l.match(/\w+(?:\([^()]*\))?/g) || [];
+      return toks.every(isIntTok) && isIntTok(r) ? "__idiv(" + l + ", " + r + ")" : m;
+    });
+    out = out.replace(/\.length\s*\(\s*\)/g, ".length");
     // casts
     out = out.replace(/\(\s*(?:int|long|byte|unsigned\s+int|unsigned\s+long)\s*\)\s*(\((?:[^()]|\([^()]*\))*\)|[A-Za-z_]\w*(?:\([^()]*\))?|\d+(?:\.\d+)?)/g, "__int($1)");
     out = out.replace(/\(\s*(?:float|double)\s*\)\s*/g, "");
@@ -57,7 +84,12 @@
     out = out.replace(/\bdelayMicroseconds\s*\(/g, "await __delayUs(").replace(/\bdelay\s*\(/g, "await __delay(");
     out = out.replace(/\bfor\s*\(([^;]*);([^;]*);/g, function (m, a, b) { return "for (" + a + "; (await __tick(), " + (b.trim() ? "(" + b + ")" : "true") + ");"; });
     out = out.replace(/\bwhile\s*\(/g, "while (await __tick(), ");
-    out = out.replace(/__S(\d+)__/g, function (m, i) { return strs[+i]; });
+    out = out.replace(/__S(\d+)__/g, function (m, i, off, all) {
+      var lit = strs[+i]; if (lit.charAt(0) !== "'") return lit;
+      var alone = /\bSerial\s*\.\s*(?:print|println)\s*\(\s*$/.test(all.slice(0, off)) && /^\s*\)/.test(all.slice(off + m.length));
+      if (alone) return '"' + lit.slice(1, -1).replace(/"/g, '\\"') + '"';
+      try { return String(new Function("return " + lit)().charCodeAt(0)); } catch (e) { return lit; }
+    });
     if (fnames.indexOf("setup") < 0 || fnames.indexOf("loop") < 0) throw new SketchError("الكود يحتاج الدالتين void setup() و void loop().");
     var wrap = intFns.map(function (n) { return n + " = (function (f) { return async function () { return __int(await f.apply(null, arguments)); }; })(" + n + ");"; }).join("\n");
     return { js: out + "\n" + wrap + "\nreturn { setup: setup, loop: loop };", fnames: fnames };
@@ -79,13 +111,13 @@
     function fmt(v, f) {
       if (typeof v === "boolean") return v ? "1" : "0";
       if (typeof v !== "number") return String(v);
-      if (f === 16) return Math.trunc(v).toString(16).toUpperCase();
-      if (f === 2) return Math.trunc(v).toString(2);
-      if (typeof f === "number" && f !== 10) return v.toFixed(f);
+      if (f === "HEX") return Math.trunc(v).toString(16).toUpperCase();
+      if (f === "BIN") return Math.trunc(v).toString(2);
+      if (typeof f === "number") return Math.trunc(f) === 0 && Number.isInteger(v) ? String(v) : v.toFixed(f);
       return Number.isInteger(v) ? String(v) : v.toFixed(2);
     }
     var api = {
-      HIGH: 1, LOW: 0, INPUT: "INPUT", OUTPUT: "OUTPUT", INPUT_PULLUP: "INPUT_PULLUP", LED_BUILTIN: 13, A0: 14, A1: 15, PI: Math.PI, DEC: 10, HEX: 16, BIN: 2,
+      HIGH: 1, LOW: 0, INPUT: "INPUT", OUTPUT: "OUTPUT", INPUT_PULLUP: "INPUT_PULLUP", LED_BUILTIN: 13, A0: 14, A1: 15, PI: Math.PI, DEC: "DEC", HEX: "HEX", BIN: "BIN",
       pinMode: function (p, m) { p = pinName(p); if (["INPUT", "OUTPUT", "INPUT_PULLUP"].indexOf(m) < 0) throw new SketchError("pinMode يقبل INPUT أو OUTPUT أو INPUT_PULLUP."); pins[p] = { mode: m, out: 0, pwm: null }; changed(); },
       digitalWrite: function (p, v) { p = pinName(p); var s = pins[p] || (pins[p] = { mode: "INPUT", out: 0, pwm: null }); s.out = v ? 1 : 0; s.pwm = null; changed(); },
       digitalRead: function (p) { p = pinName(p); return hooks.readV(CV.labsim.PIN_NUM[p]) >= 2.5 ? 1 : 0; },
@@ -102,6 +134,7 @@
       random: function (a, b) { if (b === undefined) { b = a; a = 0; } seed = (seed * 1103515245 + 12345) % 2147483648; return a + Math.floor(seed / 2147483648 * (b - a)); },
       randomSeed: function (s) { seed = Math.abs(Math.trunc(s)) || 1; },
       __int: function (x) { return Math.trunc(x); },
+      __idiv: function (a, b) { return Math.trunc(a / b); },
       __delay: function (ms) { return sleep(Math.max(0, +ms || 0)); },
       __delayUs: function (us) { return sleep(Math.max(0, us / 1000)); },
       __tick: function () { if (!running) return Promise.reject(new Stop()); if (++ticks % 5000 === 0) return sleep(0); return null; },

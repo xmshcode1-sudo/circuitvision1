@@ -469,6 +469,11 @@
   var flT = {};
   function flash(id) { var el = $("uno-" + id); el.classList.add("on"); clearTimeout(flT[id]); flT[id] = setTimeout(function () { el.classList.remove("on"); }, 60); }
   $("ua-baud").addEventListener("change", function () { ui.sbaud = +this.value; if (ui.running && ui.baud !== ui.sbaud) log("سرعة الشاشة (" + ui.sbaud + ") لا تطابق Serial.begin(" + ui.baud + ")، لذلك تظهر رموز غريبة.", "note"); });
+  $("ua-sin").addEventListener("submit", function (e) {
+    e.preventDefault(); var t = $("ua-sin-t");
+    if (!ui.runner) { toast("شغّل الكود أولًا (رفع وتشغيل) ثم أرسل الرسالة."); return; }
+    ui.runner.input(t.value + $("ua-nl").value); t.value = ""; flash("RX");
+  });
   $("ua-sclear").addEventListener("click", function () { serBuf = ""; $("ua-ser").textContent = ""; });
 
   function stopRun(msg, isErr) {

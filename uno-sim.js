@@ -242,7 +242,7 @@
 
   /* ---------------- sketch runtime ---------------- */
   function SketchError(msg, line) { this.message = msg; this.line = line; }
-  var NAMES = ["pinMode", "digitalWrite", "digitalRead", "analogRead", "analogWrite", "millis", "micros", "map", "constrain", "abs", "min", "max", "pow", "sqrt", "sin", "cos", "tan", "random", "randomSeed", "__delay", "__delayUs", "__tick", "__int", "Serial", "HIGH", "LOW", "INPUT", "OUTPUT", "INPUT_PULLUP", "LED_BUILTIN", "A0", "A1", "A2", "A3", "A4", "A5", "PI", "DEC", "HEX", "BIN", "round", "floor", "ceil", "sq", "isnan", "tone", "noTone", "__Servo", "bitRead", "bitWrite", "lowByte", "highByte", "true", "false"];
+  var NAMES = ["pinMode", "digitalWrite", "digitalRead", "analogRead", "analogWrite", "millis", "micros", "map", "constrain", "abs", "min", "max", "pow", "sqrt", "sin", "cos", "tan", "random", "randomSeed", "__delay", "__delayUs", "__tick", "__int", "__idiv", "F", "Serial", "HIGH", "LOW", "INPUT", "OUTPUT", "INPUT_PULLUP", "LED_BUILTIN", "A0", "A1", "A2", "A3", "A4", "A5", "PI", "DEC", "HEX", "BIN", "round", "floor", "ceil", "sq", "isnan", "tone", "noTone", "__Servo", "bitRead", "bitWrite", "lowByte", "highByte", "true", "false"];
   NAMES = NAMES.filter(function (n) { return n !== "true" && n !== "false"; });
 
   /* light checks that a student would get from the real compiler, with the line number */
@@ -284,8 +284,8 @@
       throw new SketchError("المكتبة " + lib + " غير مدعومة في المحاكي بعد. المدعوم: Servo.h");
     });
     // int a = 1, b = 2;  →  int a = 1; int b = 2;  (the translator declares one name per statement)
-    text = text.replace(/^([ \t]*)((?:const\s+|static\s+|unsigned\s+)*(?:int|long|float|double|bool|boolean|byte|char|word|short|String))\s+([A-Za-z_]\w*(?:\s*=\s*[^,;(){}]+)?(?:\s*,\s*[A-Za-z_]\w*(?:\s*=\s*[^,;(){}]+)?)+)\s*;/gm, function (m, ind, ty, list) {
-      return ind + list.split(",").map(function (d) { return ty + " " + d.trim() + ";"; }).join(" ");
+    text = text.replace(/(^|[;{}])([ \t]*)((?:const\s+|static\s+|unsigned\s+)*(?:int|long|float|double|bool|boolean|byte|char|word|short|String))\s+([A-Za-z_]\w*(?:\s*=\s*[^,;(){}]+)?(?:\s*,\s*[A-Za-z_]\w*(?:\s*=\s*[^,;(){}]+)?)+)\s*;/gm, function (m, pre, ind, ty, list) {
+      return pre + ind + list.split(",").map(function (d) { return ty + " " + d.trim() + ";"; }).join(" ");
     });
     text = text.replace(/^[ \t]*Servo\s+([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)\s*;/gm, function (m, names) {
       return names.split(",").map(function (n) { return "let " + n.trim() + " = __Servo();"; }).join(" ");
@@ -296,7 +296,7 @@
     if (!CV.arduino || !CV.arduino.translate) throw new SketchError("مترجم الأكواد غير محمَّل.");
     lint(src);
     var tr;
-    try { tr = CV.arduino.translate(prepare(src)); }
+    try { tr = CV.arduino.translate(prepare(src), { serialIn: true }); }
     catch (e) { if (e instanceof SketchError) throw e; throw new SketchError(e.message || String(e), e.line); }
     try { new Function(NAMES.join(","), '"use strict";\n' + tr.js); }
     catch (e) { throw new SketchError("خطأ في كتابة الكود: " + e.message); }
@@ -306,7 +306,7 @@
   function Stop() {}
   /* hooks: onPins(pins), onSerial(text), read(pin) -> { v, floating }, onBegin(baud) */
   function run(src, hooks) {
-    var tr = compile(src), running = true, t0 = Date.now(), ticks = 0, timers = [], seed = 12345, serialOn = false;
+    var inbuf = "", tr = compile(src), running = true, t0 = Date.now(), ticks = 0, timers = [], seed = 12345, serialOn = false;
     var pins = {};
     function pinNo(p) {
       var n = +p;
@@ -321,14 +321,14 @@
     function fmt(v, fm) {
       if (typeof v === "boolean") return v ? "1" : "0";
       if (typeof v !== "number") return String(v);
-      if (fm === 16) return Math.trunc(v).toString(16).toUpperCase();
-      if (fm === 2) return Math.trunc(v).toString(2);
-      if (typeof fm === "number" && fm !== 10) return v.toFixed(fm);
+      if (fm === "HEX") return Math.trunc(v).toString(16).toUpperCase();
+      if (fm === "BIN") return Math.trunc(v).toString(2);
+      if (typeof fm === "number") return Math.trunc(fm) === 0 && Number.isInteger(v) ? String(v) : v.toFixed(fm);
       return Number.isInteger(v) ? String(v) : v.toFixed(2);
     }
     function serialPin(n) { if (serialOn && (n === 0 || n === 1)) hooks.onSerial("", "⚠ المنفذان 0 و 1 يستخدمهما الاتصال التسلسلي (Serial)؛ استخدامهما مع Serial يسبب تعارضًا.\n"); }
     var api = {
-      HIGH: 1, LOW: 0, INPUT: "INPUT", OUTPUT: "OUTPUT", INPUT_PULLUP: "INPUT_PULLUP", LED_BUILTIN: 13, A0: 14, A1: 15, A2: 16, A3: 17, A4: 18, A5: 19, PI: Math.PI, DEC: 10, HEX: 16, BIN: 2,
+      HIGH: 1, LOW: 0, INPUT: "INPUT", OUTPUT: "OUTPUT", INPUT_PULLUP: "INPUT_PULLUP", LED_BUILTIN: 13, A0: 14, A1: 15, A2: 16, A3: 17, A4: 18, A5: 19, PI: Math.PI, DEC: "DEC", HEX: "HEX", BIN: "BIN",
       pinMode: function (p, m) { var n = pinNo(p); if (["INPUT", "OUTPUT", "INPUT_PULLUP"].indexOf(m) < 0) throw new SketchError("pinMode يقبل INPUT أو OUTPUT أو INPUT_PULLUP."); serialPin(n); var s = st(n); s.mode = m; s.pwm = null; s.tone = null; changed(); },
       digitalWrite: function (p, v) {
         var n = pinNo(p), s = st(n); s.pwm = null; s.tone = null;
@@ -377,6 +377,8 @@
       random: function (a, b) { if (b === undefined) { b = a; a = 0; } seed = (seed * 1103515245 + 12345) % 2147483648; return a + Math.floor(seed / 2147483648 * (b - a)); },
       randomSeed: function (s) { seed = Math.abs(Math.trunc(s)) || 1; },
       __int: function (v) { return Math.trunc(v); },
+      __idiv: function (a, b) { return Math.trunc(a / b); },
+      F: function (t) { return t; },
       __delay: function (ms) { return sleep(Math.max(0, +ms || 0)); },
       __delayUs: function (us) { return sleep(Math.max(0, us / 1000)); },
       __tick: function () { if (!running) return Promise.reject(new Stop()); if (++ticks % 4000 === 0) return sleep(0); return null; },
@@ -385,7 +387,14 @@
         print: function (v, fm) { if (!serialOn) return; hooks.onSerial(fmt(v, fm)); },
         println: function (v, fm) { if (!serialOn) return; hooks.onSerial((v === undefined ? "" : fmt(v, fm)) + "\n"); },
         write: function (v) { if (!serialOn) return; hooks.onSerial(typeof v === "number" ? String.fromCharCode(v) : String(v)); },
-        available: function () { return 0; }
+        available: function () { return inbuf.length; },
+        read: function () { if (!inbuf.length) return -1; var c = inbuf.charCodeAt(0); inbuf = inbuf.slice(1); return c; },
+        peek: function () { return inbuf.length ? inbuf.charCodeAt(0) : -1; },
+        parseInt: function () { var m = /-?\d+/.exec(inbuf); if (!m) { inbuf = ""; return 0; } inbuf = inbuf.slice(m.index + m[0].length); return parseInt(m[0], 10); },
+        parseFloat: function () { var m = /-?\d+(?:\.\d+)?/.exec(inbuf); if (!m) { inbuf = ""; return 0; } inbuf = inbuf.slice(m.index + m[0].length); return parseFloat(m[0]); },
+        readString: function () { var t = inbuf; inbuf = ""; return t; },
+        readStringUntil: function (c) { var i = inbuf.indexOf(String.fromCharCode(c)); if (i < 0) { var t = inbuf; inbuf = ""; return t; } var r = inbuf.slice(0, i); inbuf = inbuf.slice(i + 1); return r; },
+        setTimeout: function () {}, flush: function () {}
       }
     };
     function why(e) {
@@ -408,7 +417,7 @@
       }
       return { stopped: true };
     })();
-    return { done: done, stop: function () { running = false; timers.forEach(function (r) { clearTimeout(r.t); r.rej(new Stop()); }); timers = []; }, pins: function () { return pins; } };
+    return { done: done, input: function (t) { inbuf += String(t); }, stop: function () { running = false; timers.forEach(function (r) { clearTimeout(r.t); r.rej(new Stop()); }); timers = []; }, pins: function () { return pins; } };
   }
 
   CV.uno = {

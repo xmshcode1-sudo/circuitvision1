@@ -29,5 +29,31 @@ const HI = { mode: "OUTPUT", out: 1, pwm: null };
 { const lay = { parts: [], wires: [{ id: "a", a: "uno:5V", b: "uno:GNDt" }] }; ok(U.solve(U.build(lay), lay, {}).short === "5V", "5V–GND short is caught"); }
 try { U.compile("void setup() {\n  pinMode(13, OUTPUT)\n}\nvoid loop() {}"); ok(false, "missing ; not caught"); } catch (e) { ok(e.line === 2, "missing ; on line " + e.line); }
 try { U.compile("#include <Wire.h>\nvoid setup(){}\nvoid loop(){}"); ok(false, "unsupported library accepted"); } catch (e) { ok(/Wire/.test(e.message), "library message"); }
-if (fail) { console.error("arduino workbench: " + fail + " of " + checks + " checks failed"); process.exit(1); }
-console.log("arduino workbench: " + EX.length + " examples, " + checks + " checks ✓");
+/* sketches that students write: the printed output must equal what a real Uno prints */
+const CASES = [
+  ["println(x, 2) is decimals, not BIN", "void setup(){Serial.begin(9600);Serial.println(3.14159, 2);Serial.println(10, BIN);Serial.println(255, HEX);}void loop(){}", "3.14\n1010\nFF"],
+  ["integer division", "void setup(){Serial.begin(9600);int a=7,b=2;Serial.println(7/2);Serial.println(a/b);float f=a/b;Serial.println(f);Serial.println(7.0/2);Serial.println((float)a/b);Serial.println(a*3/b);}void loop(){}", "3\n3\n3.00\n3.50\n3.50\n10"],
+  ["value*100/1023 style", "void setup(){Serial.begin(9600);int v=1000;Serial.println(v*5/1023);Serial.println(v*5.0/1023);Serial.println(analogRead(A0)*5/1023);}void loop(){}", "4\n4.89\n0"],
+  ["#define constant division", "#define N 10\nvoid setup(){Serial.begin(9600);Serial.println(N/4);}void loop(){}", "2"],
+  ["2-D array", "int g[2][3]={{1,2,3},{4,5,6}};void setup(){Serial.begin(9600);Serial.println(g[1][2]);int h[2][2];h[1][1]=9;Serial.println(h[1][1]);}void loop(){}", "6\n9"],
+  ["char array", "char w[]=\"abc\";void setup(){Serial.begin(9600);Serial.println(w);}void loop(){}", "abc"],
+  ["macro with argument", "#define SQ(x) ((x)*(x))\nvoid setup(){Serial.begin(9600);Serial.println(SQ(3));}void loop(){}", "9"],
+  ["F() and String.length()", "void setup(){Serial.begin(9600);Serial.println(F(\"hi\"));String s=\"abcd\";Serial.println(s.length());}void loop(){}", "hi\n4"],
+  ["char values", "void setup(){Serial.begin(9600);char c='A';Serial.println(c);Serial.println('B');Serial.println(c+1);if(c=='A')Serial.println(\"yes\");Serial.println('7'-'0');}void loop(){}", "A\nB\n66\nyes\n7"],
+  ["serial input echo", "void setup(){Serial.begin(9600);}void loop(){if(Serial.available()>0){int n=Serial.parseInt();Serial.println(n*2);}}", "42\n", "21"],
+  ["serial read chars", "void setup(){Serial.begin(9600);}void loop(){while(Serial.available()){char c=Serial.read();if(c=='a')Serial.println(\"A!\");}}", "A!\n", "xa\n"]
+];
+(async () => {
+  for (const [name, code, want, input] of CASES) {
+    let out = "", err = null;
+    try {
+      const r = U.run(code, { onPins() {}, onSerial(t) { out += t || ""; }, read() { return { v: 0, floating: false }; } });
+      if (input) r.input(input);
+      await new Promise((res) => setTimeout(res, 120)); r.stop();
+      const d = await r.done; if (d.error) err = d.error;
+    } catch (e) { err = e.message; }
+    ok(!err && out.trim() === want.trim(), "sketch «" + name + "»: " + (err || JSON.stringify(out)) + " ≠ " + JSON.stringify(want));
+  }
+  if (fail) { console.error("arduino workbench: " + fail + " of " + checks + " checks failed"); process.exit(1); }
+  console.log("arduino workbench: " + EX.length + " examples, " + CASES.length + " student sketches, " + checks + " checks ✓");
+})();

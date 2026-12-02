@@ -178,3 +178,6 @@
   .ua-rb { padding: 6px 12px; }
   .ua-board { width: 100%; margin: 0; }
 }
+.ua-ser-in { display: flex; gap: 6px; padding: 8px 10px; background: #1b1e26; border-top: 1px solid #262b36; }
+.ua-ser-in input { flex: 1; min-width: 0; font: 400 13px var(--font-mono); padding: 6px 10px; border-radius: 8px; border: 1px solid #343a47; background: #101318; color: #e8ecf3; min-height: 34px; }
+.ua-ser-in select { font: 500 12px var(--font-mono); background: #262b36; color: #e8ecf3; border: 1px solid #343a47; border-radius: 8px; padding: 3px 6px; }
