@@ -104,7 +104,7 @@
     txt: [["الملف 200 mH يحمل −8 A (Set the initial inductor current)، وعند t = 0 يغلق Breaker على 24 V و2 Ω. i(∞) = 12 A وτ = 0.2/2 = 0.1 s: i = 12 − 20 e^(−10t).", "The 200 mH inductor carries −8 A (Set the initial inductor current), and at t = 0 a Breaker closes onto 24 V and 2 Ω. i(∞) = 12 A and τ = 0.2/2 = 0.1 s: i = 12 − 20 e^(−10t)."],
       ["جهد الملف يقفز إلى 24 − 2(−8) = 40 V ثم يتلاشى: v = 40 e^(−10t).", "The inductor voltage jumps to 24 − 2(−8) = 40 V, then dies away: v = 40 e^(−10t)."]],
     ex: { mode: "time", stop: "0.6", Ts: "1e-5", gnd: [1, 0], el: [["V", [0, 0], [1, 0], 24, "Vs", { name: "24 V" }], ["R", [0, 0], [0, 1], 2, "R2", { name: "2 Ω" }], ["BRK", [0, 1], [0, 2], "SW", { times: "[0]", init: 0, name: "switch (to b at 0)" }], ["A", [0, 2], [0.5, 2], "i", { nodisp: true }], ["L", [0.5, 2], [1, 2], 0.2, "L", { ic: -8, name: "200 mH, i(0) = −8 A" }], ["W", [1, 0], [1, 2]],
-      ["VM", [0, 2], "g", "v", { at: [0.15, 2.7], nodisp: true }], ["SC", null, null, "Scope", { in: ["i", "v"], at: [-0.5, 3.4] }]] },
+      ["VM", [0, 2], "g", "v", { at: [0.55, 2.75], nodisp: true }], ["SC", null, null, "Scope", { in: ["i", "v"], at: [-0.5, 3.4] }]] },
     exp: {}, at: [["i", 0.1, 12 - 20 * E1], ["v", 0.1, 40 * E1], ["i", 0.5, 12 - 20 * Math.exp(-5)]], scope: "Scope", labels: [["i (A)"], ["v (V)"]] },
     { t: ["مثال 2: المفتاح يفتح القصر عن 3 Ω", "Example 2: the switch stops shorting the 3 Ω"],
       txt: [["قبل t = 0 المفتاح يقصر 3 Ω: i(0⁻) = 10/2 = 5 A. بعد الفتح i(∞) = 10/5 = 2 A وτ = (1/3)/5 = 1/15 s: i = 2 + 3 e^(−15t).", "Before t = 0 the switch shorts the 3 Ω: i(0⁻) = 10/2 = 5 A. After it opens i(∞) = 10/5 = 2 A and τ = (1/3)/5 = 1/15 s: i = 2 + 3 e^(−15t)."]],

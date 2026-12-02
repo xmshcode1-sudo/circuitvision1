@@ -136,6 +136,8 @@
       '<div class="sl-act"><label class="small">افتح نموذج درس: <select class="select" id="sl-ex"><option value="">—</option>' + Ls.map(function (l, i) { return '<option value="' + l.id + '">' + (i + 1) + ". " + esc(l.ar) + "</option>"; }).join("") + '</select></label><button type="button" class="btn btn-ghost btn-sm" id="sl-new">نموذج جديد</button><button type="button" class="btn btn-ghost btn-sm" id="sl-exp">تصدير</button><label class="btn btn-ghost btn-sm">استيراد<input type="file" id="sl-imp" accept=".json,.cvsl" hidden></label></div><div id="sl-ed" class="sl-labwrap"></div>';
     var key = "cv.sl.model.lab", saved = null; try { saved = JSON.parse(localStorage.getItem(key) || "null"); } catch (e) {}
     var ed = CV.slEditor.mount(document.getElementById("sl-ed"), { model: saved || { stop: "0.1", blocks: [{ id: "pg", t: "powergui", x: 20, y: 20, p: { type: "Discrete", Ts: "1e-5" }, r: 0 }], lines: [] }, storeKey: key });
+    var hx = /lab=([\w-]+)\.(\d+)/.exec(location.hash), EX = hx && SL.examples && SL.examples[hx[1]] && SL.examples[hx[1]][+hx[2]];
+    if (EX) { var EM = SL.exModel(EX); delete EM._meas; ed.set(EM); var nt = document.createElement("p"); nt.className = "muted"; nt.innerHTML = "مثال من الدرس: <b>" + esc(EX.t[0]) + '</b> — <a href="lesson.html#' + hx[1] + '" style="color:var(--glow);text-decoration:underline">ارجع للدرس</a>'; root.querySelector(".sl-act").before(nt); }
     document.getElementById("sl-ex").onchange = function () { var L = Ls.filter(function (x) { return x.id === this.value; }, this)[0]; if (L) ed.set(L.model); };
     document.getElementById("sl-new").onclick = function () { ed.set({ stop: "0.1", blocks: [{ id: "pg", t: "powergui", x: 20, y: 20, p: { type: "Discrete", Ts: "1e-5" }, r: 0 }], lines: [] }); };
     document.getElementById("sl-exp").onclick = function () { var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(ed.get(), null, 1)], { type: "application/json" })); a.download = "model.cvsl"; a.click(); };
@@ -143,7 +145,7 @@
   }
   function route() {
     var h = location.hash.slice(1);
-    if (h === "lab") lab(); else if (Ls.some(function (l) { return l.id === h; })) lesson(h); else hub();
+    if (h === "lab" || /^lab=/.test(h)) lab(); else if (Ls.some(function (l) { return l.id === h; })) lesson(h); else hub();
     window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", route); route();
