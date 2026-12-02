@@ -14,7 +14,7 @@
   var TH = 0.55;
 
   /* ---------- parameter values: numbers, expressions and vectors, as typed in a Block Parameters dialog ---------- */
-  var FN = { min: "Math.min", max: "Math.max", pi: "Math.PI", sqrt: "Math.sqrt", sin: "Math.sin", cos: "Math.cos", tan: "Math.tan", exp: "Math.exp", log: "Math.log", log10: "Math.log10", abs: "Math.abs", inf: "Infinity", Inf: "Infinity", asin: "Math.asin", acos: "Math.acos", atan: "Math.atan" };
+  var FN = { floor: "Math.floor", ceil: "Math.ceil", round: "Math.round", mod: "SLmod", rem: "SLrem", min: "Math.min", max: "Math.max", pi: "Math.PI", sqrt: "Math.sqrt", sin: "Math.sin", cos: "Math.cos", tan: "Math.tan", exp: "Math.exp", log: "Math.log", log10: "Math.log10", abs: "Math.abs", inf: "Infinity", Inf: "Infinity", asin: "Math.asin", acos: "Math.acos", atan: "Math.atan" };
   function evalExpr(s) {
     if (typeof s === "number") return s;
     if (Array.isArray(s)) return s.map(evalExpr);
@@ -42,6 +42,7 @@
     if (typeof v !== "number" || isNaN(v)) throw new Error("not a number");
     return v;
   }
+  root.SLmod = function (a, b) { return ((a % b) + b) % b; }; root.SLrem = function (a, b) { return a % b; };
   SL.evalExpr = evalExpr;
   SL.compileU = function (s) {   /* an expression in u (Fcn block) → function */
     s = String(s).trim(); if (!/^[\w\s.+\-*/^(),<>=]*$/.test(s)) throw new Error("bad characters");
@@ -107,7 +108,8 @@
     var byId = {}, warn = [], blocks = model.blocks.filter(function (B) { return T()[B.t]; });
     blocks.forEach(function (B) { byId[B.id] = B; B.P = params(B); B._ports = portsOf(B); });
     var pg = blocks.filter(function (B) { return B.t === "powergui"; });
-    if (!pg.length) throw new Error("NO_POWERGUI");
+    var elecAny = blocks.some(function (B) { var d = T()[B.t]; return d.elec && B.t !== "Node"; });
+    if (!pg.length && elecAny) throw new Error("NO_POWERGUI");
     if (pg.length > 1) throw new Error("TWO_POWERGUI");
     /* electrical nets (union-find over ports) and signal links */
     var par = {};
@@ -140,7 +142,7 @@
     if (!hasGnd) { var anyE = Object.keys(par)[0]; if (anyE) { u(anyE, "__gnd"); warn.push("NO_GROUND"); } else par.__gnd = "__gnd"; }
     var gr = f("__gnd");
     Object.keys(par).forEach(function (k) { var r = f(k); if (r === gr) nodeOf[k] = 0; else { if (roots[r] === undefined) roots[r] = ++N; nodeOf[k] = roots[r]; } });
-    return { blocks: blocks, byId: byId, nodeOf: nodeOf, N: N, srcOf: srcOf, warn: warn, pg: pg[0], hasGnd: hasGnd };
+    return { blocks: blocks, byId: byId, nodeOf: nodeOf, N: N, srcOf: srcOf, warn: warn, pg: pg[0] || null, hasGnd: hasGnd };
   }
   SL.compile = compile;
 
@@ -149,8 +151,8 @@
     opt = opt || {};
     var C;
     try { C = compile(model); } catch (e) { return { ok: false, err: e.message, warn: [] }; }
-    var pg = C.pg.P, mode = pg.type || "Discrete", phasor = mode === "Phasor";
-    var stop = evalSafe(model.stop, 0.1), dt = mode === "Discrete" ? pg.Ts : Math.min(stop / 40000, 2e-5);
+    var pg = C.pg ? C.pg.P : { type: "Fixed" }, mode = pg.type || "Discrete", phasor = mode === "Phasor";
+    var stop = evalSafe(model.stop, 0.1), dt = mode === "Discrete" ? pg.Ts : mode === "Fixed" ? evalSafe(model.dt, stop / 2000) : Math.min(stop / 40000, 2e-5);   // a pure Simulink model: fixed-step solver, step model.dt
     if (phasor) { dt = 1e-6; if (!(pg.f > 0)) return { ok: false, err: "BAD_TIME", warn: C.warn }; }
     else if (!(dt > 0) || !(stop > 0)) return { ok: false, err: "BAD_TIME", warn: C.warn };
     var steps = phasor ? 0 : Math.round(stop / dt);
@@ -377,6 +379,7 @@
         if (be) { be = false; dirty = true; }
         outs.forEach(function (o) { val[o.B.id][o.k] = o.f(S); });
         postList.forEach(function (B) { val[B.id] = T()[B.t].sig.step(B, B.P, B._st, inputs(B), t, dt) || []; });
+        order.forEach(function (B) { var d = T()[B.t]; if (d.sig.update) d.sig.update(B, B.P, B._st, inputs(B), t, dt); });   // states latch their inputs after the whole step (Unit Delay, Integrator…)
         var bi = Math.min(NB - 1, Math.floor(t / stop * NB - 1e-9));
         if (bi < 0) bi = 0;
         order.forEach(function (B) {

@@ -263,7 +263,7 @@
   function signsOf(p) { return String(p.s || "++").replace(/[^+\-]/g, "").split(""); }
   B.Sum = { n: "Sum", w: 28, h: 28, ports: function (p) { return sIn(signsOf(p).length, 28, 28).concat(sOut(28, 28)); }, par: [txt("List of signs:", "s", "|++")], pure: true, desc: "Sum\nAdd or subtract inputs.",
     icon: function (p) { var g = signsOf(p), s = '<circle cx="14" cy="14" r="12" fill="#fff"/>'; g.forEach(function (c, k) { s += T(7, 28 * (k + 1) / (g.length + 1) + 3, c === "-" ? "−" : "+", 8); }); return s; },
-    sig: { step: function (b, p, s, u) { var g = signsOf(p), n = Math.max.apply(null, u.map(function (x) { return x.length; })), o = []; for (var k = 0; k < n; k++) { var v = 0; u.forEach(function (x, j) { v += (g[j] === "-" ? -1 : 1) * bc(x, k); }); o.push(v); } return [o]; } },
+    sig: { step: function (b, p, s, u) { var g = signsOf(p); if (u.length === 1) return [[u[0].reduce(function (a, x) { return a + (g[0] === "-" ? -x : x); }, 0)]]; var n = Math.max.apply(null, u.map(function (x) { return x.length; })), o = []; for (var k = 0; k < n; k++) { var v = 0; u.forEach(function (x, j) { v += (g[j] === "-" ? -1 : 1) * bc(x, k); }); o.push(v); } return [o]; } },
     phasor: function (b, p, u) { var g = signsOf(p), n = Math.max.apply(null, u.map(function (x) { return x.length; })), o = []; for (var k = 0; k < n; k++) { var v = 0; u.forEach(function (x, j) { v = cs(v, bc(x, k), g[j] === "-" ? -1 : 1); }); o.push(v); } return [o]; },
     brief: ["Sum: يجمع أو يطرح الإشارات حسب List of signs.", "Sum: adds or subtracts its inputs as the List of signs says."] };
   B.Product = { n: "Product", w: 30, h: 30, ports: sIn(2, 30, 30).concat(sOut(30, 30)), par: [], pure: true, desc: "Product\nElement-wise product of the inputs.",
@@ -307,6 +307,71 @@
       else { var r = []; for (i = 0; i < s.N; i++) { var v = s.dt / 2 * s.B[i] * (uu + s.u); for (j = 0; j < s.N; j++) v += s.P[i][j] * s.x[j]; r.push(v); } var nx = []; for (i = 0; i < s.N; i++) { var w = 0; for (j = 0; j < s.N; j++) w += s.Mi[i][j] * r[j]; nx.push(w); } s.x = nx; s.u = uu; }
       var y = s.D * uu; for (i = 0; i < s.N; i++) y += s.C[i] * s.x[i]; return [[y]]; } },
     brief: ["Transfer Fcn: يحاكي دالة النقل H(s) مباشرة من معاملات البسط والمقام.", "Transfer Fcn: simulates a transfer function H(s) straight from its numerator and denominator coefficients."] };
+  /* ---------- continuous and discrete (Simulink › Continuous, Discrete) ---------- */
+  function hit(st, t, Ts) { if (!(Ts > 0)) return true; if (st.next === undefined) st.next = 0; if (t >= st.next - 1e-9 * Ts) { st.k = Math.round(st.next / Ts); st.next = (st.k + 1) * Ts; return true; } return false; }
+  B.Integrator = { n: "Integrator", w: 34, h: 32, ports: [P("i1", "i", 0, 16, "l")].concat(sOut(34, 32)), par: [num("Initial condition:", "x0", "0")], desc: "Integrator\nContinuous-time integration of the input signal.",
+    icon: function () { return T(17, 15, "1", 10) + L([[9, 18], [25, 18]]) + T(17, 28, "s", 10); },
+    sig: { init: function (b, p) { return { y: p.x0, up: null }; }, step: function (b, p, s) { return [[s.y]]; }, update: function (b, p, s, u, t, dt) { var x = u[0][0] || 0; s.y += dt * (s.up === null ? x : 1.5 * x - 0.5 * s.up); s.up = x; } },
+    brief: ["Integrator: يكامل الإشارة مع الزمن (1/s)، ونكتب له الشرط الابتدائي.", "Integrator: integrates the signal over time (1/s), from its initial condition."] };
+  B.Derivative = { n: "Derivative", w: 34, h: 32, ports: [P("i1", "i", 0, 16, "l")].concat(sOut(34, 32)), par: [], desc: "Derivative\nNumerical derivative du/dt.",
+    icon: function () { return T(17, 14, "du", 9) + L([[9, 17], [25, 17]]) + T(17, 27, "dt", 9); },
+    sig: { init: function () { return { up: null }; }, step: function (b, p, s, u, t, dt) { var x = u[0][0] || 0, d = s.up === null ? 0 : (x - s.up) / dt; s.cur = x; return [[d]]; }, update: function (b, p, s) { s.up = s.cur; } },
+    brief: ["Derivative: يحسب du/dt عدديًا.", "Derivative: computes du/dt numerically."] };
+  B.TDelay = { n: "Transport Delay", w: 40, h: 32, ports: [P("i1", "i", 0, 16, "l")].concat(sOut(40, 32)), par: [num("Time delay:", "d", "1"), num("Initial output:", "y0", "0")], desc: "Transport Delay\nApply the specified delay to the input signal.",
+    icon: function () { return L([[6, 22], [14, 22], [14, 10], [20, 10], [20, 22], [34, 22]]) + L([[24, 8], [32, 8]]) + '<polygon points="32,8 29,6 29,10" fill="#000"/>'; },
+    sig: { init: function (b, p, dt) { return { buf: [], n: Math.max(0, Math.round(p.d / dt)) }; }, step: function (b, p, s, u) { var x = u[0][0] || 0; s.buf.push(x); return [[s.buf.length > s.n ? s.buf[s.buf.length - 1 - s.n] : p.y0]]; } },
+    brief: ["Transport Delay: يؤخر الإشارة زمنًا ثابتًا: y(t) = x(t − t0).", "Transport Delay: delays the signal by a fixed time: y(t) = x(t − t0)."] };
+  B.Ramp = { n: "Ramp", w: 32, h: 32, ports: sOut(32, 32), par: [num("Slope:", "a", "1"), num("Start time:", "t0", "0"), num("Initial output:", "y0", "0")], pure: true, desc: "Ramp\nOutput a ramp signal starting at the specified time.",
+    icon: function () { return L([[5, 25], [12, 25], [27, 8]]); }, sig: { step: function (b, p, s, u, t) { return [[p.y0 + (t >= p.t0 ? p.a * (t - p.t0) : 0)]]; } },
+    brief: ["Ramp: إشارة تزيد خطيًا بميل ثابت.", "Ramp: a signal that rises linearly at a constant slope."] };
+  B.UnitDelay = { n: "Unit Delay", w: 34, h: 32, ports: [P("i1", "i", 0, 16, "l")].concat(sOut(34, 32)), par: [num("Initial condition:", "x0", "0"), num("Sample time:", "Ts", "1")], desc: "Unit Delay\nDelay the input by one sample period: y[n] = u[n − 1].",
+    icon: function () { return T(17, 21, "1/z", 11); },
+    sig: { init: function (b, p) { return { x: p.x0, y: p.x0 }; }, step: function (b, p, s, u, t) { s.h = hit(s, t, p.Ts); if (s.h) s.y = s.x; return [[s.y]]; }, update: function (b, p, s, u) { if (s.h) s.x = u[0][0] || 0; } },
+    brief: ["Unit Delay: يؤخر الإشارة المتقطعة عيّنة واحدة: y[n] = x[n − 1] (1/z).", "Unit Delay: delays a discrete signal by one sample: y[n] = x[n − 1] (1/z)."] };
+  B.ZOH = { n: "Zero-Order Hold", w: 34, h: 32, ports: [P("i1", "i", 0, 16, "l")].concat(sOut(34, 32)), par: [num("Sample time:", "Ts", "1")], desc: "Zero-Order Hold\nImplement zero-order hold sampling: the input is sampled every Ts and held.",
+    icon: function () { return L([[5, 24], [11, 24], [11, 18], [17, 18], [17, 12], [23, 12], [23, 16], [29, 16]]); },
+    sig: { init: function () { return { y: 0 }; }, step: function (b, p, s, u, t) { if (hit(s, t, p.Ts)) s.y = u[0][0] || 0; return [[s.y]]; } },
+    brief: ["Zero-Order Hold: يأخذ عيّنة كل Ts ويثبّتها حتى العيّنة التالية: هذا أخذ العيّنات.", "Zero-Order Hold: takes a sample every Ts and holds it until the next one: this is sampling."] };
+  B.DTF = { n: "Discrete Transfer Fcn", w: 76, h: 40, ports: [P("i1", "i", 0, 20, "l")].concat(sOut(76, 40)), par: [vec("Numerator:", "num", "[1]"), vec("Denominator:", "den", "[1 0.5]"), num("Sample time:", "Ts", "1")],
+    desc: "Discrete Transfer Fcn\nImplement a discrete transfer function H(z) = num(z)/den(z), coefficients in descending powers of z.",
+    icon: function (p) { function poly(c) { c = [].concat(c); var n = c.length - 1; return c.map(function (a, k) { var e = n - k; if (!a) return ""; var aa = +(+a).toPrecision(3); return (aa === 1 && e ? "" : aa) + (e ? "z" + (e > 1 ? "^" + e : "") : ""); }).filter(Boolean).join("+").replace(/\+-/g, "-") || "0"; }
+      return T(38, 15, poly(p.num), 8.5) + L([[8, 20], [68, 20]]) + T(38, 32, poly(p.den), 8.5); },
+    sig: { init: function (b, p) { var d = [].concat(p.den).map(Number), n = [].concat(p.num).map(Number); while (n.length < d.length) n.unshift(0); var a0 = d[0]; return { a: d.map(function (x) { return x / a0; }), b: n.map(function (x) { return x / a0; }), xs: [], ys: [], y: 0 }; },
+      step: function (b, p, s, u, t) { s.h = hit(s, t, p.Ts); if (s.h) { var x = u[0][0] || 0, y = s.b[0] * x, k; for (k = 1; k < s.b.length; k++) y += s.b[k] * (s.xs[k - 1] || 0); for (k = 1; k < s.a.length; k++) y -= s.a[k] * (s.ys[k - 1] || 0); s.y = y; s.cx = x; } return [[s.y]]; },
+      update: function (b, p, s) { if (s.h) { s.xs.unshift(s.cx); s.ys.unshift(s.y); s.xs.length = s.ys.length = Math.max(1, s.a.length); } } },
+    brief: ["Discrete Transfer Fcn: نظام متقطع H(z) من معاملات البسط والمقام، وزمن العيّنة Ts.", "Discrete Transfer Fcn: a discrete system H(z) from its numerator and denominator, with sample time Ts."] };
+  B.RSS = { n: "Repeating Sequence Stair", w: 44, h: 34, ports: sOut(44, 34), par: [vec("Vector of output values:", "v", "[1 0 0]"), num("Sample time:", "Ts", "1")], pure: true, desc: "Repeating Sequence Stair\nOutput and repeat a stair sequence: one value every Sample time.",
+    icon: function () { return L([[5, 26], [12, 26], [12, 10], [19, 10], [19, 18], [26, 18], [26, 14], [33, 14], [33, 26], [39, 26]]); },
+    sig: { step: function (b, p, s, u, t) { var v = [].concat(p.v), k = Math.floor(t / p.Ts + 1e-9); return [[v.length ? v[((k % v.length) + v.length) % v.length] : 0]]; } },
+    brief: ["Repeating Sequence Stair: يطلع قيم المتسلسلة x[n] واحدة كل Ts، فنكتب بها أي إشارة متقطعة.", "Repeating Sequence Stair: outputs the values of x[n] one every Ts, so it writes any discrete signal."] };
+  /* ---------- logic (Simulink › Logic and Bit Operations; Simulink Extras › Flip Flops) ---------- */
+  function logicOf(op, x) { var o = x.reduce(function (a, v) { return a + (v ? 1 : 0); }, 0), n = x.length; switch (op) { case "AND": return o === n; case "OR": return o > 0; case "NAND": return o !== n; case "NOR": return o === 0; case "XOR": return o % 2 === 1; case "NXOR": return o % 2 === 0; case "NOT": return !x[0]; } return 0; }
+  B.Logic = { n: "Logical Operator", w: 44, h: 36, ports: function (p) { var n = p.op === "NOT" ? 1 : Math.max(2, Math.round(+p.n || 2)); return sIn(n, 44, 36).concat(sOut(44, 36)); },
+    par: [sel("Operator:", "op", "AND", ["AND", "OR", "NAND", "NOR", "XOR", "NXOR", "NOT"]), num("Number of input ports:", "n", "2")], pure: true, desc: "Logical Operator\nLogical operators. For a single input, operators are applied across the input vector. For multiple inputs, operators are applied across the inputs.",
+    icon: function (p) { return T(22, 22, p.op || "AND", p.op && p.op.length > 3 ? 9 : 10); },
+    sig: { step: function (b, p, s, u) { var x = u.length === 1 && p.op !== "NOT" ? u[0] : u.map(function (v) { return v[0]; }); return [[logicOf(p.op, x) ? 1 : 0]]; } },
+    brief: ["Logical Operator: بوابة منطقية (AND أو OR أو NAND أو NOR أو XOR أو NOT)، نختار نوعها وعدد مداخلها.", "Logical Operator: a logic gate (AND, OR, NAND, NOR, XOR or NOT); you choose its type and number of inputs."] };
+  function ffPorts(ins) { return ins.map(function (n, k) { return P(n, "i", 0, 10 + k * 16, "l"); }).concat([P("Q", "o", 50, 14, "r"), P("!Q", "o", 50, 34, "r")]); }
+  function ffIcon(ins) { return ins.map(function (n, k) { return T(10, 13 + k * 16, n === "CLK" ? ">" : n, 7.5, "start"); }).join("") + T(42, 17, "Q", 8) + T(42, 37, "Q'", 8); }
+  function edge(s, c) { var e = c > 0.5 && !(s.pc > 0.5); s.pc = c; return e; }
+  B.DFF = { n: "D Flip-Flop", w: 50, h: 46, ports: ffPorts(["D", "CLK"]), par: [num("Initial condition (Q):", "q0", "0")], desc: "D Flip-Flop (mask)\nPositive-edge-triggered D flip-flop: on each rising edge of CLK, Q takes the value of D.",
+    icon: function () { return ffIcon(["D", "CLK"]); }, sig: { init: function (b, p) { return { q: p.q0 ? 1 : 0, pc: 0 }; }, step: function (b, p, s, u) { if (edge(s, u[1][0])) s.q = u[0][0] > 0.5 ? 1 : 0; return [[s.q], [1 - s.q]]; } },
+    brief: ["D Flip-Flop: عند كل حافة صاعدة للساعة CLK يأخذ Q قيمة D، ويثبت بين الحواف.", "D Flip-Flop: at each rising edge of the clock CLK, Q takes the value of D and holds it between edges."] };
+  B.JKFF = { n: "J-K Flip-Flop", w: 50, h: 54, ports: ffPorts(["J", "CLK", "K"]), par: [num("Initial condition (Q):", "q0", "0")], desc: "J-K Flip-Flop (mask)\nPositive-edge-triggered JK flip-flop: Q(t+1) = JQ' + K'Q.",
+    icon: function () { return ffIcon(["J", "CLK", "K"]); }, sig: { init: function (b, p) { return { q: p.q0 ? 1 : 0, pc: 0 }; }, step: function (b, p, s, u) { if (edge(s, u[1][0])) { var J = u[0][0] > 0.5, K = u[2][0] > 0.5; s.q = (J && !s.q) || (!K && s.q) ? 1 : 0; } return [[s.q], [1 - s.q]]; } },
+    brief: ["J-K Flip-Flop: عند الحافة الصاعدة: J = K = 0 يحفظ، J = 1 يضبط، K = 1 يمسح، وJ = K = 1 يقلب.", "J-K Flip-Flop: at the rising edge, J = K = 0 holds, J = 1 sets, K = 1 resets and J = K = 1 toggles."] };
+  B.SRFF = { n: "S-R Flip-Flop", w: 50, h: 46, ports: ffPorts(["S", "R"]), par: [num("Initial condition (Q):", "q0", "0")], desc: "S-R Flip-Flop (mask)\nSR latch: S = 1 sets Q, R = 1 resets it, S = R = 0 keeps the last state.",
+    icon: function () { return ffIcon(["S", "R"]); }, sig: { init: function (b, p) { return { q: p.q0 ? 1 : 0 }; }, step: function (b, p, s, u) { var S = u[0][0] > 0.5, R = u[1][0] > 0.5; if (S && !R) s.q = 1; else if (R && !S) s.q = 0; return [[s.q], [1 - s.q]]; } },
+    brief: ["S-R Flip-Flop: ماسك SR: S = 1 يضبط Q، وR = 1 يمسحه، وS = R = 0 يحفظ الحالة.", "S-R Flip-Flop: an SR latch: S = 1 sets Q, R = 1 resets it, S = R = 0 keeps the state."] };
+  B.Relational = { n: "Relational Operator", w: 40, h: 34, ports: sIn(2, 40, 34).concat(sOut(40, 34)), par: [sel("Relational operator:", "op", ">", ["==", "~=", "<", "<=", ">=", ">"])], pure: true, desc: "Relational Operator\nApplies the selected relational operator to the inputs and outputs the result (1 = true, 0 = false).",
+    icon: function (p) { return T(20, 21, (p.op || ">").replace("<", "&lt;").replace(">", "&gt;"), 11); },
+    sig: { step: function (b, p, s, u) { var a = u[0][0] || 0, c = u[1][0] || 0, r = { "==": a === c, "~=": a !== c, "<": a < c, "<=": a <= c, ">=": a >= c, ">": a > c }[p.op]; return [[r ? 1 : 0]]; } },
+    brief: ["Relational Operator: يقارن إشارتين (أكبر، أصغر، يساوي) ويطلع 1 أو 0.", "Relational Operator: compares two signals (greater, less, equal) and outputs 1 or 0."] };
+  B.MPSwitch = { n: "Multiport Switch", w: 40, h: 50, ports: [P("i1", "i", 0, 14, "l"), P("i2", "i", 0, 36, "l")].concat(sOut(40, 50)), par: [num("Number of data ports:", "n", "1")], pure: true,
+    desc: "Multiport Switch\nPass through the input signal selected by the control input (first input). With one data input, the control selects one element of the data vector (one-based).",
+    icon: function () { return T(8, 18, "c", 7) + L([[12, 36], [28, 25], [40, 25]]) + '<circle cx="12" cy="36" r="1.6" fill="#000"/>'; },
+    sig: { step: function (b, p, s, u) { var c = Math.round(u[0][0] || 1), d = u[1] || [0]; return [[d[Math.max(0, Math.min(d.length - 1, c - 1))] || 0]]; } },
+    brief: ["Multiport Switch: المُختار (MUX): مدخل التحكم يختار أي عنصر يمر إلى الخرج.", "Multiport Switch: the multiplexer: the control input chooses which element goes through."] };
   B.Scope = { n: "Scope", w: 34, h: 34, ports: function (p) { return sIn(Math.max(1, Math.round(+p.n || 1)), 34, 34); }, par: [num("Number of input ports:", "n", "1"), num("Time range:", "tr", "inf")], rec: "scope", desc: "Scope\nDisplays the input signals against simulation time.",
     icon: function () { return '<rect x="5" y="6" width="24" height="18" rx="1" fill="#fff"/>' + L([[8, 18], [12, 11], [16, 19], [20, 10], [25, 16]]) + L([[11, 28], [23, 28]]); }, sig: { step: function () { return []; } },
     brief: ["Scope: يرسم الإشارات مع الزمن، وكل منفذ دخل له محاوره الخاصة.", "Scope: plots the signals against time; each input port gets its own axes."] };
@@ -362,11 +427,11 @@
   /* the Library Browser */
   var SPS = "Simscape › Electrical › Specialized Power Systems";
   SL.lib = [
-    ["Simulink", [["Sources", ["Constant", "Step", "Pulse", "Sine", "Clock"]], ["Continuous", ["TF"]], ["User-Defined Functions", ["Fcn"]], ["Sinks", ["Scope", "Display"]], ["Math Operations", ["Gain", "Sum", "Product", "C2MA"]], ["Signal Routing", ["Mux"]]]],
+    ["Simulink", [["Sources", ["Constant", "Step", "Ramp", "Pulse", "Sine", "Clock", "RSS"]], ["Continuous", ["Integrator", "Derivative", "TF", "TDelay"]], ["Discrete", ["UnitDelay", "ZOH", "DTF"]], ["Logic and Bit Operations", ["Logic", "Relational"]], ["Flip Flops (Simulink Extras)", ["DFF", "JKFF", "SRFF"]], ["User-Defined Functions", ["Fcn"]], ["Sinks", ["Scope", "Display"]], ["Math Operations", ["Gain", "Sum", "Product", "C2MA"]], ["Signal Routing", ["Mux", "MPSwitch"]]]],
     ["Specialized Power Systems", [["Fundamental Blocks", ["powergui"]], ["Electrical Sources", ["DCV", "ACV", "ACI", "CVS", "CCS", "Source3"]], ["Elements", ["SeriesRLC", "ParallelRLC", "ParLoad", "Breaker", "Xfmr", "MutualInd", "RLC3", "Load3", "Ground"]], ["Measurements", ["VMeas", "CMeas", "VI3"]], ["Power Electronics", ["Diode", "Thyristor", "IGBT", "IdealSwitch"]], ["Control & Measurements", ["RMS", "Mean", "Fourier", "Power", "Power3", "PWM"]]]]
   ];
   SL.lib.forEach(function (g) { g[1].forEach(function (sub) { sub[1].forEach(function (t) {
-    B[t].path = g[0] === "Simulink" ? "Simulink › " + sub[0] : SPS + " › " + (sub[0] === "Control & Measurements" ? "Control & Measurements › " + (t === "PWM" ? "Pulse & Signal Generators" : "Measurements") : sub[0] === "Fundamental Blocks" ? "Fundamental Blocks" : "Fundamental Blocks › " + sub[0]);
+    B[t].path = /Flip Flops/.test(sub[0]) ? "Simulink Extras › Flip Flops" : g[0] === "Simulink" ? "Simulink › " + sub[0] : SPS + " › " + (sub[0] === "Control & Measurements" ? "Control & Measurements › " + (t === "PWM" ? "Pulse & Signal Generators" : "Measurements") : sub[0] === "Fundamental Blocks" ? "Fundamental Blocks" : "Fundamental Blocks › " + sub[0]);
   }); }); });
   SL.blocks = B;
 })();
