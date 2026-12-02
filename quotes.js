@@ -1,0 +1,220 @@
+/* CircuitVision — بانر عبارات العلماء المتغيّرة
+ * الاستخدام: ضع <div id="cv-quote"></div> في الصفحة ثم <script src="quotes.js"></script>
+ * كل مرة تُفتح الصفحة تظهر عبارة مختلفة (تدوير عشوائي بدون تكرار حتى تنتهي كل العبارات).
+ *
+ * لإضافة عبارة: أضف عنصرًا جديدًا في CV_QUOTES بالأسفل.
+ *   id     : اسم العالم بالإنجليزي صغير بدون مسافات — وهو اسم صورته scientists/<id>.jpg (اختياري)
+ *   device : اسم الأداة المرسومة بجانبه (انظر DEVICES)
+ * صورة العالم: ضع scientists/<id>.jpg (أو .webp)؛ إن لم توجد تظهر صورة ظلّية بديلة.
+ */
+(function () {
+  "use strict";
+
+  var CV_QUOTES = [
+    { id: "tesla", name: "Nikola Tesla", device: "coil",
+      en: "The present is theirs; the future, for which I really worked, is mine.",
+      ar: "الحاضر لهم، أما المستقبل الذي عملت من أجله حقًا فهو لي." },
+    { id: "faraday", name: "Michael Faraday", device: "toroid",
+      en: "Nothing is too wonderful to be true, if it be consistent with the laws of nature.",
+      ar: "لا شيء أعجب من أن يكون حقيقة، ما دام متّسقًا مع قوانين الطبيعة." },
+    { id: "faraday", name: "Michael Faraday", device: "motor",
+      en: "Work. Finish. Publish.",
+      ar: "اعمل. أنجِز. انشر." },
+    { id: "faraday", name: "Michael Faraday", device: "leyden",
+      en: "But still try, for who knows what is possible?",
+      ar: "لكن حاول مع ذلك، فمن يدري ما الممكن؟" },
+    { id: "kelvin", name: "Lord Kelvin", device: "meter",
+      en: "When you can measure what you are speaking about, and express it in numbers, you know something about it.",
+      ar: "حين تستطيع قياس ما تتحدث عنه والتعبير عنه بالأرقام، فأنت تعرف عنه شيئًا." },
+    { id: "edison", name: "Thomas Edison", device: "bulb",
+      en: "Genius is one percent inspiration and ninety-nine percent perspiration.",
+      ar: "العبقرية واحد بالمئة إلهام وتسعة وتسعون بالمئة عرق وجهد." },
+    { id: "einstein", name: "Albert Einstein", device: "photocell",
+      en: "Imagination is more important than knowledge.",
+      ar: "الخيال أهم من المعرفة." },
+    { id: "einstein", name: "Albert Einstein", device: "circuit",
+      en: "The important thing is not to stop questioning.",
+      ar: "المهم ألّا تتوقف عن طرح الأسئلة." },
+    { id: "feynman", name: "Richard Feynman", device: "scope",
+      en: "The first principle is that you must not fool yourself, and you are the easiest person to fool.",
+      ar: "المبدأ الأول ألّا تخدع نفسك، وأنت أسهل شخص يمكن خداعه." },
+    { id: "feynman", name: "Richard Feynman", device: "breadboard",
+      en: "What I cannot create, I do not understand.",
+      ar: "ما لا أستطيع بناءه، لا أفهمه." },
+    { id: "newton", name: "Isaac Newton", device: "prism",
+      en: "If I have seen further, it is by standing on the shoulders of giants.",
+      ar: "إن كنت قد رأيت أبعد، فذلك لأنني وقفت على أكتاف عمالقة." },
+    { id: "maxwell", name: "James Clerk Maxwell", device: "antenna",
+      en: "The true logic of this world is in the calculus of probabilities.",
+      ar: "المنطق الحقيقي لهذا العالم يكمن في حساب الاحتمالات." },
+    { id: "shannon", name: "Claude Shannon", device: "chip",
+      en: "I just wondered how things were put together.",
+      ar: "كنت فقط أتساءل كيف رُكّبت الأشياء." },
+    { id: "lovelace", name: "Ada Lovelace", device: "gears",
+      en: "The Analytical Engine weaves algebraical patterns just as the Jacquard loom weaves flowers and leaves.",
+      ar: "المحرّك التحليلي ينسج أنماطًا جبرية كما ينسج نول جاكار الزهور والأوراق." },
+    { id: "turing", name: "Alan Turing", device: "gate",
+      en: "We can only see a short distance ahead, but we can see plenty there that needs to be done.",
+      ar: "لا نرى إلا مسافة قصيرة أمامنا، لكنّنا نرى هناك الكثير مما ينبغي عمله." },
+    { id: "gauss", name: "Carl Friedrich Gauss", device: "wave",
+      en: "Mathematics is the queen of the sciences.",
+      ar: "الرياضيات ملكة العلوم." }
+  ];
+
+  /* ---------- رسومات الأدوات (خطوط مضيئة، viewBox 120x120) ---------- */
+  var S = 'fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';
+  var DEVICES = {
+    coil: // ملف تسلا
+      '<ellipse cx="60" cy="22" rx="30" ry="9"/><path d="M30 22v6c0 5 13 9 30 9s30-4 30-9v-6"/>' +
+      '<rect x="40" y="40" width="40" height="52" rx="6"/>' +
+      '<path d="M40 50h40M40 58h40M40 66h40M40 74h40M40 82h40"/>' +
+      '<path d="M32 98h56M26 106h68"/>',
+    toroid: // حلقة فاراداي
+      '<circle cx="60" cy="60" r="38"/><circle cx="60" cy="60" r="20"/>' +
+      '<path d="M60 22v18M60 80v18M22 60h18M80 60h18M33 33l13 13M74 74l13 13M87 33L74 46M46 74L33 87"/>' +
+      '<path d="M8 60H22M98 60h14"/>',
+    motor:
+      '<rect x="22" y="36" width="62" height="48" rx="8"/><path d="M84 52h18v16H84"/>' +
+      '<path d="M102 60h10"/><path d="M34 36V26h12v10M60 36V26h12v10"/>' +
+      '<circle cx="53" cy="60" r="12"/><path d="M53 48v24M41 60h24"/><path d="M30 84v12h46V84"/>',
+    leyden: // مكثّف / وعاء ليدن
+      '<path d="M36 40h48v52a8 8 0 0 1-8 8H44a8 8 0 0 1-8-8z"/><path d="M36 56h48M36 84h48"/>' +
+      '<path d="M60 40V18"/><circle cx="60" cy="14" r="5"/><path d="M50 100v8M70 100v8"/>',
+    meter: // مقياس (جلفانومتر)
+      '<rect x="14" y="26" width="92" height="70" rx="10"/>' +
+      '<path d="M28 74a32 32 0 0 1 64 0"/><path d="M60 78l18-26"/><circle cx="60" cy="78" r="4"/>' +
+      '<path d="M32 66l-4-3M60 44v-5M88 66l4-3M42 50l-3-4M78 50l3-4"/><path d="M36 100v8M84 100v8"/>',
+    bulb:
+      '<path d="M44 78c0-8-14-14-14-32a30 30 0 0 1 60 0c0 18-14 24-14 32z"/>' +
+      '<path d="M44 90h32M48 100h24M54 108h12"/>' +
+      '<path d="M50 78V62l10 8 10-8v16"/><path d="M60 8v-4M18 20l-4-3M102 20l4-3M8 46H4M112 46h4"/>',
+    photocell: // خلية ضوئية
+      '<circle cx="60" cy="60" r="34"/><path d="M60 26v68M26 60h68M36 36l48 48M84 36L36 84" stroke-opacity=".35"/>' +
+      '<circle cx="60" cy="60" r="12"/>' +
+      '<path d="M10 12l16 12M4 28l18 8M16 4l8 18" /><path d="M94 100h16M110 100v-24"/>',
+    circuit:
+      '<path d="M16 30h26l6-10 8 20 8-20 8 20 6-10h26a8 8 0 0 1 8 8v52H16z" />' +
+      '<path d="M16 84h36"/><path d="M52 74v20M68 74v20"/><path d="M68 84h36"/>' +
+      '<circle cx="16" cy="30" r="3" fill="currentColor"/><circle cx="104" cy="90" r="3" fill="currentColor"/>',
+    scope: // أوسيلوسكوب
+      '<rect x="14" y="20" width="92" height="72" rx="10"/><rect x="24" y="30" width="54" height="52" rx="5"/>' +
+      '<path d="M26 56c6-18 10-18 14 0s10 18 14 0 10-18 14 0" stroke-width="2.2"/>' +
+      '<circle cx="92" cy="40" r="6"/><circle cx="92" cy="60" r="6"/><path d="M88 78h8"/><path d="M34 100h52"/>',
+    breadboard:
+      '<rect x="12" y="30" width="96" height="58" rx="8"/><path d="M12 59h96"/>' +
+      '<path d="M24 40h72M24 78h72" stroke-dasharray="1 7" stroke-width="3.2"/>' +
+      '<path d="M24 48h72M24 70h72" stroke-dasharray="1 7" stroke-width="3.2"/>' +
+      '<path d="M40 48v-24h22M76 70v28H92" /><circle cx="62" cy="24" r="3" fill="currentColor"/>',
+    prism:
+      '<path d="M60 22l34 62H26z"/><path d="M6 68l30-6"/>' +
+      '<path d="M78 66l30-4M80 74l30 4M78 82l28 12" stroke-opacity=".8"/>',
+    antenna:
+      '<path d="M60 40v66M44 106h32"/><path d="M60 40L40 100M60 40l20 60" stroke-opacity=".5"/>' +
+      '<circle cx="60" cy="34" r="6"/><path d="M42 24a26 26 0 0 0 0 20M78 24a26 26 0 0 1 0 20M30 14a44 44 0 0 0 0 40M90 14a44 44 0 0 1 0 40"/>',
+    chip:
+      '<rect x="32" y="32" width="56" height="56" rx="7"/><rect x="46" y="46" width="28" height="28" rx="3"/>' +
+      '<path d="M44 32V16M60 32V16M76 32V16M44 104V88M60 104V88M76 104V88M32 44H16M32 60H16M32 76H16M104 44H88M104 60H88M104 76H88"/>',
+    gears:
+      '<circle cx="46" cy="64" r="14"/><circle cx="46" cy="64" r="26" stroke-dasharray="8 6" stroke-width="5"/>' +
+      '<circle cx="86" cy="38" r="9"/><circle cx="86" cy="38" r="17" stroke-dasharray="6 5" stroke-width="4.5"/>' +
+      '<path d="M26 104h60"/>',
+    gate: // بوابة AND
+      '<path d="M32 28h28a32 32 0 0 1 0 64H32z"/><path d="M10 44h22M10 76h22M92 60h18"/>' +
+      '<circle cx="10" cy="44" r="3" fill="currentColor"/><circle cx="10" cy="76" r="3" fill="currentColor"/>',
+    wave:
+      '<path d="M8 60h104" stroke-opacity=".4"/><path d="M8 60c10-40 16-40 26 0s16 40 26 0 16-40 26 0 14 30 26 8" />' +
+      '<path d="M8 20v80" stroke-opacity=".4"/>'
+  };
+
+  /* ---------- صورة ظلّية بديلة عند غياب صورة العالم ---------- */
+  var SILHOUETTE =
+    '<svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="cvq-sil" x1="0" y1="0" x2="1" y2="1">' +
+    '<stop offset="0" stop-color="#5aa2ff"/><stop offset="1" stop-color="#1d3f9c"/></linearGradient></defs>' +
+    '<circle cx="60" cy="44" r="22" fill="url(#cvq-sil)" opacity=".85"/>' +
+    '<path d="M16 118c2-30 20-44 44-44s42 14 44 44z" fill="url(#cvq-sil)" opacity=".85"/></svg>';
+
+  /* ---------- التنسيق ---------- */
+  var CSS =
+    ".cvq{direction:ltr;position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(120px,210px) minmax(0,1fr) minmax(90px,200px);align-items:center;gap:clamp(12px,3vw,32px);" +
+    "min-height:150px;margin-block:18px;padding:14px clamp(12px,2.4vw,28px);border-radius:22px;border:1px solid rgba(80,140,255,.45);" +
+    "background:radial-gradient(520px 220px at 14% 30%,rgba(47,123,255,.28),transparent 70%),radial-gradient(420px 220px at 92% 80%,rgba(63,182,255,.22),transparent 70%),linear-gradient(90deg,#050a1c,#07112b 55%,#06102a);" +
+    "box-shadow:0 0 0 1px rgba(47,123,255,.12) inset,0 10px 40px rgba(20,60,160,.28);color:#eaf0ff}" +
+    ".cvq::before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.5;" +
+    "background:linear-gradient(rgba(63,182,255,.07) 1px,transparent 1px) 0 0/28px 28px,linear-gradient(90deg,rgba(63,182,255,.07) 1px,transparent 1px) 0 0/28px 28px}" +
+    ".cvq-portrait{position:relative;align-self:end;height:132px;display:flex;align-items:flex-end;justify-content:center;filter:drop-shadow(0 0 14px rgba(47,123,255,.55))}" +
+    ".cvq-portrait img,.cvq-portrait svg{height:100%;width:auto;max-width:100%;object-fit:cover;object-position:center top;border-radius:14px;" +
+    "-webkit-mask-image:linear-gradient(90deg,#000 62%,transparent);mask-image:linear-gradient(90deg,#000 62%,transparent)}" +
+    ".cvq-body{position:relative;display:grid;gap:8px;min-width:0;text-align:left}" +
+    ".cvq-mark{font:700 54px/0.6 Georgia,'Times New Roman',serif;color:#4c8dff;height:26px}" +
+    ".cvq-en{margin:0;font:italic 500 clamp(17px,2.5vw,27px)/1.35 Georgia,'Times New Roman','Noto Serif',serif;color:#f4f7ff;text-wrap:balance}" +
+    ".cvq-ar{margin:0;direction:rtl;text-align:left;font:400 clamp(13px,1.5vw,15.5px)/1.7 var(--font-body,'IBM Plex Sans Arabic',system-ui,sans-serif);color:#a9b8da}" +
+    ".cvq-by{font:500 13.5px var(--font-display,'Readex Pro',system-ui,sans-serif);color:#9fb3e6;letter-spacing:.02em}" +
+    ".cvq-by::before{content:'— '}" +
+    ".cvq-dev{position:relative;justify-self:end;width:100%;max-width:170px;color:#4fa2ff;filter:drop-shadow(0 0 7px rgba(63,182,255,.9)) drop-shadow(0 0 20px rgba(47,123,255,.6))}" +
+    ".cvq-dev svg{width:100%;height:auto;display:block;overflow:visible}" +
+    ".cvq-dev svg *{vector-effect:non-scaling-stroke}" +
+    "@keyframes cvq-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}" +
+    ".cvq{animation:cvq-in .5s ease both}" +
+    "@media (prefers-reduced-motion:reduce){.cvq{animation:none}}" +
+    "@media (max-width:760px){.cvq{grid-template-columns:96px minmax(0,1fr);min-height:0}.cvq-dev{display:none}.cvq-portrait{height:104px}}" +
+    "@media (max-width:420px){.cvq{grid-template-columns:1fr}.cvq-portrait{display:none}}";
+
+  /* ---------- اختيار العبارة: تدوير بدون تكرار ---------- */
+  var KEY = "cv_quote_bag_v1";
+  function pickIndex(n) {
+    var bag = [];
+    try { bag = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { bag = []; }
+    if (!Array.isArray(bag)) bag = [];
+    bag = bag.filter(function (i) { return Number.isInteger(i) && i >= 0 && i < n; });
+    var last = -1;
+    try { last = parseInt(localStorage.getItem(KEY + "_last"), 10); } catch (e) {}
+    if (!bag.length) {
+      for (var i = 0; i < n; i++) bag.push(i);
+      for (var j = bag.length - 1; j > 0; j--) { var k = Math.floor(Math.random() * (j + 1)); var t = bag[j]; bag[j] = bag[k]; bag[k] = t; }
+      if (bag.length > 1 && bag[bag.length - 1] === last) { var s = bag[0]; bag[0] = bag[bag.length - 1]; bag[bag.length - 1] = s; }
+    }
+    var idx = bag.pop();
+    try { localStorage.setItem(KEY, JSON.stringify(bag)); localStorage.setItem(KEY + "_last", String(idx)); } catch (e) {}
+    return idx;
+  }
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  function render(host) {
+    var q = CV_QUOTES[pickIndex(CV_QUOTES.length)];
+    if (!document.getElementById("cvq-style")) {
+      var st = document.createElement("style"); st.id = "cvq-style"; st.textContent = CSS; document.head.appendChild(st);
+    }
+    var box = document.createElement("figure");
+    box.className = "cvq"; box.style.margin = "18px 0";
+    box.setAttribute("aria-label", "عبارة من " + q.name);
+    box.innerHTML =
+      '<div class="cvq-portrait"></div>' +
+      '<div class="cvq-body"><div class="cvq-mark" aria-hidden="true">&ldquo;</div>' +
+      '<blockquote class="cvq-en" style="margin:0">' + esc(q.en) + '</blockquote>' +
+      '<p class="cvq-ar">' + esc(q.ar) + '</p>' +
+      '<figcaption class="cvq-by">' + esc(q.name) + '</figcaption></div>' +
+      '<div class="cvq-dev" aria-hidden="true"><svg viewBox="0 0 120 120" ' + S + '>' + (DEVICES[q.device] || DEVICES.circuit) + '</svg></div>';
+
+    var pic = box.querySelector(".cvq-portrait");
+    pic.innerHTML = SILHOUETTE;
+    // صورة العالم إن وُجدت في scientists/
+    [".jpg", ".webp"].reduce(function (chain, ext) {
+      return chain.then(function (ok) {
+        if (ok) return ok;
+        return new Promise(function (res) {
+          var im = new Image();
+          im.alt = q.name;
+          im.onload = function () { pic.innerHTML = ""; pic.appendChild(im); res(true); };
+          im.onerror = function () { res(false); };
+          im.src = "scientists/" + q.id + ext;
+        });
+      });
+    }, Promise.resolve(false));
+
+    host.innerHTML = ""; host.appendChild(box);
+  }
+
+  function init() { var host = document.getElementById("cv-quote"); if (host) render(host); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
