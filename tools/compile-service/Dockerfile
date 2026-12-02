@@ -12,7 +12,7 @@ RUN git clone --depth 1 --branch 1.8.6 https://github.com/arduino/ArduinoCore-av
  && git clone --depth 1 --branch 1.1.1 https://github.com/adafruit/Adafruit_BusIO.git libs-Adafruit_BusIO \
  && git clone --depth 1 --branch 1.12.1 https://github.com/adafruit/Adafruit-GFX-Library.git libs-Adafruit_GFX \
  && git clone --depth 1 --branch 2.5.9 https://github.com/adafruit/Adafruit_SSD1306.git libs-Adafruit_SSD1306 \
- && git clone --depth 1 --branch 1.0.8 https://github.com/arduino-libraries/Keypad.git libs-Keypad || true
+ && git clone --depth 1 --branch 3.1.1 https://github.com/Chris--A/Keypad.git libs-Keypad || true
 WORKDIR /app
 COPY server.js .
 ENV PORT=80
