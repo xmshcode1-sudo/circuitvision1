@@ -46,5 +46,15 @@ let bad = false; try { A.parseHex(":02000000259A00\n"); } catch (e) { bad = true
 /* 6. clock: 16 MHz → 1 s = 16e6 cycles; loop runs without errors */
 { const { r, log } = mk([0xFF, 0xCF]); r.runCycles(1000000); ok(r.cpu.cycles >= 1000000 && log.errs.length === 0, "cpu runs"); }
 
+/* 7. firmware built by the real avr-gcc (Arduino core 1.8.6, Blink on D13): runs on the emulator and blinks every 500 ms */
+{ const fs = require("fs"), hx = fs.readFileSync(path.join(__dirname, "fixtures", "blink.hex"), "utf8");
+  const log = { pins: [], errs: [] };
+  const r = A.create(hx, { read: () => ({ v: 0, floating: false }), onPins: (p) => log.pins.push(p[13] && p[13].out), onSerial: () => {}, onError: (m) => log.errs.push(m) });
+  ok(r.flashBytes > 2000, "blink.hex parsed, " + r.flashBytes + " bytes");
+  for (let i = 0; i < 40; i++) r.runCycles(16000000 / 10);   // 4 s in 100 ms slices
+  const seq = log.pins.filter((v, i, a) => i === 0 || v !== a[i - 1]);
+  ok(log.errs.length === 0, "real firmware runs without a CPU fault");
+  ok(seq.length >= 7 && seq.length <= 9, "D13 toggles about every 500 ms over 4 s: " + JSON.stringify(seq)); }
+
 console.log(fail ? fail + " FAILED of " + checks : "avr emulator: " + checks + " checks ok");
 process.exit(fail ? 1 : 0);

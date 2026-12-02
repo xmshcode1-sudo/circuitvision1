@@ -9,7 +9,7 @@ const MAX_CODE = 60000;
 const HEADERS = ["Arduino.h", "WString.h", "avr/pgmspace.h", "avr/io.h", "avr/interrupt.h", "avr/wdt.h", "avr/sleep.h", "avr/eeprom.h", "avr/power.h", "util/delay.h", "util/atomic.h", "math.h", "stdlib.h", "string.h", "stdio.h", "stdint.h", "stdbool.h", "ctype.h", "limits.h", "float.h"];
 
 /* libraries: header name -> source dirs */
-const LIBS = { "Servo.h": ["libs-Servo/src"], "LiquidCrystal.h": ["libs-LiquidCrystal/src"], "Stepper.h": ["libs-Stepper/src"],
+const LIBS = { "Servo.h": ["libs-Servo/src", "libs-Servo/src/avr"], "LiquidCrystal.h": ["libs-LiquidCrystal/src"], "Stepper.h": ["libs-Stepper/src"],
   "SPI.h": ["core/libraries/SPI/src"], "Wire.h": ["core/libraries/Wire/src", "core/libraries/Wire/src/utility"], "EEPROM.h": ["core/libraries/EEPROM/src"],
   "SoftwareSerial.h": ["core/libraries/SoftwareSerial/src"], "DHT.h": ["libs-DHT"], "Adafruit_Sensor.h": ["libs-Adafruit_Sensor"],
   "Adafruit_BusIO_Register.h": ["libs-Adafruit_BusIO"], "Adafruit_GFX.h": ["libs-Adafruit_GFX"], "Adafruit_SSD1306.h": ["libs-Adafruit_SSD1306"], "Keypad.h": ["libs-Keypad/src"] };
