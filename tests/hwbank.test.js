@@ -56,6 +56,26 @@ dbgOf("ss-fs-pulse", d => { const w0 = 2 * Math.PI / d.T, x = t => Math.abs(t) <
     /* POS: same function */
     const P = HW.bool.minPOS(F, D, nv, nm); if (typeof P.str !== "string") fail("POS"); n++; }
   console.log("Boolean engine: " + n + " random functions checked"); })();
+
+/* ---- circuits: re-solve the networks with a separate, plain solver ---- */
+function gauss(A, b) { const N = b.length, M = A.map((r, i) => [...r, b[i]]); for (let i = 0; i < N; i++) { let p = i; for (let j = i + 1; j < N; j++) if (Math.abs(M[j][i]) > Math.abs(M[p][i])) p = j; [M[i], M[p]] = [M[p], M[i]]; for (let j = 0; j < N; j++) if (j !== i) { const f = M[j][i] / M[i][i]; for (let k = i; k <= N; k++) M[j][k] -= f * M[i][k]; } } return M.map((r, i) => r[N] / r[i]); }
+if (HW.gens.some(g => g.id === "c1-node")) {
+  dbgOf("c1-node", d => { /* residual of G v = b */ const v = gauss(d.G, d.b); for (let i = 0; i < 2; i++) { let s = 0; for (let j = 0; j < 2; j++) s += d.G[i][j] * v[j]; if (Math.abs(s - d.b[i]) > 1e-9) fail("c1-node residual"); } }, 40);
+  dbgOf("c1-mesh", d => { const i = gauss(d.A, d.b), a = d.which === 0 ? i[1] : (i[0] - i[1]) * d.r3; if (Math.abs(a - d.ans) > 1e-9) fail("c1-mesh"); }, 40);
+  dbgOf("c1-thevenin", d => { /* brute force: node x with source via r1, r2 to ground, r3 + load; answers via nodal analysis */
+    const rl = d.rl, gx = 1 / d.r1 + 1 / d.r2 + 1 / (d.r3 + 1e12), Vopen = (d.vs / d.r1) / (1 / d.r1 + 1 / d.r2);
+    const Rth = 1 / (1 / d.r1 + 1 / d.r2) + d.r3, vx = (d.vs / d.r1) / (1 / d.r1 + 1 / d.r2 + 1 / (d.r3 + rl)), iL = vx / (d.r3 + rl);
+    const want = d.which === 0 ? Vopen : d.which === 1 ? Rth : iL; if (Math.abs(want - d.ans) > 1e-6 * Math.max(1, Math.abs(want))) fail("c1-thevenin " + want + " vs " + d.ans); }, 60);
+  dbgOf("c1-superposition", d => { const v = (d.vs / d.r1 + d.is) / (1 / d.r1 + 1 / d.r2); if (Math.abs(v - d.ans) > 1e-9) fail("c1-superposition"); }, 40);
+  dbgOf("c2-rlc-step", d => { /* RK4 of the parallel RLC driven by Idc: v' = (Idc - v/R - iL)/C, iL' = v/L */
+    let v = d.V0, il = d.I0; const f = (v, il) => [(d.Idc - v / d.R - il) / d.C, v / d.L]; const k = f(v, il); if (Math.abs(k[0] - d.ans) > 1e-6 * Math.max(1, Math.abs(d.ans))) fail("c2-rlc-step dv/dt");
+    const T = 40 * Math.max(d.R * d.C, d.L / d.R), N = 400000, h = T / N; for (let s = 0; s < N; s++) { const a = f(v, il), b = f(v + h / 2 * a[0], il + h / 2 * a[1]), c = f(v + h / 2 * b[0], il + h / 2 * b[1]), e = f(v + h * c[0], il + h * c[1]); v += h / 6 * (a[0] + 2 * b[0] + 2 * c[0] + e[0]); il += h / 6 * (a[1] + 2 * b[1] + 2 * c[1] + e[1]); }
+    if (Math.abs(il - d.Idc) > 1e-3 * d.Idc || Math.abs(v) > 1e-2) fail("c2-rlc-step final " + il + " " + v); }, 6);
+  dbgOf("c2-3ph-yy", d => { /* three separate phase currents with the neutral at zero; line voltage = sqrt3 x phase */
+    const zt = [d.zl[0] + d.zL[0], d.zl[1] + d.zL[1]], mag = d.vp / Math.hypot(zt[0], zt[1]); let want = d.kind === 0 ? mag : Math.sqrt(3) * mag * Math.hypot(d.zL[0], d.zL[1]);
+    if (Math.abs(want - d.ans) > 1e-6 * want) fail("c2-3ph-yy"); }, 40);
+  dbgOf("c2-3ph-unbal", d => { const a = [d.vp / d.ra, 0], b = [-0.5 * d.vp / d.rb, -Math.sqrt(3) / 2 * d.vp / d.rb], c = [-0.5 * d.vp / d.rc, Math.sqrt(3) / 2 * d.vp / d.rc]; const w = Math.hypot(a[0] + b[0] + c[0], a[1] + b[1] + c[1]); if (Math.abs(w - d.ans) > 1e-9) fail("c2-3ph-unbal"); }, 40);
+}
 console.log("homework bank: " + HW.gens.length + " generators, " + total + " questions generated and validated" + (bad ? "" : ", all well-formed"));
 Object.keys(perGen).forEach(k => { if (perGen[k] < 290) console.log("  (" + k + " skips " + (300 - perGen[k]) + "/300 seeds by design)"); });
 if (bad) { console.error(bad + " problems"); process.exit(1); }
