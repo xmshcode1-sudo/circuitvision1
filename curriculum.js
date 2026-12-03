@@ -149,6 +149,7 @@
     { id: "simulink",   ar: "Simulink",               en: "Simulink",                step: 3, status: "build", href: "simulink.html" },
     { id: "exams",      ar: "الاختبارات",             en: "Exams",                   step: 4, status: "ok",    href: "exams.html" },
     { id: "plan",       ar: "خطة المذاكرة",           en: "Study Plan",              step: 4, status: "ok",    href: "plan.html" },
+    { id: "originals", ar: "أسئلة الملفات الأصلية",  en: "Original Assignment Questions", step: 4, status: "ok", href: "originals.html" },
     { id: "suggest",    ar: "الاقتراحات",             en: "Suggestions",             step: 1, status: "ok",    href: "suggest.html" },
     { id: "whatsapp",   ar: "قروب الأعضاء",            en: "Members Group",           step: 1, status: "ok",    href: "https://chat.whatsapp.com/HXS31WkWNVaFc2B2OfoF4u", external: true }
   ];
