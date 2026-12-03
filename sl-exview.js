@@ -24,7 +24,8 @@
   SL.exHTML = function (id) {
     var X = SL.examples && SL.examples[id]; if (!X || !X.length) return "";
     var rel = SL.forLesson ? SL.forLesson(id) || [] : [];
-    var h = '<p class="muted">أمثلة هذا الدرس نفسها مبنية في Simulink بمكتبة Specialized Power Systems وبنفس القيم: كل نموذج شُغّل هنا، والجدول يقارن جواب الدرس بنتيجة المحاكاة. افتح أي مثال في معمل Simulink وغيّر القيم بنفسك.</p>';
+    var sps = X.some(function (E) { return !E.model || (E.model.blocks || []).some(function (b) { return b.t === "powergui"; }); });
+    var h = '<p class="muted">' + (sps ? "أمثلة هذا الدرس نفسها مبنية في Simulink بمكتبة Specialized Power Systems وبنفس القيم" : "أمثلة هذا الدرس نفسها مبنية في Simulink ببلوكات المكتبة الأساسية وبنفس القيم") + ': كل نموذج شُغّل هنا، والجدول يقارن جواب الدرس بنتيجة المحاكاة. افتح أي مثال في معمل Simulink وغيّر القيم بنفسك.</p>';
     X.forEach(function (E, k) {
       h += '<div class="sl-ex card" data-k="' + k + '"><div class="sl-ex-h"><span class="sl-ex-n">مثال ' + (k + 1) + "</span><b>" + esc(E.t[0]) + '</b></div>' + E.txt.map(function (p) { return "<p>" + esc(p[0]) + "</p>"; }).join("") +
         '<div class="sl-ex-v"><p class="sl-wait">جاري تشغيل النموذج…</p></div><div class="sl-act"><a class="btn btn-ghost btn-sm" href="simulink.html#lab=' + id + "." + k + '">افتح في معمل Simulink</a></div></div>';
@@ -51,8 +52,8 @@
           if (v && typeof v[0] === "object") v = [v[0].re, v[0].im];
           rows.push([q, cx ? fmtC({ re: th[0], im: th[1] }) : fmtV(th), cx ? fmtC({ re: v[0], im: v[1] }) : fmtV(v), v && close(v, th)]);
         });
-        (E.at || []).forEach(function (a) { var port = sc ? sc[4].in.indexOf(a[0]) : 0, v = r.at(E.scope, port, 0, a[1]); rows.push([a[0] + " عند t = " + SL.fmt(a[1]) + " s", SL.fmt(a[2]), SL.fmt(v), Math.abs(v - a[2]) <= 0.015 * Math.max(Math.abs(a[2]), 0.02 * Math.abs(r.range(E.scope, port, 0, 0, r.stop, "max")) + 1e-12)]); });
-        Object.keys(E.disp || {}).forEach(function (q) { var d = E.disp[q], v = r.displays[d[0]] && r.displays[d[0]][0]; rows.push([q, SL.fmt(d[1]), SL.fmt(v), close(v, d[1])]); });
+        (E.at || []).forEach(function (a) { var sid = a[3] || E.scope, port = a[3] ? a[4] || 0 : sc ? sc[4].in.indexOf(a[0]) : 0, ch = a[5] || 0, v = r.at(sid, port, ch, a[1]); rows.push([a[0] + (a[3] ? "" : " عند t = " + SL.fmt(a[1]) + " s"), SL.fmt(a[2]), SL.fmt(v), Math.abs(v - a[2]) <= 0.015 * Math.max(Math.abs(a[2]), 0.05) + 1e-6]); });
+        Object.keys(E.disp || {}).forEach(function (q) { var d = E.disp[q], v = r.displays[d[0]] && r.displays[d[0]][d[2] || 0]; rows.push([q, SL.fmt(d[1]), SL.fmt(v), close(v, d[1])]); });
         if (rows.length) h += '<div style="overflow-x:auto"><table class="sl-tbl"><tr><th>القياس</th><th>جواب الدرس</th><th>Simulink</th><th></th></tr>' + rows.map(function (x) { return '<tr><td class="l" dir="ltr">' + esc(x[0]) + '</td><td class="v">' + esc(x[1]) + '</td><td class="v">' + esc(x[2]) + '</td><td class="' + (x[3] ? "ok" : "no") + '">' + (x[3] ? "✓" : "✗") + "</td></tr>"; }).join("") + "</table></div>";
       }
       box.innerHTML = h;
