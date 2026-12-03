@@ -241,12 +241,27 @@
       : '<div class="ex-opts" role="radiogroup">' + q.opts.map(function (o, k) { return '<button type="button" role="radio" aria-checked="' + (run.ans[run.i] === k) + '" class="ex-opt' + (run.ans[run.i] === k ? " sel" : "") + '" data-o="' + k + '"><span class="ex-l">' + "أبجد".charAt(k) + "</span><span>" + o.html + "</span></button>"; }).join("") + "</div>";
     root.innerHTML = '<div class="ex-bar card"><b>' + esc(run.E.title) + '</b><span class="ex-clock" id="ex-clock">' + mmss(left()) + '</span><span class="muted" id="ex-cnt">' + nAnswered() + " / " + n + ' مُجاب</span><button type="button" class="btn btn-ghost btn-sm" id="ex-quit">خروج</button></div>' +
       '<nav class="ex-nav" id="ex-navb" aria-label="الأسئلة">' + navHtml() + "</nav>" +
-      '<section class="card ex-q"><div class="ex-qn">السؤال ' + (run.i + 1) + " من " + n + (q.src ? ' <span class="ex-src">على نمط: ' + esc(q.src) + "</span>" : "") + '</div><div class="ex-qh">' + q.html + "</div>" + body +
+      '<section class="card ex-q"><div class="ex-qn">السؤال ' + (run.i + 1) + " من " + n + (q.src ? ' <span class="ex-src">على نمط: ' + esc(q.src) + "</span>" : "") + '</div><div class="ex-qh">' + q.html + "</div>" + body + padHtml() +
       '<div class="ex-act"><button type="button" class="btn btn-ghost" id="ex-prev"' + (run.i ? "" : " disabled") + '>السابق</button>' +
       (run.i < n - 1 ? '<button type="button" class="btn btn-primary" id="ex-next">التالي</button>' : "") + '<button type="button" class="btn ' + (run.i === n - 1 ? "btn-primary" : "btn-ghost") + '" id="ex-sub">سلّم الاختبار</button></div><p class="ex-msg" id="ex-msg" hidden></p></section>';
+    function padHtml() { return '<details class="ex-pad"' + (run.pad && run.pad[run.i] ? " open" : "") + '><summary>✏️ مسودة للحل بالقلم (لا تُصحَّح)</summary><div class="ex-pad-bar"><button type="button" class="btn btn-ghost" data-pen="pen">قلم</button><button type="button" class="btn btn-ghost" data-pen="eraser">ممحاة</button><button type="button" class="btn btn-ghost" id="ex-pad-clear">مسح الكل</button></div><canvas id="ex-pad" width="900" height="420" aria-label="مسودة"></canvas></details>'; }
+    function wirePad() {
+      var cv = document.getElementById("ex-pad"); if (!cv) return; run.pad = run.pad || {};
+      var cx = cv.getContext("2d"), tool = "pen", down = false, lx = 0, ly = 0, k = run.i, img = run.pad[k];
+      cx.lineCap = cx.lineJoin = "round";
+      function bg() { cx.save(); cx.globalCompositeOperation = "destination-over"; cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height); cx.restore(); }
+      if (img) { var im = new Image(); im.onload = function () { cx.drawImage(im, 0, 0); }; im.src = img; }
+      function pos(e) { var b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * cv.width / b.width, (e.clientY - b.top) * cv.height / b.height]; }
+      function save() { run.pad[k] = cv.toDataURL("image/png"); }
+      cv.onpointerdown = function (e) { down = true; cv.setPointerCapture(e.pointerId); var q = pos(e); lx = q[0]; ly = q[1]; cx.beginPath(); cx.arc(lx, ly, 1, 0, 7); cx.fillStyle = "#0f172a"; if (tool === "pen") cx.fill(); e.preventDefault(); };
+      cv.onpointermove = function (e) { if (!down) return; var q = pos(e); cx.globalCompositeOperation = tool === "pen" ? "source-over" : "destination-out"; cx.strokeStyle = "#0f172a"; cx.lineWidth = tool === "pen" ? 3 * (e.pressure && e.pressure !== 0.5 ? 0.6 + e.pressure : 1) : 26; cx.beginPath(); cx.moveTo(lx, ly); cx.lineTo(q[0], q[1]); cx.stroke(); lx = q[0]; ly = q[1]; e.preventDefault(); };
+      cv.onpointerup = cv.onpointercancel = function () { if (down) { down = false; save(); } };
+      root.querySelectorAll("[data-pen]").forEach(function (b) { b.onclick = function () { tool = b.dataset.pen; root.querySelectorAll("[data-pen]").forEach(function (x) { x.classList.toggle("btn-primary", x === b); }); }; });
+      document.getElementById("ex-pad-clear").onclick = function () { cx.clearRect(0, 0, cv.width, cv.height); delete run.pad[k]; };
+    }
     function wireNav() { root.querySelectorAll("[data-go]").forEach(function (b) { b.onclick = function () { run.i = +b.dataset.go; draw(); }; }); }
     root.querySelectorAll("[data-o]").forEach(function (b) { b.onclick = function () { run.ans[run.i] = +b.dataset.o; if (run.i < n - 1) { run.i++; } draw(); }; });
-    wireNav();
+    wireNav(); wirePad();
     var inp = document.getElementById("ex-in");
     if (inp) {
       inp.oninput = function () { run.ans[run.i] = inp.value; document.getElementById("ex-navb").innerHTML = navHtml(); wireNav(); document.getElementById("ex-cnt").textContent = nAnswered() + " / " + n + " مُجاب"; };
