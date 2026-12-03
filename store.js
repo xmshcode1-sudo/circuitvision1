@@ -21,7 +21,9 @@
       notebook: [],                // [{ id, title, type, lesson, project, body, createdAt, updatedAt }] newest first
       portfolio: {},               // { headline, about, links: [{ label, url }] }
       labs: {},                    // lessonId -> { steps: { i: true }, answers: { i: value }, completedAt }
-      challenges: { best: {}, runs: [], daily: {} } // best: "mode:level" -> {score, at}; runs: last 30; daily: date -> {score}
+      challenges: { best: {}, runs: [], daily: {} }, // best: "mode:level" -> {score, at}; runs: last 30; daily: date -> {score}
+      exams: [],                   // [{ id, title, kind, course, score, total, dur, at }] newest first, max 200 (exams.html)
+      plans: {}                    // courseId -> { exam: "YYYY-MM-DD", start, done: { lessonId: true } } (plan.html)
     };
   }
 
@@ -59,6 +61,7 @@
 
   var api = {
     get: load,
+    patch: function (f) { var d = load(); f(d); save(d); return d; },
     onSave: function (f) { saveHooks.push(f); },
     importData: function (d) { // replace everything with a snapshot (e.g. from the student's account)
       if (!d || d.version !== 1) return false;

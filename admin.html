@@ -17,6 +17,13 @@
   .ad-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
   .ad-tabs button { padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--fg-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
   .ad-tabs button[aria-selected="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .ad-live b { color: #1f9d55; } .ad-h3 { font-size: 15px; margin: 16px 0 8px; }
+  .ad-online { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .ad-online li { display: flex; gap: 10px; align-items: center; } .ad-online i { width: 9px; height: 9px; border-radius: 50%; background: #1f9d55; box-shadow: 0 0 8px #1f9d55; }
+  td.ok { color: #1f9d55; font-weight: 600; } td.mid { color: #c98a00; font-weight: 600; } td.bad { color: #e5484d; font-weight: 600; }
+  .ad-chart.ad-chart-h { grid-template-columns: repeat(24, 1fr); gap: 3px; } .ad-chart-h > div { min-width: 0; } .ad-chart-h span { font-size: 10.5px; }
+  .ad-sug { border-top: 1px solid var(--line); padding: 12px 0; } .ad-sug:first-child { border-top: 0; } .ad-sug.new { border-inline-start: 3px solid var(--blue); padding-inline-start: 12px; }
+  .ad-sug-h { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 14px; } .ad-sug p { margin: 8px 0; white-space: pre-wrap; line-height: 1.75; }
+  .ad-pill { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: rgba(47,123,255,.13); color: var(--blue); } .ad-stars { color: #f5a524; } .ad-sug-a { display: flex; gap: 6px; flex-wrap: wrap; }
   .ad-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
   .ad-stat { padding: 16px; display: grid; gap: 4px; }
   .ad-stat b { font-family: var(--font-display); font-size: 28px; direction: ltr; justify-self: start; }
@@ -112,7 +119,7 @@
   "use strict";
   CV.shell.init({ active: "" });
   var C = CV.cloud, root = document.getElementById("ad-root"), db = null;
-  var tab = "stats", users = [], courses = [], qText = "", fil = "all", isOwner = false, staffIds = [], ownerIds = [];
+  var tab = "stats", users = [], courses = [], qText = "", fil = "all", isOwner = false, staffIds = [], ownerIds = [], sugNew = 0, liveT = 0;
   try { tab = sessionStorage.getItem("cv.admin.tab") || "stats"; } catch (e) {}
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function date(s, time) { if (!s) return "—"; try { return new Date(s).toLocaleString("ar-SA-u-ca-gregory-nu-latn", time ? { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" } : { year: "numeric", month: "short", day: "numeric" }); } catch (e) { return String(s).slice(0, 10); } }
@@ -130,14 +137,16 @@
   function frame(inner) {
     var T = [["stats", "نظرة عامة"], ["users", "المستخدمون والاشتراكات"], ["courses", "المقررات والأسعار"], ["payments", "المدفوعات"], ["ann", "الإعلانات"], ["pages", "الصفحات"]];
     if (!C.subscriptionsOn()) T = T.filter(function (x) { return x[0] !== "courses" && x[0] !== "payments"; }).map(function (x) { return x[0] === "users" ? ["users", "المستخدمون"] : x; });
+    if (isOwner) T.splice(1, 0, ["live", "المتابعة المباشرة"], ["sug", "الاقتراحات" + (sugNew ? " (" + sugNew + " جديد)" : "")]);
     if (!T.some(function (x) { return x[0] === tab; })) tab = "stats";
     root.innerHTML = '<header class="ad-head"><div><h1>لوحة الإدارة</h1><p>تتحكم هنا في الحسابات والاشتراكات والأسعار والإعلانات. كل عملية يتحقق منها الخادم بأنك المدير.</p></div></header>' +
       '<div class="ad-tabs" role="tablist">' + T.map(function (t) { return '<button type="button" role="tab" data-tab="' + t[0] + '" aria-selected="' + (t[0] === tab) + '">' + t[1] + '</button>'; }).join("") + '</div><div id="ad-body">' + inner + '</div>';
     root.querySelectorAll("[data-tab]").forEach(function (b) { b.onclick = function () { tab = b.dataset.tab; try { sessionStorage.setItem("cv.admin.tab", tab); } catch (e) {} show(); }; });
   }
   function show() {
+    clearInterval(liveT);
     frame('<p class="muted">جارٍ التحميل…</p>');
-    ({ stats: stats, users: usersTab, courses: coursesTab, payments: paymentsTab, ann: annTab, pages: pagesTab })[tab]();
+    ({ live: liveTab, sug: sugTab, stats: stats, users: usersTab, courses: coursesTab, payments: paymentsTab, ann: annTab, pages: pagesTab })[tab]();
   }
   function body(html) { var b = document.getElementById("ad-body"); if (b) b.innerHTML = html; return b; }
   function fail(e) { body('<p class="ad-msg bad">' + esc(rpcErr(e)) + '</p>'); }
@@ -302,6 +311,66 @@
     });
   }
 
+  /* ---------- owner only: live activity, exams, video views ---------- */
+  function hbar(rows, lab) {
+    var mx = Math.max.apply(null, rows.map(function (x) { return x.n; }).concat([1]));
+    return '<div class="ad-chart ad-chart-h" role="img" aria-label="' + lab + '">' + rows.map(function (x) { return '<div><i style="height:' + Math.round(100 * x.n / mx) + '%"></i><b>' + (x.n || "") + '</b><span>' + x.l + '</span></div>'; }).join("") + '</div>';
+  }
+  function pcls(p) { return p >= 85 ? "ok" : p >= 60 ? "mid" : "bad"; }
+  function lname(id) { var t = ""; (CV.courses || []).forEach(function (c) { c.chapters.forEach(function (ch) { ch.lessons.forEach(function (l, i) { if (l.id === id) t = ch.ar + " · الدرس " + (i + 1); }); }); }); return t; }
+  function vname(r) {
+    var m = /^(slx-|ml-)?(.+)$/.exec(r), pre = m[1] === "slx-" ? "أمثلة Simulink · " : m[1] === "ml-" ? "MATLAB · " : "", ln = lname(m[2]);
+    if (/^sl-\d+$/.test(r)) return "Simulink · الدرس " + r.slice(3);
+    if (/^(c|c2)?lab\d+$|^clab-|^logic-lab/.test(r)) return "المعمل · " + r;
+    return ln ? pre + ln : r;
+  }
+  var CN2 = { "circuits-1": "الدوائر الكهربائية 1", "circuits-2": "الدوائر الكهربائية 2", "logic-design": "التصميم المنطقي", "signals-systems": "تحليل الإشارات والنظم", sps: "دروس Simulink", intro: "أساسيات MATLAB", all: "شامل" };
+  function cname2(id) { var c = cname(id); return c === id ? CN2[id] || id : c; }
+  function liveTab() {
+    C.ownerDashboard().then(function (d) {
+      sugNew = d.suggestions_new || 0;
+      var hr = (d.hourly || []).map(function (x) { var t = new Date(x.h); return { n: x.n, l: t.getHours() }; });
+      var E = d.exams || {}, V = d.videos || {};
+      var kname = { course: "مواد", simulink: "Simulink", matlab: "MATLAB" };
+      body('<p class="muted" style="font-size:13px">لك وحدك كمالك المنصة. تتحدث الصفحة كل 30 ثانية · آخر تحديث ' + date(d.now, true) + '</p>' +
+        '<div class="ad-stats">' +
+        '<div class="card ad-stat ad-live"><b>' + (d.online || []).length + '</b><span>متصل الآن</span></div>' +
+        '<div class="card ad-stat"><b>' + (hr.length ? hr[hr.length - 1].n : 0) + '</b><span>حساب نشط هذه الساعة</span></div>' +
+        '<div class="card ad-stat"><b>' + (d.today || 0) + '</b><span>حساب دخل اليوم</span></div>' +
+        '<div class="card ad-stat"><b>' + (d.week || 0) + '</b><span>حساب نشط آخر 7 أيام</span></div>' +
+        '<div class="card ad-stat"><b>' + (E.n || 0) + '</b><span>اختبار مُسلّم</span></div>' +
+        '<div class="card ad-stat"><b>' + (E.avg == null ? "—" : E.avg + "%") + '</b><span>متوسط درجات الاختبارات</span></div>' +
+        '<div class="card ad-stat"><b>' + (V.n || 0) + '</b><span>مشاهدة مقطع (اليوم ' + (V.today || 0) + ')</span></div>' +
+        '<div class="card ad-stat"><b>' + (V.viewers || 0) + '</b><span>طالب شاهد المقاطع</span></div></div>' +
+        '<section class="card ad-sec"><h2>المتصلون الآن</h2>' + ((d.online || []).length ? '<ul class="ad-online">' + d.online.map(function (o) { return '<li><i></i><b>' + esc(o.name) + '</b><span class="muted">' + esc(o.page || "") + '</span></li>'; }).join("") + '</ul>' : '<p class="muted">لا أحد متصل الآن.</p>') + '</section>' +
+        '<section class="card ad-sec"><h2>الحسابات النشطة في كل ساعة: آخر 24 ساعة</h2>' + hbar(hr, "عدد الحسابات النشطة لكل ساعة") + '<p class="muted" style="font-size:12.5px">الرقم تحت كل عمود هو الساعة بتوقيت جهازك؛ الحساب يُحسب نشطًا إذا فتح المنصة خلال تلك الساعة.</p></section>' +
+        '<section class="card ad-sec"><h2>الاختبارات</h2>' + (E.n ? '<p class="muted">' + E.n + ' اختبار من ' + E.students + ' طالب · المتوسط العام ' + E.avg + '%</p>' +
+          '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>النوع</th><th>المادة</th><th>عدد المحاولات</th><th>المتوسط</th></tr></thead><tbody>' + (E.by || []).map(function (x) { return '<tr><td>' + (kname[x.kind] || x.kind) + '</td><td>' + esc(cname2(x.course)) + '</td><td>' + x.n + '</td><td class="' + pcls(x.avg) + '">' + x.avg + '%</td></tr>'; }).join("") + '</tbody></table></div>' +
+          '<h3 class="ad-h3">أكثر الاختبارات</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>الاختبار</th><th>المحاولات</th><th>المتوسط</th></tr></thead><tbody>' + (E.top || []).map(function (x) { return '<tr><td>' + esc(x.title) + '</td><td>' + x.n + '</td><td class="' + pcls(x.avg) + '">' + x.avg + '%</td></tr>'; }).join("") + '</tbody></table></div>' +
+          '<h3 class="ad-h3">الطلاب</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>الطالب</th><th>الاختبارات</th><th>متوسطه</th><th>آخر اختبار</th></tr></thead><tbody>' + (E.students_list || []).map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td>' + x.n + '</td><td class="' + pcls(x.avg) + '">' + x.avg + '%</td><td>' + date(x.last, true) + '</td></tr>'; }).join("") + '</tbody></table></div>' +
+          '<h3 class="ad-h3">آخر النتائج</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>الطالب</th><th>الاختبار</th><th>الدرجة</th><th>الوقت</th><th>التاريخ</th></tr></thead><tbody>' + (E.recent || []).map(function (x) { var p = Math.round(100 * x.score / x.total); return '<tr><td>' + esc(x.name) + '</td><td>' + esc(x.title) + '</td><td class="' + pcls(p) + '">' + x.score + ' / ' + x.total + ' (' + p + '%)</td><td>' + Math.round(x.dur / 60) + ' د</td><td>' + date(x.at, true) + '</td></tr>'; }).join("") + '</tbody></table></div>'
+          : '<p class="muted">ما سلّم أحد اختبارًا بعد.</p>') + '</section>' +
+        '<section class="card ad-sec"><h2>مشاهدات المقاطع</h2><p class="muted">' + (V.n || 0) + ' مشاهدة · آخر 7 أيام ' + (V.d7 || 0) + ' · اليوم ' + (V.today || 0) + ' (المشاهدة تُحسب مرة لكل طالب لكل مقطع كل 30 دقيقة)</p>' +
+          ((V.top || []).length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>المقطع</th><th>المشاهدات</th><th>عدد الطلاب</th></tr></thead><tbody>' + V.top.map(function (x) { return '<tr><td>' + esc(vname(x.ref)) + '</td><td>' + x.n + '</td><td>' + x.u + '</td></tr>'; }).join("") + '</tbody></table></div>' : '') + '</section>');
+      var tb = document.querySelector('[data-tab="sug"]'); if (tb) tb.textContent = "الاقتراحات" + (sugNew ? " (" + sugNew + " جديد)" : "");
+    }, fail);
+    clearInterval(liveT); liveT = setInterval(function () { if (tab === "live" && document.visibilityState === "visible") liveTab(); }, 30000);
+  }
+  function sugTab() {
+    var KN = { idea: "فكرة", problem: "مشكلة", content: "طلب محتوى", other: "رأي عام" };
+    C.ownerSuggestions().then(function (rows) {
+      sugNew = rows.filter(function (r) { return !r.read; }).length;
+      var avgR = rows.filter(function (r) { return r.rating; }), av = avgR.length ? (avgR.reduce(function (a, r) { return a + r.rating; }, 0) / avgR.length).toFixed(1) : null;
+      var b = body('<p class="muted" style="font-size:13px">الاقتراحات تصلك أنت فقط؛ المساعدون لا يرونها.</p><div class="ad-stats"><div class="card ad-stat"><b>' + rows.length + '</b><span>اقتراح</span></div><div class="card ad-stat"><b>' + sugNew + '</b><span>جديد لم تقرأه</span></div>' + (av ? '<div class="card ad-stat"><b>' + av + ' ★</b><span>متوسط تقييم المنصة (' + avgR.length + ' تقييم)</span></div>' : '') + '</div>' +
+        '<section class="card ad-sec">' + (rows.length ? rows.map(function (r) {
+          return '<div class="ad-sug' + (r.read ? '' : ' new') + '"><div class="ad-sug-h"><b>' + esc(r.name) + '</b><span class="ad-pill">' + (KN[r.kind] || r.kind) + '</span>' + (r.rating ? '<span class="ad-stars">' + "★★★★★".slice(0, r.rating) + '</span>' : '') + '<span class="muted">' + date(r.at, true) + (r.page ? ' · من ' + esc(r.page) : '') + '</span></div><p>' + esc(r.body) + '</p><div class="ad-sug-a"><button type="button" class="btn btn-ghost btn-sm" data-rd="' + r.id + '" data-v="' + (!r.read) + '">' + (r.read ? 'علّمه غير مقروء' : 'علّمه مقروء') + '</button><button type="button" class="btn btn-ghost btn-sm" data-sd="' + r.id + '">حذف</button><a class="btn btn-ghost btn-sm" href="mailto:' + esc(r.email) + '">رد بالبريد</a></div></div>';
+        }).join("") : '<p class="muted">لا توجد اقتراحات بعد.</p>') + '</section>');
+      var tb = document.querySelector('[data-tab="sug"]'); if (tb) tb.textContent = "الاقتراحات" + (sugNew ? " (" + sugNew + " جديد)" : "");
+      b.querySelectorAll("[data-rd]").forEach(function (x) { x.onclick = function () { x.disabled = true; C.markSuggestion(+x.dataset.rd, x.dataset.v === "true").then(sugTab, fail); }; });
+      b.querySelectorAll("[data-sd]").forEach(function (x) { x.onclick = function () { confirmBtn(x, "تأكيد الحذف", function () { C.deleteSuggestion(+x.dataset.sd).then(sugTab, fail); }); }; });
+    }, fail);
+  }
+
   function annTab() {
     db.from("announcements").select("id,body,active,created_at").order("created_at", { ascending: false }).then(function (r) {
       if (r.error) return fail(r.error);
@@ -323,6 +392,7 @@
     if (!client || !a) return;
     if (!a.admin) { root.innerHTML = '<section class="card cv-lock"><h2>هذه الصفحة لمدير المنصة فقط</h2><p>إذا كنت المدير فادخل ببريد الإدارة بعد تأكيده.</p><div class="cv-lock-cta"><a class="btn btn-ghost" href="dashboard.html">لوحة الطالب</a></div></section>'; return; }
     db = client; courses = a.courses || []; isOwner = !!a.owner;
+    if (isOwner) C.ownerSuggestions().then(function (r) { sugNew = r.filter(function (x) { return !x.read; }).length; if (sugNew) { var t = document.querySelector('[data-tab="sug"]'); if (t) t.textContent = "الاقتراحات (" + sugNew + " جديد)"; } }, function () {});
     show();
   });
 })();

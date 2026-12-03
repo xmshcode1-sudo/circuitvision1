@@ -147,6 +147,9 @@
     { id: "lab2",       ar: "معمل الدوائر 2",         en: "Circuits 2 Lab",          step: 3, status: "build", href: "lab2.html" },
     { id: "matlab",     ar: "MATLAB",                 en: "MATLAB",                  step: 3, status: "build", href: "matlab.html" },
     { id: "simulink",   ar: "Simulink",               en: "Simulink",                step: 3, status: "build", href: "simulink.html" },
+    { id: "exams",      ar: "الاختبارات",             en: "Exams",                   step: 4, status: "ok",    href: "exams.html" },
+    { id: "plan",       ar: "خطة المذاكرة",           en: "Study Plan",              step: 4, status: "ok",    href: "plan.html" },
+    { id: "suggest",    ar: "الاقتراحات",             en: "Suggestions",             step: 1, status: "ok",    href: "suggest.html" },
     { id: "whatsapp",   ar: "قروب الأعضاء",            en: "Members Group",           step: 1, status: "ok",    href: "https://chat.whatsapp.com/HXS31WkWNVaFc2B2OfoF4u", external: true }
   ];
 

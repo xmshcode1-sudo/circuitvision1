@@ -315,7 +315,31 @@
   function flush() { if (!pendingPush || !api.autoSync()) return; pendingPush = false; clearTimeout(syncT); api.pushProgress(CV.store.get()).then(function () { api.lastPush = new Date(); }, function () { pendingPush = true; }); }
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") flush(); });
   window.addEventListener("pagehide", flush);
+  /* the exam results, suggestions and the owner's live panel (supabase: exam_results, suggestions, cv_ping, cv_event, owner_dashboard) */
+  api.saveExam = function (r) {
+    return ready().then(function (c) { if (!c || !user) return null; return c.from("exam_results").insert({ user_id: user.id, exam_id: r.exam_id, title: r.title, kind: r.kind, course: r.course, score: r.score, total: r.total, duration_s: r.duration_s, detail: r.detail || {} }); }).then(err);
+  };
+  api.myExams = function () {
+    return ready().then(function (c) { if (!c || !user) return { data: [] }; return c.from("exam_results").select("exam_id,title,kind,course,score,total,duration_s,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(200); }).then(err).then(function (r) { return r.data || []; });
+  };
+  api.suggest = function (s) {
+    return ready().then(function (c) { if (!c || !user) throw new Error("not signed in"); return c.from("suggestions").insert({ user_id: user.id, kind: s.kind, body: s.body, rating: s.rating || null, page: s.page || null }); }).then(err);
+  };
+  api.ownerDashboard = function () { return ready().then(function (c) { return c.rpc("owner_dashboard"); }).then(err).then(function (r) { return r.data; }); };
+  api.ownerSuggestions = function () { return ready().then(function (c) { return c.rpc("owner_suggestions"); }).then(err).then(function (r) { return r.data || []; }); };
+  api.markSuggestion = function (id, read) { return ready().then(function (c) { return c.from("suggestions").update({ read_at: read ? new Date().toISOString() : null }).eq("id", id); }).then(err); };
+  api.deleteSuggestion = function (id) { return ready().then(function (c) { return c.from("suggestions").delete().eq("id", id); }).then(err); };
+  /* presence: a ping every minute while the page is visible (who is online now, and active accounts per hour) */
+  function ping() { if (!client || !user || document.visibilityState !== "visible") return; client.rpc("cv_ping", { p_page: PAGE + (location.hash || "").slice(0, 60) }).then(function () {}, function () {}); }
+  function startPing() { ping(); setInterval(ping, 60000); document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") ping(); }); }
+  /* video views: the first play of each video (the server keeps one view per student per video per 30 minutes) */
+  document.addEventListener("play", function (e) {
+    var v = e.target; if (!v || v.tagName !== "VIDEO" || !client || !user) return;
+    var src = v.currentSrc || v.getAttribute("src") || "", ref = decodeURIComponent(src.split("?")[0].split("/").pop() || "").replace(/\.mp4$/i, "");
+    if (!ref || v.dataset.cvViewed === ref) return; v.dataset.cvViewed = ref;
+    client.rpc("cv_event", { p_kind: "video", p_ref: ref.slice(0, 120) }).then(function () {}, function () {});
+  }, true);
   CV.cloud = api;
   gate();
-  if (configured()) ready();
+  if (configured()) ready().then(function (c) { if (c) startPing(); });
 })();

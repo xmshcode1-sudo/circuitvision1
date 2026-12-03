@@ -406,3 +406,8 @@ grant execute on function public.admin_users(text) to authenticated;
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('videos', 'videos', true, 52428800, array['video/mp4'])
 on conflict (id) do update set public = true, file_size_limit = 52428800, allowed_mime_types = array['video/mp4'];
+
+-- ===== exams_suggestions_activity (20261203) =====
+-- exam_results (students write/read their own), suggestions (students write; ONLY the owner reads), presence + user_hours (cv_ping),
+-- events (video views, cv_event), owner_dashboard() and owner_suggestions() (owner only, not assistants).
+-- Applied to the project through the Supabase migration "exams_suggestions_activity"; see that migration for the full SQL.
