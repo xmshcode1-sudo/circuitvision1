@@ -26,6 +26,8 @@
     var rel = SL.forLesson ? SL.forLesson(id) || [] : [];
     var sps = X.some(function (E) { return !E.model || (E.model.blocks || []).some(function (b) { return b.t === "powergui"; }); });
     var h = '<p class="muted">' + (sps ? "أمثلة هذا الدرس نفسها مبنية في Simulink بمكتبة Specialized Power Systems وبنفس القيم" : "أمثلة هذا الدرس نفسها مبنية في Simulink ببلوكات المكتبة الأساسية وبنفس القيم") + ': كل نموذج شُغّل هنا، والجدول يقارن جواب الدرس بنتيجة المحاكاة. افتح أي مثال في معمل Simulink وغيّر القيم بنفسك.</p>';
+    var vid = "slx-" + id, vd = CV.videoDur && CV.videoDur[vid];
+    if (vd && window.cvVideoUrl) h += '<div class="sl-vid"><video controls playsinline preload="none" poster="' + vid + '.jpg" src="' + cvVideoUrl(vid + ".mp4") + '"><track kind="subtitles" srclang="ar" label="العربية" src="' + vid + '.ar.vtt" default></video><span class="muted small">مقطع أمثلة الدرس في Simulink · المدة ' + vd + "</span></div>";
     X.forEach(function (E, k) {
       h += '<div class="sl-ex card" data-k="' + k + '"><div class="sl-ex-h"><span class="sl-ex-n">مثال ' + (k + 1) + "</span><b>" + esc(E.t[0]) + '</b></div>' + E.txt.map(function (p) { return "<p>" + esc(p[0]) + "</p>"; }).join("") +
         '<div class="sl-ex-v"><p class="sl-wait">جاري تشغيل النموذج…</p></div><div class="sl-act"><a class="btn btn-ghost btn-sm" href="simulink.html#lab=' + id + "." + k + '">افتح في معمل Simulink</a></div></div>';

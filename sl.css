@@ -14,6 +14,7 @@
 .sl-lab-card { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; padding: 16px 18px; border-color: color-mix(in srgb, var(--blue) 45%, var(--line)); }
 .sl-lab-card p { margin: 4px 0 0; color: var(--fg-2); }
 .sl-vid video { width: 100%; max-width: 880px; border-radius: 12px; background: #000; display: block; }
+#sl-ex-slot .sl-vid { margin: 8px 0 18px; display: grid; gap: 6px; }
 .sl-goals { margin: 0; padding-inline-start: 20px; color: var(--fg-2); line-height: 1.8; }
 .sl-sec { padding: 16px 18px; display: grid; gap: 10px; min-width: 0; }
 .sl-sec h2 { font-size: 18px; margin: 0; display: flex; gap: 10px; align-items: center; }
