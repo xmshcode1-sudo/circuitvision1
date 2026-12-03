@@ -326,7 +326,7 @@
     addHist(rec);
     var saved = CV.cloud && CV.cloud.configured && CV.cloud.configured() ? CV.cloud.saveExam({ exam_id: E.id, title: E.title, kind: E.kind, course: E.course, score: score, total: total, duration_s: dur, detail: { wrong: Object.keys(wrong) } }) : Promise.resolve();
     var weak = Object.keys(wrong).sort(function (a, b) { return wrong[b] - wrong[a]; });
-    var h = '<section class="card ex-res"><div class="ex-ring ' + pctCls(pct) + '"><b>' + pct + "%</b><span>" + score + " / " + total + "</span></div><div><h1>" + esc(E.title) + "</h1><p>" + (timeout ? "انتهى الوقت وسُلّم الاختبار تلقائيًا. " : "") +
+    var h = '<section class="card ex-res"><div class="ex-ring ' + pctCls(pct) + '"><b>' + pct + "%</b><span><bdi dir=\"ltr\">" + score + " / " + total + "</bdi></span></div><div><h1>" + esc(E.title) + "</h1><p>" + (timeout ? "انتهى الوقت وسُلّم الاختبار تلقائيًا. " : "") +
       (pct >= 85 ? "ممتاز! مستواك في هذا الجزء عالٍ." : pct >= 60 ? "جيد. راجع الأسئلة اللي أخطأت فيها تحت وترتفع درجتك." : "يحتاج مراجعة: ارجع للدروس المقترحة تحت ثم أعد الاختبار.") +
       '</p><p class="muted">الوقت: ' + mmss(dur * 1000) + ' · <span id="ex-saved">جارٍ الحفظ…</span></p><div class="ex-act"><a class="btn btn-primary" href="#run=' + encodeURIComponent(E.id) + '" id="ex-again">أعد الاختبار (أسئلة جديدة)</a><a class="btn btn-ghost" href="#">كل الاختبارات</a></div></div></section>';
     if (weak.length) h += '<section class="card ex-weak"><h2>ارجع لهذه الدروس</h2><ul>' + weak.slice(0, 8).map(function (id) {
