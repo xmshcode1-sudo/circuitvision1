@@ -18,20 +18,22 @@
   function examsOk() { return !!(CV.exams || window.CV_EXAMS_OK); }
 
   /* every item of a course in order: its lessons, then the chapter exam */
-  function itemsOf(c) {
+  function itemsOf(c, sel) {
     var out = [];
     c.chapters.forEach(function (ch) {
       var ls = ch.lessons.filter(function (l) { return l.published && CV.lessons[l.id]; });
+      if (!ls.length) return;
+      var all = ls; if (sel) ls = ls.filter(function (l) { return sel.indexOf(l.id) >= 0; });
       if (!ls.length) return;
       ls.forEach(function (l, i) { out.push({ k: "l:" + l.id, t: "lesson", id: l.id, title: ch.ar + " · الدرس " + (i + 1), sub: (CV.lessons[l.id].ar || l.en || "") }); });
       out.push({ k: "e:" + ch.id, t: "exam", id: "c:" + ch.id, title: "اختبار الفصل: " + ch.ar, sub: "اختبار قصير بوقت، من أسئلة دروس الفصل" });
     });
     return out;
   }
-  function build(cid, examDate, from) {
+  function build(cid, examDate, from, sel) {
     var c = course(cid), start = from || today(), end = parse(examDate), n = days(start, end);
     if (n < 1) return null;
-    var items = itemsOf(c).filter(function (it) { return it.t !== "lesson" || !lessonDone(it.id); });
+    var items = itemsOf(c, sel).filter(function (it) { return it.t !== "lesson" || !lessonDone(it.id); });
     var review = n >= 6 ? 2 : n >= 3 ? 1 : 0, study = Math.max(1, n - review), plan = [];
     for (var d = 0; d < study; d++) plan.push([]);
     var per = items.length / study;
@@ -41,10 +43,27 @@
     if (review === 2) { plan.push([fin[0]]); plan.push([fin[1], { k: "r:sl", t: "exam", id: "s:" + cid, title: "اختبار Simulink للمادة", sub: "قراءة نماذج أمثلة الدروس" }]); }
     else if (review === 1) plan.push(fin);
     else plan[plan.length - 1] = plan[plan.length - 1].concat(fin);
-    return { exam: examDate, start: iso(start), days: plan, done: {} };
+    return { exam: examDate, start: iso(start), days: plan, done: {}, sel: sel || null };
   }
   function itemDone(p, it) { return !!p.done[it.k] || (it.t === "lesson" && lessonDone(it.id)); }
 
+  function selHtml(cid) {
+    var c = course(cid); if (!c) return "";
+    return '<details class="pl-sel"><summary>الدروس المطلوبة في الاختبار <span id="pl-selcnt"></span></summary><div class="pl-selbar"><button type="button" class="btn btn-ghost" id="pl-all">تحديد الكل</button><button type="button" class="btn btn-ghost" id="pl-none">إلغاء الكل</button></div><div class="pl-selbody">' +
+      c.chapters.map(function (ch) {
+        var ls = ch.lessons.filter(function (l) { return l.published && CV.lessons[l.id]; }); if (!ls.length) return "";
+        return '<fieldset class="pl-ch"><legend><label><input type="checkbox" data-pch="' + ch.id + '" checked> ' + esc(ch.ar) + "</label></legend>" +
+          ls.map(function (l, i) { return '<label class="pl-ls"><input type="checkbox" data-pl="' + l.id + '" data-in="' + ch.id + '" checked> <span>' + (i + 1) + ". " + esc(CV.lessons[l.id].ar || l.en || "") + "</span></label>"; }).join("") + "</fieldset>";
+      }).join("") + "</div></details>";
+  }
+  function pickedSel() { var a = [], all = root.querySelectorAll("[data-pl]"); all.forEach(function (b) { if (b.checked) a.push(b.dataset.pl); }); return a.length === all.length ? null : a; }
+  function wireSel() {
+    var cnt = function () { var all = root.querySelectorAll("[data-pl]"), on = root.querySelectorAll("[data-pl]:checked"), e = document.getElementById("pl-selcnt"); if (e) e.textContent = "(" + on.length + " من " + all.length + ")"; };
+    root.querySelectorAll("[data-pl]").forEach(function (b) { b.onchange = function () { var ch = root.querySelectorAll('[data-in="' + b.dataset.in + '"]'), on = root.querySelectorAll('[data-in="' + b.dataset.in + '"]:checked'), h = root.querySelector('[data-pch="' + b.dataset.in + '"]'); h.checked = on.length === ch.length; h.indeterminate = on.length > 0 && on.length < ch.length; cnt(); }; });
+    root.querySelectorAll("[data-pch]").forEach(function (h) { h.onchange = function () { root.querySelectorAll('[data-in="' + h.dataset.pch + '"]').forEach(function (b) { b.checked = h.checked; }); cnt(); }; });
+    var set = function (v) { return function () { root.querySelectorAll("[data-pl],[data-pch]").forEach(function (b) { b.checked = v; b.indeterminate = false; }); cnt(); }; };
+    document.getElementById("pl-all").onclick = set(true); document.getElementById("pl-none").onclick = set(false); cnt();
+  }
   var cur = null;
   function plans() { return S.get().plans || {}; }
   function save(cid, p) { S.patch(function (d) { d.plans = d.plans || {}; if (p) d.plans[cid] = p; else delete d.plans[cid]; }); }
@@ -54,20 +73,23 @@
     if (!cur || !P[cur]) cur = ids[0] || null;
     var h = '<header class="pl-head"><h1>خطة المذاكرة</h1><p>اختر المادة وحدد موعد اختبارك، والمنصة توزّع عليك الدروس اللي ما خلصتها يومًا بيوم، وتحط اختبار كل فصل بعد دروسه، وتخلي آخر الأيام للاختبار الشامل والمراجعة.</p></header>';
     h += '<section class="card pl-new"><h2>' + (ids.length ? "خطة لمادة ثانية" : "سوّ خطتك") + '</h2><form id="pl-form"><label>المادة<select id="pl-c">' + COURSES.map(function (c) { return '<option value="' + c.id + '">' + esc(c.ar) + "</option>"; }).join("") + '</select></label>' +
-      '<label>موعد الاختبار<input type="date" id="pl-d" required min="' + iso(new Date(today().getTime() + DAY)) + '"></label><button class="btn btn-primary" type="submit">أنشئ الخطة</button></form><p class="pl-msg" id="pl-msg" hidden></p></section>';
+      '<label>موعد الاختبار<input type="date" id="pl-d" required min="' + iso(new Date(today().getTime() + DAY)) + '"></label><button class="btn btn-primary" type="submit">أنشئ الخطة</button><div id="pl-selw" class="pl-selw">' + selHtml(COURSES[0] && COURSES[0].id) + '</div></form><p class="pl-msg" id="pl-msg" hidden></p></section>';
     if (ids.length) {
       h += '<div class="pl-tabs" role="tablist">' + ids.map(function (k) { var left = days(today(), parse(P[k].exam)); return '<button type="button" role="tab" data-c="' + k + '" aria-selected="' + (k === cur) + '">' + esc(course(k).ar) + ' <span>' + (left > 0 ? "باقي " + left + " يوم" : left === 0 ? "اليوم!" : "انتهى") + "</span></button>"; }).join("") + "</div>";
       h += planHTML(cur, P[cur]);
     }
     root.innerHTML = h;
+    wireSel();
+    document.getElementById("pl-c").onchange = function () { document.getElementById("pl-selw").innerHTML = selHtml(this.value); wireSel(); };
     document.getElementById("pl-form").onsubmit = function (e) {
-      e.preventDefault(); var cid = document.getElementById("pl-c").value, d = document.getElementById("pl-d").value, m = document.getElementById("pl-msg");
-      var p = d && build(cid, d); if (!p) { m.hidden = false; m.textContent = "اختر موعدًا بعد اليوم."; return; }
+      e.preventDefault(); var cid = document.getElementById("pl-c").value, d = document.getElementById("pl-d").value, m = document.getElementById("pl-msg"), sel = pickedSel();
+      if (sel && !sel.length) { m.hidden = false; m.textContent = "اختر درسًا واحدًا على الأقل."; return; }
+      var p = d && build(cid, d, null, sel); if (!p) { m.hidden = false; m.textContent = "اختر موعدًا بعد اليوم."; return; }
       save(cid, p); cur = cid; draw();
     };
     root.querySelectorAll("[data-c]").forEach(function (b) { b.onclick = function () { cur = b.dataset.c; draw(); }; });
     root.querySelectorAll("[data-chk]").forEach(function (b) { b.onchange = function () { var p = plans()[cur]; p.done[b.dataset.chk] = b.checked; save(cur, p); draw(); }; });
-    var rp = document.getElementById("pl-re"); if (rp) rp.onclick = function () { var p = plans()[cur], np = build(cur, p.exam); if (np) { np.done = p.done; save(cur, np); draw(); } };
+    var rp = document.getElementById("pl-re"); if (rp) rp.onclick = function () { var p = plans()[cur], np = build(cur, p.exam, null, p.sel); if (np) { np.done = p.done; save(cur, np); draw(); } };
     var dl = document.getElementById("pl-del"); if (dl) dl.onclick = function () { if (!dl.dataset.armed) { dl.dataset.armed = 1; dl.textContent = "تأكيد حذف الخطة"; return; } save(cur, null); cur = null; draw(); };
     var t = root.querySelector(".pl-day.today"); if (t && !draw.scrolled) { draw.scrolled = 1; t.scrollIntoView({ block: "center" }); }
   }
