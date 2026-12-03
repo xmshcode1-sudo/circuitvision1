@@ -153,23 +153,23 @@
       var ids = ch.lessons.filter(function (l) { return l.published && CV.lessons[l.id]; }).map(function (l) { return l.id; }), nq = quizQs(ids).length, ng = hwFor(ids).length, n = nq + ng;
       all = all.concat(ids);
       if (n >= 3) EXAMS.push({ id: "c:" + ch.id, kind: "course", course: c.id, title: "اختبار الفصل: " + ch.ar, n: Math.min(n, 15), sec: ng ? 100 : 75, build: function (rnd) { return mixed(ids, Math.min(n, 15), rnd); } });
-      if (ng >= 3) EXAMS.push({ id: "h:" + ch.id, kind: "hw", course: c.id, title: "بنمط الواجبات: " + ch.ar, n: Math.min(ng * 2, 10), sec: 150, build: function (rnd) { return hwPick(hwFor(ids), Math.min(ng * 2, 10), rnd); } });
     });
     var nAll = quizQs(all).length, gAll = hwFor(all).length;
     if (nAll + gAll >= 10) EXAMS.push({ id: "c:" + c.id + ":all", kind: "course", course: c.id, title: "الاختبار الشامل: " + c.ar, n: Math.min(nAll + gAll, 25), sec: gAll ? 100 : 75, big: true, build: function (rnd) { return mixed(all, Math.min(nAll + gAll, 25), rnd); } });
-    if (gAll >= 6) EXAMS.push({ id: "h:" + c.id + ":all", kind: "hw", course: c.id, title: "أسئلة بنمط الواجبات والتتوريال: شامل", n: Math.min(gAll * 2, 20), sec: 150, big: true, build: function (rnd) { return hwPick(hwFor(all), Math.min(gAll * 2, 20), rnd); } });
   });
   /* the questions of the student's own files (orig-data.js): image questions, graded by the student against the file's solution */
   var ORIG = CV.orig || [];
   function oq(it) { return { key: it.id, lesson: it.lesson, kind: "img", html: "", imgs: it.q, sols: it.s, src: it.src, oid: it.id }; }
   function origPick(items, n, rnd) { return shuffle(items, rnd).slice(0, n).map(oq); }
+  /* one exam per lesson: the questions of the student's own tutorial / homework files for that lesson + the same kinds of problems with new numbers */
   COURSES.forEach(function (c) {
-    var all = [];
     c.chapters.forEach(function (ch) {
-      var ids = ch.lessons.map(function (l) { return l.id; }), its = ORIG.filter(function (o) { return ids.indexOf(o.lesson) >= 0; }); all = all.concat(its);
-      if (its.length >= 2) EXAMS.push({ id: "o:" + ch.id, kind: "orig", course: c.id, title: "من ملفاتك: " + ch.ar, n: Math.min(its.length, 8), sec: 300, build: function (rnd) { return origPick(its, Math.min(its.length, 8), rnd); } });
+      ch.lessons.forEach(function (l) {
+        var its = ORIG.filter(function (o) { return o.lesson === l.id; }), gs = hwFor([l.id]), no = Math.min(its.length, 6), ng = Math.min(gs.length, 4);
+        if (no + ng < 2) return;
+        EXAMS.push({ id: "l:" + l.id, kind: "lesson", course: c.id, title: lessonTitle(l.id), chapter: ch.ar, n: no + ng, sec: 240, build: function (rnd) { return origPick(its, no, rnd).concat(hwPick(gs, ng, rnd)); } });
+      });
     });
-    if (all.length >= 6) EXAMS.push({ id: "o:" + c.id + ":all", kind: "orig", course: c.id, title: "من ملفاتك: شامل", n: Math.min(all.length, 15), sec: 300, big: true, build: function (rnd) { return origPick(all, Math.min(all.length, 15), rnd); } });
   });
   ["circuits-1", "circuits-2", "signals-systems", "logic-design", "sps"].forEach(function (g) {
     var items = SLB[g] || []; if (items.length < 4) return;
@@ -191,7 +191,7 @@
   function addHist(r) { S.patch(function (d) { d.exams = [r].concat(d.exams || []).slice(0, 200); }); }
 
   /* ---------------- hub ---------------- */
-  var TABS = [["course", "اختبارات المواد"], ["hw", "بنمط الواجبات"], ["orig", "من ملفاتك الأصلية"], ["simulink", "اختبارات Simulink"], ["matlab", "اختبارات MATLAB"], ["mine", "نتائجي"]], tab = "course";
+  var TABS = [["course", "اختبارات المواد"], ["lesson", "اختبارات الدروس"], ["simulink", "اختبارات Simulink"], ["matlab", "اختبارات MATLAB"], ["mine", "نتائجي"]], tab = "course";
   try { tab = sessionStorage.getItem("cv.exams.tab") || "course"; } catch (e) {}
   function pctCls(p) { return p >= 85 ? "hi" : p >= 60 ? "mid" : "lo"; }
   function hub() {
@@ -201,8 +201,7 @@
     else {
       var groups = {}, order = [];
       EXAMS.filter(function (e) { return e.kind === tab; }).forEach(function (e) { if (!groups[e.course]) { groups[e.course] = []; order.push(e.course); } groups[e.course].push(e); });
-      if (tab === "hw") h += '<p class="muted ex-note">أسئلة على نمط الواجبات والتتوريالات: أرقام جديدة في كل محاولة، وأغلبها تكتب جوابه (رقمًا أو شفرة) مثل الاختبار الحقيقي. بعد التسليم تظهر خطوات الحل.</p>';
-      if (tab === "orig") h += '<p class="muted ex-note">أسئلة التتوريال والواجبات نفسها من ملفاتك بدوائرها، بوقت. تحلها على المسودة بالقلم، وبعد ما تنتهي تقارن بحل الملف (إن وُجد) وتقيّم نفسك. النتيجة من تقييمك أنت.</p>';
+      if (tab === "lesson") h += '<p class="muted ex-note">اختبار لكل درس: أسئلة التتوريال والواجبات من ملفاتك بدوائرها (تحلها على المسودة وتقيّم نفسك بحل الملف)، ومعها أسئلة من نفس النوع بأرقام جديدة تكتب جوابها ويُصحَّح لك مباشرة.</p>';
       if (tab === "simulink") h += '<p class="muted ex-note">كل سؤال نموذج Simulink من أمثلة الدروس بدون قراءاته: تقرأ الدائرة وتختار ما يظهر على الـ Display أو الـ Scope.</p>';
       if (tab === "matlab") h += '<p class="muted ex-note">كل سؤال كود MATLAB من سكربتات الدروس: تتبّع الكود واختر ما يطبعه بالضبط.</p>';
       h += order.map(function (g) {
@@ -300,14 +299,15 @@
     var IM = "hwimg/", imgs = function (a) { return (a || []).map(function (f) { return '<img class="ex-oimg" alt="" src="' + IM + f + '">'; }).join(""); };
     var h = '<section class="card"><h1>' + esc(E.title) + '</h1><p>' + (timeout ? "انتهى الوقت. " : "") + 'قارن حلّك بحل الملف وقيّم نفسك في كل سؤال. الأسئلة اللي ما في ملفها حل تقيّمها بنفسك أو مع دكتورك أو زملائك.</p><p class="muted" id="ex-gcount"></p></section>';
     h += run.qs.map(function (q, k) {
+      if (q.kind !== "img") return "";
       return '<section class="card ex-grade" data-gk="' + k + '"><div class="ex-qn">السؤال ' + (k + 1) + ' <span class="ex-src">على نمط: ' + esc(q.src) + "</span></div>" + imgs(q.imgs) +
         (q.sols && q.sols.length ? '<details class="ex-gsol"><summary>حل الملف</summary>' + imgs(q.sols) + "</details>" : '<p class="muted">هذا السؤال في الملف بدون حل.</p>') +
         '<div class="ex-act"><button type="button" class="btn btn-ghost" data-g="' + k + ':1">✓ جوابي صح</button><button type="button" class="btn btn-ghost" data-g="' + k + ':0">✗ غلط أو ما حليته</button></div></section>';
     }).join("") + '<div class="ex-act"><button type="button" class="btn btn-primary" id="ex-gfin">احسب نتيجتي واحفظها</button></div>';
     root.innerHTML = h; window.scrollTo(0, 0);
     function refresh() {
-      var ok = 0, set = 0; run.qs.forEach(function (q, k) { if (run.grade[k] === 1) ok++; if (run.grade[k] !== undefined) set++; });
-      document.getElementById("ex-gcount").textContent = "قيّمت " + set + " من " + run.qs.length + " · صح " + ok;
+      var ok = 0, set = 0; var tot = 0; run.qs.forEach(function (q, k) { if (q.kind !== "img") return; tot++; if (run.grade[k] === 1) ok++; if (run.grade[k] !== undefined) set++; });
+      document.getElementById("ex-gcount").textContent = "قيّمت " + set + " من " + tot + " · صح " + ok;
       root.querySelectorAll("[data-g]").forEach(function (b) { var p = b.dataset.g.split(":"); var on = run.grade[+p[0]] === +p[1]; b.className = "btn " + (on ? "btn-primary" : "btn-ghost"); });
     }
     root.querySelectorAll("[data-g]").forEach(function (b) { b.onclick = function () { var p = b.dataset.g.split(":"); run.grade[+p[0]] = +p[1]; refresh(); }; });
@@ -316,8 +316,8 @@
   }
   function submit(timeout) {
     if (!run || run.done) return;
-    if (run.E.kind === "orig" && run.grading !== false) { run.grading = true; gradeScreen(timeout); return; }
-    if (run.E.kind === "orig") run.qs.forEach(function (q, k) { if (run.grade && run.grade[k] === 1) { run.ans[k] = "ok"; var d = {}; S.patch(function (x) { x.origDone = x.origDone || {}; x.origDone[q.oid] = 1; }); } });
+    if (run.qs.some(function (q) { return q.kind === "img"; }) && run.grading !== false) { run.grading = true; gradeScreen(timeout); return; }
+    run.qs.forEach(function (q, k) { if (q.kind === "img" && run.grade && run.grade[k] === 1) { run.ans[k] = "ok"; var d = {}; S.patch(function (x) { x.origDone = x.origDone || {}; x.origDone[q.oid] = 1; }); } });
     run.done = true; clearInterval(tick);
     var score = 0, wrong = {}, dur = Math.round((Date.now() - run.t0) / 1000);
     run.qs.forEach(function (q, k) { if (isOk(q, run.ans[k])) score++; else { var L = q.lesson || q.slLesson; if (L) wrong[L] = (wrong[L] || 0) + 1; } });
