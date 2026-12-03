@@ -4,6 +4,8 @@
    · Simulink exams: "read the model": a model from the lesson examples (sl-examples*.js) or the Simulink lessons, drawn without its
      readings, and the student picks what a Display or the Scope shows (the answer is the lesson's answer, which the simulation reproduces);
    · MATLAB exams: "what does this script print?" from the lessons' MATLAB scripts (matlab-data.js: code + what Octave printed).
+   · homework-style exams: generators modelled on the course assignments and tutorials (hw-*.js): fresh numbers every time, numeric / text / multiple-choice answers,
+     step-by-step solutions in the review; the chapter and comprehensive exams draw from them too (lessons with no assignment keep the slide questions).
    Timed, one question at a time, then the score, the review with explanations and the lessons to revisit.
    Results go to the student's history (CV.store) and to Supabase (exam_results) for the owner's panel. */
 (function () {
@@ -31,6 +33,29 @@
       });
     });
     return out;
+  }
+  /* 1b. homework-style generators (CV.hw.gens): one generator = one problem type, a new variant on every call */
+  var HWG = (CV.hw && CV.hw.gens) || [];
+  function hwFor(lessonIds) { return HWG.filter(function (g) { return lessonIds.indexOf(g.lesson) >= 0; }); }
+  function mkHw(g, rnd) {
+    var q = null, t = 0; while (!q && t++ < 8) q = g.gen(rnd); if (!q) return null;
+    var base = { key: "hw:" + g.id, gen: g.id, lesson: q.lesson || g.lesson, src: g.src, html: q.html, steps: q.steps, kind: q.type, hw: q };
+    if (q.type === "mc") base.opts = q.opts.map(function (o) { return { html: o.html, ok: o.ok, why: "" }; });
+    return base;
+  }
+  function hwPick(gens, count, rnd) {          // `count` questions from `gens`, no generator twice until every one was used once
+    var out = [], seen = {}, order = shuffle(gens, rnd), i = 0, guard = 0;
+    while (out.length < count && order.length && guard++ < count * 6) {
+      var g = order[i % order.length]; i++;
+      var q = mkHw(g, rnd); if (!q) continue;
+      var sig = g.id + "|" + q.html; if (seen[sig]) continue; seen[sig] = 1; out.push(q);
+    }
+    return out;
+  }
+  function mixed(ids, total, rnd) {            // ~60 % homework-style where the lessons have them, the rest from the lesson (slide) quizzes
+    var gens = hwFor(ids), quiz = shuffle(quizQs(ids), rnd), nh = Math.min(gens.length, Math.round(total * 0.6));
+    var hw = hwPick(gens, nh, rnd);
+    return shuffle(hw.concat(quiz.slice(0, total - hw.length)), rnd);
   }
   /* 2. Simulink: read the model */
   function numOpts(v, rnd) {   // the right value and three wrong ones that look like the usual slips (×2, ÷2, sign, ×√2…)
@@ -125,12 +150,14 @@
   COURSES.forEach(function (c) {
     var all = [];
     c.chapters.forEach(function (ch) {
-      var ids = ch.lessons.filter(function (l) { return l.published && CV.lessons[l.id]; }).map(function (l) { return l.id; }), n = quizQs(ids).length;
+      var ids = ch.lessons.filter(function (l) { return l.published && CV.lessons[l.id]; }).map(function (l) { return l.id; }), nq = quizQs(ids).length, ng = hwFor(ids).length, n = nq + ng;
       all = all.concat(ids);
-      if (n >= 3) EXAMS.push({ id: "c:" + ch.id, kind: "course", course: c.id, title: "اختبار الفصل: " + ch.ar, n: Math.min(n, 15), sec: 75, build: function (rnd) { return shuffle(quizQs(ids), rnd).slice(0, 15); } });
+      if (n >= 3) EXAMS.push({ id: "c:" + ch.id, kind: "course", course: c.id, title: "اختبار الفصل: " + ch.ar, n: Math.min(n, 15), sec: ng ? 100 : 75, build: function (rnd) { return mixed(ids, Math.min(n, 15), rnd); } });
+      if (ng >= 3) EXAMS.push({ id: "h:" + ch.id, kind: "hw", course: c.id, title: "بنمط الواجبات: " + ch.ar, n: Math.min(ng * 2, 10), sec: 150, build: function (rnd) { return hwPick(hwFor(ids), Math.min(ng * 2, 10), rnd); } });
     });
-    var nAll = quizQs(all).length;
-    if (nAll >= 10) EXAMS.push({ id: "c:" + c.id + ":all", kind: "course", course: c.id, title: "الاختبار الشامل: " + c.ar, n: Math.min(nAll, 25), sec: 75, big: true, build: function (rnd) { return shuffle(quizQs(all), rnd).slice(0, 25); } });
+    var nAll = quizQs(all).length, gAll = hwFor(all).length;
+    if (nAll + gAll >= 10) EXAMS.push({ id: "c:" + c.id + ":all", kind: "course", course: c.id, title: "الاختبار الشامل: " + c.ar, n: Math.min(nAll + gAll, 25), sec: gAll ? 100 : 75, big: true, build: function (rnd) { return mixed(all, Math.min(nAll + gAll, 25), rnd); } });
+    if (gAll >= 6) EXAMS.push({ id: "h:" + c.id + ":all", kind: "hw", course: c.id, title: "أسئلة بنمط الواجبات والتتوريال: شامل", n: Math.min(gAll * 2, 20), sec: 150, big: true, build: function (rnd) { return hwPick(hwFor(all), Math.min(gAll * 2, 20), rnd); } });
   });
   ["circuits-1", "circuits-2", "signals-systems", "logic-design", "sps"].forEach(function (g) {
     var items = SLB[g] || []; if (items.length < 4) return;
@@ -144,7 +171,7 @@
   });
   var allMl = [].concat.apply([], Object.keys(MLB).map(function (k) { return MLB[k]; }));
   if (allMl.length > 20) EXAMS.push({ id: "m:all", kind: "matlab", course: "all", title: "MATLAB: اختبار شامل لكل المواد", n: 20, sec: 120, big: true, build: function (rnd) { return shuffle(allMl, rnd).slice(0, 20).map(function (it) { return mlQuestion(it, rnd); }); } });
-  CV.exams = { list: EXAMS, slBank: SLB, mlBank: MLB };
+  CV.exams = { list: EXAMS, slBank: SLB, mlBank: MLB, hw: HWG };
 
   /* ---------------- history ---------------- */
   function hist() { var d = S.get(); return d.exams || []; }
@@ -152,7 +179,7 @@
   function addHist(r) { S.patch(function (d) { d.exams = [r].concat(d.exams || []).slice(0, 200); }); }
 
   /* ---------------- hub ---------------- */
-  var TABS = [["course", "اختبارات المواد"], ["simulink", "اختبارات Simulink"], ["matlab", "اختبارات MATLAB"], ["mine", "نتائجي"]], tab = "course";
+  var TABS = [["course", "اختبارات المواد"], ["hw", "بنمط الواجبات"], ["simulink", "اختبارات Simulink"], ["matlab", "اختبارات MATLAB"], ["mine", "نتائجي"]], tab = "course";
   try { tab = sessionStorage.getItem("cv.exams.tab") || "course"; } catch (e) {}
   function pctCls(p) { return p >= 85 ? "hi" : p >= 60 ? "mid" : "lo"; }
   function hub() {
@@ -162,6 +189,7 @@
     else {
       var groups = {}, order = [];
       EXAMS.filter(function (e) { return e.kind === tab; }).forEach(function (e) { if (!groups[e.course]) { groups[e.course] = []; order.push(e.course); } groups[e.course].push(e); });
+      if (tab === "hw") h += '<p class="muted ex-note">أسئلة على نمط الواجبات والتتوريالات: أرقام جديدة في كل محاولة، وأغلبها تكتب جوابه (رقمًا أو شفرة) مثل الاختبار الحقيقي. بعد التسليم تظهر خطوات الحل.</p>';
       if (tab === "simulink") h += '<p class="muted ex-note">كل سؤال نموذج Simulink من أمثلة الدروس بدون قراءاته: تقرأ الدائرة وتختار ما يظهر على الـ Display أو الـ Scope.</p>';
       if (tab === "matlab") h += '<p class="muted ex-note">كل سؤال كود MATLAB من سكربتات الدروس: تتبّع الكود واختر ما يطبعه بالضبط.</p>';
       h += order.map(function (g) {
@@ -195,37 +223,50 @@
   function start(id) {
     var E = EXAMS.filter(function (e) { return e.id === id; })[0]; if (!E) { location.hash = ""; return; }
     var seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0, rnd = rng(seed), qs = E.build(rnd);
-    qs = qs.map(function (q) { var o = shuffle(q.opts, rnd); return { key: q.key, lesson: q.lesson, slLesson: q.slLesson, html: q.html, opts: o, why: q.why }; });
-    run = { E: E, qs: qs, ans: qs.map(function () { return -1; }), i: 0, t0: Date.now(), limit: qs.length * E.sec * 1000, done: false };
+    qs = qs.map(function (q) { var o = q.opts ? shuffle(q.opts, rnd) : null; return { key: q.key, lesson: q.lesson, slLesson: q.slLesson, html: q.html, opts: o, why: q.why, kind: q.kind || "mc", hw: q.hw, steps: q.steps, src: q.src }; });
+    run = { E: E, qs: qs, ans: qs.map(function (q) { return q.kind === "mc" ? -1 : ""; }), i: 0, t0: Date.now(), limit: qs.length * E.sec * 1000, done: false };
     clearInterval(tick); tick = setInterval(clock, 500); draw();
   }
   function left() { return Math.max(0, run.limit - (Date.now() - run.t0)); }
   function mmss(ms) { var s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
   function clock() { if (!run || run.done) return clearInterval(tick); var c = document.getElementById("ex-clock"); var l = left(); if (c) { c.textContent = mmss(l); c.classList.toggle("warn", l < 60000); } if (l <= 0) submit(true); }
+  function isAns(q, a) { return q.kind === "mc" ? a >= 0 : String(a).trim() !== ""; }
+  function isOk(q, a) { return q.kind === "mc" ? a >= 0 && q.opts[a].ok : isAns(q, a) && CV.hw.check(q.hw, a); }
+  function nAnswered() { return run.qs.filter(function (q, k) { return isAns(q, run.ans[k]); }).length; }
   function draw() {
-    var q = run.qs[run.i], n = run.qs.length, answered = run.ans.filter(function (a) { return a >= 0; }).length;
-    root.innerHTML = '<div class="ex-bar card"><b>' + esc(run.E.title) + '</b><span class="ex-clock" id="ex-clock">' + mmss(left()) + '</span><span class="muted">' + answered + " / " + n + ' مُجاب</span><button type="button" class="btn btn-ghost btn-sm" id="ex-quit">خروج</button></div>' +
-      '<nav class="ex-nav" aria-label="الأسئلة">' + run.qs.map(function (_, k) { return '<button type="button" data-go="' + k + '" class="' + (k === run.i ? "cur " : "") + (run.ans[k] >= 0 ? "ans" : "") + '">' + (k + 1) + "</button>"; }).join("") + "</nav>" +
-      '<section class="card ex-q"><div class="ex-qn">السؤال ' + (run.i + 1) + " من " + n + '</div><div class="ex-qh">' + q.html + '</div><div class="ex-opts" role="radiogroup">' +
-      q.opts.map(function (o, k) { return '<button type="button" role="radio" aria-checked="' + (run.ans[run.i] === k) + '" class="ex-opt' + (run.ans[run.i] === k ? " sel" : "") + '" data-o="' + k + '"><span class="ex-l">' + "أبجد".charAt(k) + "</span><span>" + o.html + "</span></button>"; }).join("") +
-      '</div><div class="ex-act"><button type="button" class="btn btn-ghost" id="ex-prev"' + (run.i ? "" : " disabled") + '>السابق</button>' +
+    var q = run.qs[run.i], n = run.qs.length, typed = q.kind !== "mc";
+    function navHtml() { return run.qs.map(function (qq, k) { return '<button type="button" data-go="' + k + '" class="' + (k === run.i ? "cur " : "") + (isAns(qq, run.ans[k]) ? "ans" : "") + '">' + (k + 1) + "</button>"; }).join(""); }
+    var body = typed
+      ? '<div class="ex-typed"><label class="muted" for="ex-in">' + (q.kind === "num" ? "اكتب الجواب رقمًا (يُقبل 1/3 و0.5 والتقريب لثلاث خانات عشرية)" : (q.hw.norm === "set" ? "اكتب الأرقام مفصولة بفواصل" : "اكتب الجواب" + (q.hw.hint ? " (" + esc(q.hw.hint) + ")" : ""))) + '</label><input id="ex-in" class="ex-num" type="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="' + (q.kind === "num" ? "decimal" : "text") + '" value="' + esc(run.ans[run.i]) + '" placeholder="…">' + (q.hw.unit ? '<span class="muted">' + esc(q.hw.unit) + "</span>" : "") + "</div>"
+      : '<div class="ex-opts" role="radiogroup">' + q.opts.map(function (o, k) { return '<button type="button" role="radio" aria-checked="' + (run.ans[run.i] === k) + '" class="ex-opt' + (run.ans[run.i] === k ? " sel" : "") + '" data-o="' + k + '"><span class="ex-l">' + "أبجد".charAt(k) + "</span><span>" + o.html + "</span></button>"; }).join("") + "</div>";
+    root.innerHTML = '<div class="ex-bar card"><b>' + esc(run.E.title) + '</b><span class="ex-clock" id="ex-clock">' + mmss(left()) + '</span><span class="muted" id="ex-cnt">' + nAnswered() + " / " + n + ' مُجاب</span><button type="button" class="btn btn-ghost btn-sm" id="ex-quit">خروج</button></div>' +
+      '<nav class="ex-nav" id="ex-navb" aria-label="الأسئلة">' + navHtml() + "</nav>" +
+      '<section class="card ex-q"><div class="ex-qn">السؤال ' + (run.i + 1) + " من " + n + (q.src ? ' <span class="ex-src">على نمط: ' + esc(q.src) + "</span>" : "") + '</div><div class="ex-qh">' + q.html + "</div>" + body +
+      '<div class="ex-act"><button type="button" class="btn btn-ghost" id="ex-prev"' + (run.i ? "" : " disabled") + '>السابق</button>' +
       (run.i < n - 1 ? '<button type="button" class="btn btn-primary" id="ex-next">التالي</button>' : "") + '<button type="button" class="btn ' + (run.i === n - 1 ? "btn-primary" : "btn-ghost") + '" id="ex-sub">سلّم الاختبار</button></div><p class="ex-msg" id="ex-msg" hidden></p></section>';
+    function wireNav() { root.querySelectorAll("[data-go]").forEach(function (b) { b.onclick = function () { run.i = +b.dataset.go; draw(); }; }); }
     root.querySelectorAll("[data-o]").forEach(function (b) { b.onclick = function () { run.ans[run.i] = +b.dataset.o; if (run.i < n - 1) { run.i++; } draw(); }; });
-    root.querySelectorAll("[data-go]").forEach(function (b) { b.onclick = function () { run.i = +b.dataset.go; draw(); }; });
+    wireNav();
+    var inp = document.getElementById("ex-in");
+    if (inp) {
+      inp.oninput = function () { run.ans[run.i] = inp.value; document.getElementById("ex-navb").innerHTML = navHtml(); wireNav(); document.getElementById("ex-cnt").textContent = nAnswered() + " / " + n + " مُجاب"; };
+      inp.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); if (run.i < n - 1) { run.i++; draw(); } } };
+      if (!/Mobi|Android/i.test(navigator.userAgent)) inp.focus();
+    }
     var p = document.getElementById("ex-prev"), nx = document.getElementById("ex-next");
     if (p) p.onclick = function () { run.i--; draw(); }; if (nx) nx.onclick = function () { run.i++; draw(); };
     document.getElementById("ex-sub").onclick = function () {
-      var miss = run.ans.filter(function (a) { return a < 0; }).length, b = this;
+      var miss = n - nAnswered(), b = this;
       if (miss && !b.dataset.armed) { b.dataset.armed = 1; b.textContent = "باقي " + miss + " بدون إجابة · اضغط مرة ثانية للتسليم"; return; }
       submit(false);
     };
     document.getElementById("ex-quit").onclick = function () { if (!this.dataset.armed) { this.dataset.armed = 1; this.textContent = "تأكيد الخروج بدون حفظ"; return; } run.done = true; clearInterval(tick); location.hash = ""; };
-    window.scrollTo(0, 0);
+    if (!inp) window.scrollTo(0, 0);
   }
   function submit(timeout) {
     if (!run || run.done) return; run.done = true; clearInterval(tick);
     var score = 0, wrong = {}, dur = Math.round((Date.now() - run.t0) / 1000);
-    run.qs.forEach(function (q, k) { var a = run.ans[k]; if (a >= 0 && q.opts[a].ok) score++; else { var L = q.lesson || q.slLesson; if (L) wrong[L] = (wrong[L] || 0) + 1; } });
+    run.qs.forEach(function (q, k) { if (isOk(q, run.ans[k])) score++; else { var L = q.lesson || q.slLesson; if (L) wrong[L] = (wrong[L] || 0) + 1; } });
     var total = run.qs.length, pct = Math.round(100 * score / total), E = run.E;
     var rec = { id: E.id, title: E.title, kind: E.kind, course: E.course, score: score, total: total, dur: dur, at: new Date().toISOString() };
     addHist(rec);
@@ -239,9 +280,10 @@
       return '<li><a href="' + href + '">' + esc(/^sl-/.test(id) ? (SL.lessons.filter(function (x) { return x.id === id; })[0] || {}).ar || id : lessonTitle(id)) + "</a> <span class='muted'>(" + wrong[id] + " خطأ)</span></li>";
     }).join("") + "</ul></section>";
     h += '<section class="card ex-rev"><h2>مراجعة الإجابات</h2>' + run.qs.map(function (q, k) {
-      var a = run.ans[k], ok = a >= 0 && q.opts[a].ok, right = q.opts.filter(function (o) { return o.ok; })[0], why = (a >= 0 && q.opts[a].why) || right.why || q.why || "";
-      return '<div class="ex-rq ' + (ok ? "ok" : "no") + '"><div class="ex-qn">' + (ok ? "✓" : "✗") + " السؤال " + (k + 1) + '</div><div class="ex-qh">' + q.html + '</div>' +
-        (a >= 0 && !ok ? '<p class="ex-yours">إجابتك: ' + q.opts[a].html + "</p>" : a < 0 ? '<p class="ex-yours">لم تُجب</p>' : "") + '<p class="ex-right">الصحيح: ' + right.html + "</p>" + (why ? '<p class="muted">' + why + "</p>" : "") + "</div>";
+      var a = run.ans[k], ok = isOk(q, a), src = q.src ? ' <span class="ex-src">على نمط: ' + esc(q.src) + "</span>" : "", head = '<div class="ex-rq ' + (ok ? "ok" : "no") + '"><div class="ex-qn">' + (ok ? "✓" : "✗") + " السؤال " + (k + 1) + src + '</div><div class="ex-qh">' + q.html + "</div>";
+      if (q.kind !== "mc") return head + (!isAns(q, a) ? '<p class="ex-yours">لم تُجب</p>' : !ok ? '<p class="ex-yours">إجابتك: <bdi dir="ltr">' + esc(a) + "</bdi></p>" : "") + '<p class="ex-right">الصحيح: <bdi dir="ltr">' + esc(CV.hw.showAns(q.hw)) + "</bdi></p>" + (q.steps ? '<div class="ex-sol"><b>الحل:</b>' + q.steps + "</div>" : "") + "</div>";
+      var right = q.opts.filter(function (o) { return o.ok; })[0], why = (a >= 0 && q.opts[a].why) || right.why || q.why || "";
+      return head + (a >= 0 && !ok ? '<p class="ex-yours">إجابتك: ' + q.opts[a].html + "</p>" : a < 0 ? '<p class="ex-yours">لم تُجب</p>' : "") + '<p class="ex-right">الصحيح: ' + right.html + "</p>" + (q.steps ? '<div class="ex-sol"><b>الحل:</b>' + q.steps + "</div>" : why ? '<p class="muted">' + why + "</p>" : "") + "</div>";
     }).join("") + "</section>";
     root.innerHTML = h; window.scrollTo(0, 0);
     document.getElementById("ex-again").onclick = function (e) { e.preventDefault(); start(E.id); };

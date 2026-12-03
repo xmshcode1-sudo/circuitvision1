@@ -51,6 +51,12 @@
   .ex-rq { border-top: 1px solid var(--line); padding: 14px 0; display: grid; gap: 6px; } .ex-rq.ok .ex-qn { color: #1f9d55; } .ex-rq.no .ex-qn { color: #e5484d; }
   .ex-rq .ex-qh { font-size: 15.5px; } .ex-yours { margin: 0; color: #e5484d; } .ex-right { margin: 0; color: #1f9d55; font-weight: 600; } .ex-rq p { margin: 0; }
   .ex-rq .ex-model svg { max-height: 280px; }
+  .ex-typed { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; } .ex-typed label { flex-basis: 100%; font-size: 13.5px; }
+  .ex-num { flex: 1; min-width: 180px; max-width: 360px; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: inherit; font: 600 18px "JetBrains Mono", monospace; text-align: left; }
+  .ex-num:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 20%, transparent); }
+  .ex-src { display: inline-block; margin-inline-start: 8px; padding: 1px 9px; border-radius: 99px; background: color-mix(in srgb, var(--blue) 10%, transparent); color: var(--blue); font-weight: 500; font-size: 12px; }
+  .ex-sol { margin-top: 4px; padding: 10px 14px; border-radius: 10px; background: color-mix(in srgb, var(--blue) 6%, var(--surface)); border: 1px solid var(--line); line-height: 1.9; font-size: 14.5px; }
+  .hw-steps { margin-top: 2px; }
 </style>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
@@ -142,6 +148,9 @@
 <script src="sl-examples-ld.js"></script>
 <script src="sl-exview.js"></script>
 <script src="matlab-data.js"></script>
+<script src="hw-core.js"></script>
+<script src="hw-signals.js"></script>
+<script src="hw-logic.js"></script>
 <script src="exams.js"></script>
 </body>
 </html>
