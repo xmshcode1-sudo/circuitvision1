@@ -20,8 +20,8 @@ x = sol(e3, 0, 0); out.push(["e3 I1dc", x.r.d1.val, row(e3.procs[0].tables[0], "
 x = sol(e3, 0, 1); out.push(["e3 I2dc", x.r.d1.val, row(e3.procs[0].tables[0], "2").I]);
 x = sol(e3, 1, 0); out.push(["e3 I1ac", x.r.d1.val, row(e3.procs[1].tables[0], "1").I]);
 x = sol(e3, 1, 1); out.push(["e3 I2ac", x.r.d1.val, row(e3.procs[1].tables[0], "2").I]);
-x = sol(e3, 2, 0); out.push(["e3 V2", x.r.d2.val, row(e3.procs[2].tables[0], "M").V2]);
-x = sol(e3, 3, 0); out.push(["e3 VT", x.r.d1.val, row(e3.procs[3].tables[0], "—").VT]);
+x = sol(e3, 2, 0); out.push(["e3 V1", x.r.d1.val, 5]); out.push(["e3 V2", x.r.d2.val, row(e3.procs[2].tables[0], "M").V2]);
+x = sol(e3, 3, 0); out.push(["e3 V1 pol", x.r.d1.val, 5]); out.push(["e3 VT", x.r.d2.val, row(e3.procs[3].tables[0], "—").VT]);
 x = sol(e3, 4, 0); out.push(["e3 Iaid", x.r.d1.val, row(e3.procs[4].tables[0], "aiding").I]);
 x = sol(e3, 4, 1); out.push(["e3 Iopp", x.r.d1.val, row(e3.procs[4].tables[0], "opposing").I]);
 // e4: overshoot peak & period from samples

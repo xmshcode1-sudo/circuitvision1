@@ -190,14 +190,14 @@
             read: function (p) { return { meters: [["V (rms)", 5, "V"], ["I (rms)", sig(p.coil === "2" ? I2ac : I1ac, 3), "A"]] }; } },
           tables: [{ title: "المحاثة الذاتية", rows: ["1", "2"], cols: [{ h: "الملف", k: "n", src: "row" }, { h: "I (A)", k: "I", src: "meas" }, { h: "Z (Ω)", k: "Z", src: "calc" }, { h: "X (Ω)", k: "X", src: "calc" }, { h: "L (H)", k: "L", src: "calc" }],
             model: function (n) { var I = sig(n === "2" ? I2ac : I1ac, 3), Z = 5 / I, R = n === "2" ? K.R2 : K.R1, X = sqrt(Z * Z - R * R); return { n: n, I: I, Z: Z, X: X, L: X / om }; } }] },
-        { id: "p3", title: "الإجراء 2: المحاثة المتبادلة M", steps: ["مولّد الإشارات (60 Hz، 5 V rms) على الملف 1 والملف 2 مفتوح، والفولتميتر V2 على الملف 2.", "XM = V2/I1، ثم M = XM/(2πf)."],
+        { id: "p3", title: "الإجراء 2: المحاثة المتبادلة M", steps: ["مولّد الإشارات (60 Hz، 5 V rms) على الملف 1 والملف 2 مفتوح. الفلوك على الملف 1 يراقب V1 (يبقى 5 V)، والبيك تك على الملف 2 يقرأ V2.", "I1 هو تيار الملف 1 اللي قسته في الإجراء 1 (الملف 2 مفتوح فما يتغير). XM = V2/I1، ثم M = XM/(2πf)."],
           fig: coilFig(Gen([1, 0], [0, 0], "5 V rms 60 Hz"), ["", ""], [{ at: [0.5, 3], text: "V2", dx: -34 }]),
-          inst: { read: function () { return { meters: [["I1", sig(I1ac, 3), "A"], ["V1", 5, "V"], ["V2", sig(V2oc, 3), "V"]] }; } },
+          inst: { read: function () { return { meters: [["V1 (Fluke)", 5, "V"], ["V2 (PeakTech)", sig(V2oc, 3), "V"]] }; } },
           tables: [{ title: "المحاثة المتبادلة", rows: ["M"], cols: [{ h: "", k: "n", src: "row" }, { h: "I1 (A)", k: "I1", src: "meas" }, { h: "V2 (V)", k: "V2", src: "meas" }, { h: "XM (Ω)", k: "XM", src: "calc" }, { h: "M (H)", k: "M", src: "calc" }],
             model: function () { var I = sig(I1ac, 3), v2 = sig(V2oc, 3); return { n: "M", I1: I, V2: v2, XM: v2 / I, M: v2 / I / om }; } }] },
-        { id: "p4", title: "الإجراء 3: تحديد النقطة (القطبية)", steps: ["صِل طرفًا من الملف 1 بطرف من الملف 2، ومولّد الإشارات (60 Hz، 5 V rms) على الملف 1.", "اقرأ V1 و V2 و VT بين الطرفين الحرّين.", "إذا كانت VT = V1 − V2 فالنقطة الثانية عند A، وإذا كانت V1 + V2 فعند B."],
+        { id: "p4", title: "الإجراء 3: تحديد النقطة (القطبية)", steps: ["صِل 1′ بالطرف B بسلك، ومولّد الإشارات (60 Hz، 5 V rms) على الملف 1، والفلوك على الملف 1 يقرأ V1.", "البيك تك بين الطرفين الحرّين (1 و A) يقرأ VT. V2 خذه من الإجراء 2.", "إذا كانت VT = V1 − V2 فالنقطة الثانية عند A، وإذا كانت V1 + V2 فعند B."],
           fig: coilFig(Gen([1, 0], [0, 0], "5 V rms 60 Hz"), ["a", ""], [{ at: [0, 2], text: "A", dy: -8 }, { at: [1, 2], text: "B", dy: 18 }]),
-          inst: { read: function () { return { meters: [["V1", 5, "V"], ["V2", sig(V2oc, 3), "V"], ["VT", sig(K.dot2 === "B" ? 5 + V2oc : 5 - V2oc, 3), "V"]] }; } },
+          inst: { read: function () { return { meters: [["V1 (Fluke)", 5, "V"], ["VT (PeakTech)", sig(K.dot2 === "B" ? 5 + V2oc : 5 - V2oc, 3), "V"]] }; } },
           tables: [{ title: "القطبية", rows: ["—"], cols: [{ h: "", k: "n", src: "row" }, { h: "V1 − V2", k: "d", src: "calc" }, { h: "V1 + V2", k: "s", src: "calc" }, { h: "VT (V)", k: "VT", src: "meas" }, { h: "النقطة عند", k: "dot", src: "choice", opts: ["A", "B"] }],
             model: function () { var v2 = sig(V2oc, 3); return { n: "—", d: 5 - v2, s: 5 + v2, VT: sig(K.dot2 === "B" ? 5 + V2oc : 5 - V2oc, 3), dot: K.dot2 }; } }] },
         { id: "p5", title: "الإجراء 4: معامل الاقتران k", steps: ["وصّل الملفين على التوالي aiding (حسب النقطة)، ومولّد الإشارات 60 Hz على 5 V rms. اقرأ I.", "اعكس طرفي الملف 2 (opposing) واقرأ I.", "Xeq = √(Z² − (R1 + R2)²)، ثم M = (Xeq1 − Xeq2)/(4ω)، ثم k = M/√(L1L2) (L1 و L2 من الإجراء 1)."],
@@ -532,13 +532,14 @@
   // Lab 3: the coupled-coil unit (terminals 1 ● and 1' of coil 1, A and B of coil 2)
   var dcSet = function () { return { ps: { on: true, mode: "normal", m: { v: 5, i: 2 } }, d1: { mode: "adc" }, d2: { mode: "vdc" } }; };
   var acSet = { fg: { on: true, w: "sin", f: 60 }, fgTerm: 5 * 2 * Math.SQRT2, d1: { mode: "aac" }, d2: { mode: "vac" } };
+  var acV = { fg: { on: true, w: "sin", f: 60 }, fgTerm: 5 * 2 * Math.SQRT2, d1: { mode: "vac" }, d2: { mode: "vac" } };
   B(3, ["ps", "fg", "d1", "d2", "cc"], [], [
     [lay("L1", "الملف 1", {}, [["ps.m+", "d1.A"], ["d1.COM", "cc.1"], ["cc.1'", "ps.m-"], ["d2.V", "cc.1"], ["d2.COM", "cc.1'"]], dcSet()),
      lay("L2", "الملف 2", {}, [["ps.m+", "d1.A"], ["d1.COM", "cc.A"], ["cc.B", "ps.m-"], ["d2.V", "cc.A"], ["d2.COM", "cc.B"]], dcSet())],
     [lay("L3", "الملف 1", {}, [["fg.out", "d1.A"], ["d1.COM", "cc.1"], ["cc.1'", "fg.com"], ["d2.V", "cc.1"], ["d2.COM", "cc.1'"]], acSet),
      lay("L4", "الملف 2", {}, [["fg.out", "d1.A"], ["d1.COM", "cc.A"], ["cc.B", "fg.com"], ["d2.V", "cc.A"], ["d2.COM", "cc.B"]], acSet)],
-    [lay("L5", "V2 على الملف 2 المفتوح", {}, [["fg.out", "d1.A"], ["d1.COM", "cc.1"], ["cc.1'", "fg.com"], ["d2.V", "cc.A"], ["d2.COM", "cc.B"]], acSet)],
-    [lay("L6", "1' موصول بـ B، و VT بين 1 و A", {}, [["fg.out", "cc.1"], ["cc.1'", "fg.com"], ["cc.1'", "cc.B"], ["d1.V", "cc.1"], ["d1.COM", "cc.A"], ["d2.V", "cc.A"], ["d2.COM", "cc.B"]], { fg: { on: true, w: "sin", f: 60 }, fgTerm: 5 * 2 * Math.SQRT2, d1: { mode: "vac" }, d2: { mode: "vac" } })],
+    [lay("L5", "V1 بالفلوك و V2 بالبيك تك (الملف 2 مفتوح)", {}, [["fg.out", "cc.1"], ["cc.1'", "fg.com"], ["d1.V", "cc.1"], ["d1.COM", "cc.1'"], ["d2.V", "cc.A"], ["d2.COM", "cc.B"]], acV)],
+    [lay("L6", "1' موصول بـ B: V1 بالفلوك و VT بالبيك تك بين 1 و A", {}, [["fg.out", "cc.1"], ["cc.1'", "fg.com"], ["cc.1'", "cc.B"], ["d1.V", "cc.1"], ["d1.COM", "cc.1'"], ["d2.V", "cc.1"], ["d2.COM", "cc.A"]], acV)],
     [lay("L7", "توالي aiding (1' ← B)", {}, [["fg.out", "d1.A"], ["d1.COM", "cc.1"], ["cc.1'", "cc.B"], ["cc.A", "fg.com"], ["d2.V", "cc.1"], ["d2.COM", "cc.A"]], acSet),
      lay("L8", "توالي opposing (1' ← A)", {}, [["fg.out", "d1.A"], ["d1.COM", "cc.1"], ["cc.1'", "cc.A"], ["cc.B", "fg.com"], ["d2.V", "cc.1"], ["d2.COM", "cc.B"]], acSet)]]);
   // Lab 4: generator → decade box R → L (h:1:2) → C (v:1:3); CH1 on C. The generator's own 50 Ω adds to the box.
