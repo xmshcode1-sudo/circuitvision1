@@ -236,9 +236,10 @@
     var E = EXAMS.filter(function (e) { return e.id === id; })[0]; if (!E) { location.hash = ""; return; }
     var seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0, rnd = rng(seed), qs = E.build(rnd);
     qs = qs.map(function (q) { var o = q.opts ? shuffle(q.opts, rnd) : null; return { key: q.key, lesson: q.lesson, slLesson: q.slLesson, html: q.html, opts: o, why: q.why, kind: q.kind || "mc", hw: q.hw, steps: q.steps, src: q.src, imgs: q.imgs, sols: q.sols, oid: q.oid }; });
-    run = { E: E, qs: qs, ans: qs.map(function (q) { return q.kind === "mc" ? -1 : ""; }), i: 0, t0: Date.now(), limit: qs.length * E.sec * 1000, done: false };
+    clearWs(); run = { sid: seed, E: E, qs: qs, ans: qs.map(function (q) { return q.kind === "mc" ? -1 : ""; }), i: 0, t0: Date.now(), limit: qs.length * E.sec * 1000, done: false };
     clearInterval(tick); tick = setInterval(clock, 500); draw();
   }
+  function clearWs() { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf("cv.ws.exam-") === 0) localStorage.removeItem(k); }); } catch (e) {} }
   function left() { return Math.max(0, run.limit - (Date.now() - run.t0)); }
   function mmss(ms) { var s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
   function clock() { if (!run || run.done) return clearInterval(tick); var c = document.getElementById("ex-clock"); var l = left(); if (c) { c.textContent = mmss(l); c.classList.toggle("warn", l < 60000); } if (l <= 0) submit(true); }
@@ -259,24 +260,38 @@
       '<section class="card ex-q"><div class="ex-qn">السؤال ' + (run.i + 1) + " من " + n + (q.src ? ' <span class="ex-src">على نمط: ' + esc(q.src) + "</span>" : "") + '</div><div class="ex-qh">' + q.html + "</div>" + body + padHtml() +
       '<div class="ex-act"><button type="button" class="btn btn-ghost" id="ex-prev"' + (run.i ? "" : " disabled") + '>السابق</button>' +
       (run.i < n - 1 ? '<button type="button" class="btn btn-primary" id="ex-next">التالي</button>' : "") + '<button type="button" class="btn ' + (run.i === n - 1 ? "btn-primary" : "btn-ghost") + '" id="ex-sub">سلّم الاختبار</button></div><p class="ex-msg" id="ex-msg" hidden></p></section>';
-    function padHtml() { return '<details class="ex-pad"' + (run.pad && run.pad[run.i] ? " open" : "") + '><summary>✏️ مسودة للحل بالقلم (لا تُصحَّح)</summary><div class="ex-pad-bar"><button type="button" class="btn btn-ghost" data-pen="pen">قلم</button><button type="button" class="btn btn-ghost" data-pen="eraser">ممحاة</button><button type="button" class="btn btn-ghost" id="ex-pad-clear">مسح الكل</button></div><canvas id="ex-pad" width="900" height="420" aria-label="مسودة"></canvas></details>'; }
-    function wirePad() {
-      var cv = document.getElementById("ex-pad"); if (!cv) return; run.pad = run.pad || {};
-      var cx = cv.getContext("2d"), tool = "pen", down = false, lx = 0, ly = 0, k = run.i, img = run.pad[k];
-      cx.lineCap = cx.lineJoin = "round";
-      function bg() { cx.save(); cx.globalCompositeOperation = "destination-over"; cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height); cx.restore(); }
-      if (img) { var im = new Image(); im.onload = function () { cx.drawImage(im, 0, 0); }; im.src = img; }
-      function pos(e) { var b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * cv.width / b.width, (e.clientY - b.top) * cv.height / b.height]; }
-      function save() { run.pad[k] = cv.toDataURL("image/png"); }
-      cv.onpointerdown = function (e) { down = true; cv.setPointerCapture(e.pointerId); var q = pos(e); lx = q[0]; ly = q[1]; cx.beginPath(); cx.arc(lx, ly, 1, 0, 7); cx.fillStyle = "#0f172a"; if (tool === "pen") cx.fill(); e.preventDefault(); };
-      cv.onpointermove = function (e) { if (!down) return; var q = pos(e); cx.globalCompositeOperation = tool === "pen" ? "source-over" : "destination-out"; cx.strokeStyle = "#0f172a"; cx.lineWidth = tool === "pen" ? 3 * (e.pressure && e.pressure !== 0.5 ? 0.6 + e.pressure : 1) : 26; cx.beginPath(); cx.moveTo(lx, ly); cx.lineTo(q[0], q[1]); cx.stroke(); lx = q[0]; ly = q[1]; e.preventDefault(); };
-      cv.onpointerup = cv.onpointercancel = function () { if (down) { down = false; save(); } };
-      root.querySelectorAll("[data-pen]").forEach(function (b) { b.onclick = function () { tool = b.dataset.pen; root.querySelectorAll("[data-pen]").forEach(function (x) { x.classList.toggle("btn-primary", x === b); }); }; });
-      document.getElementById("ex-pad-clear").onclick = function () { cx.clearRect(0, 0, cv.width, cv.height); delete run.pad[k]; };
+    function padHtml() { return '<div class="ex-ws" id="ex-ws"></div>'; }
+    /* the same solution workspace as the exercise generator: pen / Apple Pencil, keyboard, or a photo of the notebook; every
+       line's arithmetic is checked, and the last result can be sent to the answer. Nothing here reveals the right answer. */
+    function plainTxt(html) { var d = document.createElement("div"); d.innerHTML = String(html || ""); return (d.textContent || "").replace(/\s+/g, " ").trim().slice(0, 600); }
+    function fromSI(v, unit) {
+      var m = /^([pnµmkMG])?(A|V|W|Ω|S|Hz|F|H|s|VA|var)$/.exec(String(unit || "").trim()), f = m && m[1] ? { p: 1e-12, n: 1e-9, "µ": 1e-6, m: 1e-3, k: 1e3, M: 1e6, G: 1e9 }[m[1]] : 1;
+      return Number((v / f).toPrecision(6));
+    }
+    function sendAnswer(v) {
+      var k = run.i, q = run.qs[k], inp2 = document.getElementById("ex-in");
+      if (q.kind === "mc") {
+        var hit = -1, cnt = 0;
+        q.opts.forEach(function (o, i) { var lv = CV.mathcheck.lastValue(plainTxt(o.html)); if (lv && Math.abs(lv.value - v.value) <= 0.01 * Math.max(Math.abs(v.value), 1e-9)) { hit = i; cnt++; } });
+        if (cnt !== 1) return false;
+        run.ans[k] = hit;
+        root.querySelectorAll(".ex-opt").forEach(function (b2) { var on = +b2.dataset.o === hit; b2.classList.toggle("sel", on); b2.setAttribute("aria-checked", on); });
+      } else if (q.kind === "num" && inp2) {
+        inp2.value = String(fromSI(v.value, q.hw && q.hw.unit)); run.ans[k] = inp2.value;
+      } else return false;
+      var nb = document.getElementById("ex-navb"); if (nb) { nb.innerHTML = navHtml(); wireNav(); }
+      var ct = document.getElementById("ex-cnt"); if (ct) ct.textContent = nAnswered() + " / " + n + " مُجاب";
+      return true;
+    }
+    function mountWs() {
+      var box = document.getElementById("ex-ws"); if (!box || !CV.workspace) return;
+      var ctxt = q.kind === "img" ? "سؤال من ملف تمارين الطالب (صورة) في اختبار: " + run.E.title : plainTxt(q.html);
+      var w = CV.workspace.mount(box, { key: "exam-" + run.sid + "-" + run.i, lessonId: q.lesson || "exam", context: ctxt, circuit: null, tutor: null, onAnswer: sendAnswer });
+      if (w && w.open) w.open();
     }
     function wireNav() { root.querySelectorAll("[data-go]").forEach(function (b) { b.onclick = function () { run.i = +b.dataset.go; draw(); }; }); }
     root.querySelectorAll("[data-o]").forEach(function (b) { b.onclick = function () { run.ans[run.i] = +b.dataset.o; if (run.i < n - 1) { run.i++; } draw(); }; });
-    wireNav(); wirePad();
+    wireNav(); mountWs();
     var idn = document.getElementById("ex-imgdone"); if (idn) idn.onclick = function () { run.ans[run.i] = run.ans[run.i] === "done" ? "" : "done"; draw(); };
     var inp = document.getElementById("ex-in");
     if (inp) {
@@ -318,7 +333,7 @@
     if (!run || run.done) return;
     if (run.qs.some(function (q) { return q.kind === "img"; }) && run.grading !== false) { run.grading = true; gradeScreen(timeout); return; }
     run.qs.forEach(function (q, k) { if (q.kind === "img" && run.grade && run.grade[k] === 1) { run.ans[k] = "ok"; var d = {}; S.patch(function (x) { x.origDone = x.origDone || {}; x.origDone[q.oid] = 1; }); } });
-    run.done = true; clearInterval(tick);
+    run.done = true; clearInterval(tick); clearWs();
     var score = 0, wrong = {}, dur = Math.round((Date.now() - run.t0) / 1000);
     run.qs.forEach(function (q, k) { if (isOk(q, run.ans[k])) score++; else { var L = q.lesson || q.slLesson; if (L) wrong[L] = (wrong[L] || 0) + 1; } });
     var total = run.qs.length, pct = Math.round(100 * score / total), E = run.E;
