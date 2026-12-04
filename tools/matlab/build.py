@@ -18,12 +18,14 @@ def parse(path):
             k = {"title": "title", "ar-title": "ar", "lesson": "lesson", "course": "course", "level": "level"}[m.group(1)]; head[k] = m.group(2).strip(); continue
         m = re.match(r"%%(!?)\s*(.*)$", ln)
         if m:
-            cur = {"t": m.group(2).strip(), "project": m.group(1) == "!", "ar": [], "code": [], "checks": []}; secs.append(cur); continue
+            cur = {"t": m.group(2).strip(), "project": m.group(1) == "!", "ar": [], "en": [], "code": [], "checks": []}; secs.append(cur); continue
         if cur is None: continue
         m = re.match(r"\s*%check:\s*(.*)$", ln)
         if m: cur["checks"].append(m.group(1)); continue
         m = re.match(r"\s*%ar:\s*(.*)$", ln)
         if m: cur["ar"].append(m.group(1)); continue
+        m = re.match(r"\s*%en:\s*(.*)$", ln)
+        if m: cur["en"].append(m.group(1)); continue
         cur["code"].append(ln)
     for s in secs:
         while s["code"] and not s["code"][-1].strip(): s["code"].pop()
@@ -32,7 +34,7 @@ def parse(path):
     return head, secs, src
 
 def student_file(src):   # the downloadable script: the Arabic notes stay as comments
-    return "\n".join(l for l in src.split("\n") if not re.match(r"\s*%check:", l))
+    return "\n".join(l for l in src.split("\n") if not re.match(r"\s*%(check|en):", l))
 
 def run(id_, secs):
     # MATLAB wants local functions at the END of a script; Octave wants them defined BEFORE use (after a leading "1;").
@@ -92,7 +94,22 @@ def main(ids):
                      "sections": [{"t": s["t"], "project": s["project"], "ar": s["ar"], "code": s["code"], "out": "\n".join(outs.get(k, [])), "fig": ("matlab/fig/%s-%d.png" % (id_, k)) if k in figs else None} for k, s in enumerate(secs)]}
         print(id_, len(secs), "sections,", len(figs), "figures", flush=True)
         save(data_p, data)
-    save(data_p, data)
+    save(data_p, data); write_en()
+
+def write_en():
+    """English for the Arabic notes written as  %ar: ...  /  %en: ...  pairs: every script's pairs go to the AUTO block of matlab.en.js."""
+    pairs = {}
+    for f in sorted(glob.glob(os.path.join(MD, "*.m"))):
+        head, secs, src = parse(f)
+        for s in secs:
+            if not s["en"]: continue
+            if len(s["en"]) != len(s["ar"]): raise SystemExit("FAILED: %s section '%s' has %d %%ar lines but %d %%en lines" % (os.path.basename(f), s["t"], len(s["ar"]), len(s["en"])))
+            for a, e in zip(s["ar"], s["en"]): pairs[a] = e
+    p = os.path.join(ROOT, "matlab.en.js"); t = open(p, encoding="utf8").read()
+    block = "/*AUTO-BEGIN (tools/matlab/build.py: the %ar/%en pairs of the scripts)*/\n  bi.add(" + json.dumps(pairs, ensure_ascii=False, indent=0, sort_keys=True) + ");\n  /*AUTO-END*/\n"
+    if "/*AUTO-BEGIN" in t: t = re.sub(r"/\*AUTO-BEGIN.*?/\*AUTO-END\*/\n", lambda m: block, t, flags=re.S)
+    else: i = t.rindex("})();"); t = t[:i] + "  " + block + t[i:]
+    open(p, "w", encoding="utf8").write(t)
 
 def save(data_p, data):
     os.makedirs(os.path.join(MD, "data"), exist_ok=True)

@@ -156,4 +156,17 @@
  "نصمم مرشح FIR بقطع π/4 (نافذة هامنج، نكتبها بأنفسنا)، ونمرر إشارة فيها 500 Hz و 3 kHz: يبقى 500 Hz ويُحذف 3 kHz.": "We design an FIR filter with cutoff π/4 (a Hamming window, which we write ourselves), and pass a signal containing 500 Hz and 3 kHz: 500 Hz stays and 3 kHz is removed.",
  "X(e^{jω}) = 0 عند 2π/9 ≤ |ω| ≤ π، أي ωM = 2π/9. بلا تداخل نحتاج 2π/N ≥ 2ωM، أي N ≤ 4.5، وأكبر عدد صحيح 4.": "X(e^{jω}) = 0 for 2π/9 ≤ |ω| ≤ π, i.e. ωM = 2π/9. Without aliasing we need 2π/N ≥ 2ωM, i.e. N ≤ 4.5, and the largest integer is 4."
 });
+  /*AUTO-BEGIN (tools/matlab/build.py: the %ar/%en pairs of the scripts)*/
+  bi.add({
+"الطرق الأربعة جنب بعض. نحسب المقاومة الكلية: واحد على (مجموع واحد على كل طريق).": "The four roads are side by side. The total resistance is: one divided by (the sum of one over each road).",
+"الطرق الأربعة جنب بعض، فالجهد عليها كلها نفس الشيء. نستخدم قانون أوم على الطريق الرابع: الجهد = المقاومة × التيار.": "The four roads are side by side, so they all have the same voltage. Use Ohm's law on road 4: voltage = resistance × current.",
+"الطريق الثالث فيه 40 و 10 و 30 وراء بعض، والجهد 48 فولت ينقسم بينها بنسبة مقاوماتها.": "Road 3 has 40, 10 and 30 in a row, and the 48 volts is shared between them in the ratio of their resistances.",
+"الطريق الرابع مقاومته 24 فيأخذ 2 أمبير فقط.": "Road 4 has 24 ohm, so it takes only 2 amps.",
+"المصدر يعطي 8 أمبير. حصة أي طريق = (المقاومة الكلية ÷ مقاومة الطريق) × 8.": "The source gives 8 amps. The share of any road = (total resistance ÷ resistance of that road) × 8.",
+"المقاومة 30 تأخذ 30 من 80 من الجهد.": "The 30 ohm resistor takes 30 out of 80 of the voltage.",
+"النتيجة أصغر من أصغر طريق، لأن التيار صار عنده طرق أكثر يمر منها.": "The answer is smaller than the smallest road, because the current now has more roads to pass through.",
+"عندنا 4 طرق يمر منها التيار، وكل طريق فيه مقاومة. إذا وقفت مقاومتان وراء بعض نجمعهما، مثل 36 و 44.": "We have 4 roads for the current, and each road has a resistance. When two resistors stand one after the other, we just add them, like 36 and 44.",
+"مشروع: نحسب تيار كل طريق ونرسمها. الطريق الأصغر مقاومة يأخذ أكبر تيار، ومجموع التيارات يساوي 8 أمبير.": "Project: find the current of every road and draw them. The road with the smallest resistance takes the most current, and the currents add up to 8 amps."
+});
+  /*AUTO-END*/
 })();
