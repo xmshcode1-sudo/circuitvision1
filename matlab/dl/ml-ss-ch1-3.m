@@ -1,36 +1,57 @@
-% Signals and Systems — Energy and Power Signals
+% Signals & Systems — Energy and Power
 %title: Energy and Power, Numerically
 %ar-title: الطاقة والقدرة عدديًا
 %lesson: ss-ch1-3
 %course: signals-systems
 
-%% Energy of A e^(-at) u(t)
-%ar: E = ∫|x|² dt. integral يحسب التكامل عدديًا حتى ∞ (Inf). نقارن بالقانون A²/(2a).
-A = 2; a = 3;
-E = integral(@(t) (A*exp(-a*t)).^2, 0, Inf);
-fprintf('E numerical = %.6f, formula A^2/(2a) = %.6f\n', E, A^2/(2*a))
+%% Step 1: The energy of a decaying signal
+%ar: الطاقة E = مساحة مربع الإشارة، أي التكامل لـ |x|² من 0 إلى ما لا نهاية. الدالة integral تحسبه بالأرقام، والكلمة Inf تعني ما لا نهاية. الإشارة A × e^(−a t) مع A = 2 و a = 3. القانون: E = A² ÷ (2a).
+A = 2;
+a = 3;
+E = integral(@(t) (A * exp(-a * t)) .^ 2, 0, Inf);
+fprintf('E by numbers = %.6f\n', E)
+fprintf('E by the law = %.6f\n', A ^ 2 / (2 * a))
 
-%% Average power of a cosine
-%ar: P = متوسط |x|² على دورة. للجيبية: A²/2 مهما كان التردد والطور.
-w0 = 5; th = 0.7; T0 = 2*pi/w0;
-P = integral(@(t) (A*cos(w0*t + th)).^2, 0, T0) / T0;
-fprintf('P = %.6f, A^2/2 = %g\n', P, A^2/2)
+%% Step 2: The power of a cosine
+%ar: القدرة P = متوسط مربع الإشارة على دورة واحدة. للجيبية A × cos(...) القدرة A² ÷ 2 مهما كان التردد والطور. نتأكد بالتكامل على دورة واحدة ثم القسمة على زمنها.
+w0 = 5;
+phase = 0.7;
+T0 = 2 * pi / w0;
+P = integral(@(t) (A * cos(w0 * t + phase)) .^ 2, 0, T0) / T0;
+fprintf('P = %.6f\n', P)
+fprintf('A^2 / 2 = %g\n', A ^ 2 / 2)
 
-%% A discrete step: energy grows, power settles
-%ar: x[n] = A للـ n ≥ 0. نحسب E و P على نوافذ متزايدة N: الطاقة تكبر بلا حد، والقدرة تقترب من A²/2.
-Ns = [10 100 1000 10000];
-for N = Ns
-    EN = A^2*(N + 1); PN = EN/(2*N + 1);
-    fprintf('N = %5d: E_N = %8g, P_N = %.5f\n', N, EN, PN)
+%% Step 3: A discrete step
+%ar: الإشارة x[n] = A لكل n ≥ 0 (درجة). نحسب الطاقة والقدرة على نافذة من −N إلى N. الطاقة تكبر بلا حد مع N، لكن القدرة تقترب من A² ÷ 2 = 2.
+for N = [10 100 1000 10000]
+    energy_N = A ^ 2 * (N + 1);
+    power_N = energy_N / (2 * N + 1);
+    fprintf('N = %5d: energy = %8g, power = %.5f\n', N, energy_N, power_N)
 end
-N = 1:2000; semilogx(N, A^2*(N + 1)./(2*N + 1)); grid on; xlabel('N'); ylabel('P_N'); title('Power of a DT step tends to A^2/2')
 
-%%! Project idea: classify any recorded signal
-%ar: مشروع: دالة تأخذ عيّنات إشارة طويلة وتقدّر الطاقة والقدرة على نوافذ متزايدة، وتقول: طاقة (E ثابتة) أم قدرة (P ثابتة). جربها على صوت أو اهتزاز مسجل.
-t = linspace(0, 50, 50001); dt = t(2) - t(1);
+%% Step 4: Draw the power
+%ar: نرسم القدرة مقابل N. تقترب من الخط 2 وتستقر عنده.
+N_list = 1:2000;
+semilogx(N_list, A ^ 2 * (N_list + 1) ./ (2 * N_list + 1))
+grid on
+xlabel('N')
+ylabel('P_N')
+title('The power of a discrete step approaches A^2 / 2')
+
+%%! Project idea: energy signal or power signal?
+%ar: مشروع: نحكم على إشارة مسجلة. نحسب الطاقة حتى 25 ثانية ثم حتى 50 ثانية. إذا لم تتغير فهي إشارة طاقة (محدودة). إذا زادت فهي إشارة قدرة.
+t = linspace(0, 50, 50001);
+dt = t(2) - t(1);
+names = {'exp(-t)', 'cos(2t)'};
+signals = {exp(-t), cos(2 * t)};
 for k = 1:2
-    if k == 1, x = exp(-t); nm = 'exp(-t)'; else, x = cos(2*t); nm = 'cos(2t)'; end
-    E1 = sum(x(t <= 25).^2)*dt; E2 = sum(x.^2)*dt;
-    if abs(E2 - E1) < 1e-3*E2, s = 'energy signal'; else, s = 'power signal'; end
-    fprintf('%-8s E(25) = %8.3f, E(50) = %8.3f -> %s\n', nm, E1, E2, s)
+    x = signals{k};
+    E_25 = sum(x(t <= 25) .^ 2) * dt;
+    E_50 = sum(x .^ 2) * dt;
+    if abs(E_50 - E_25) < 1e-3 * E_50
+        kind = 'energy signal';
+    else
+        kind = 'power signal';
+    end
+    fprintf('%-8s E(25) = %8.3f, E(50) = %8.3f -> %s\n', names{k}, E_25, E_50, kind)
 end
