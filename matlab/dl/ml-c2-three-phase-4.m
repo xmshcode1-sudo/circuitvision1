@@ -4,35 +4,71 @@
 %lesson: c2-three-phase-4
 %course: circuits-2
 
-%% Example 1: where the power goes
-%ar: دائرة Y-Y من الدرس السابق: I = 2.4 A والحمل 39 + j28 Ω وخط 0.8 Ω ومولد 0.2 Ω. قدرة الحمل الكلية 3 I² R، وخسارة الخط والمولد بنفس الصيغة، وقدرة المصدر المركبة S = −3 Eg I*.
-I = 2.4; Eg = 120; RL = 39; Rl = 0.8; Rg = 0.2; th = 36.87*pi/180;
-PL = 3*I^2*RL; Pline = 3*I^2*Rl; Pgen = 3*I^2*Rg;
-S = -3*Eg*I*exp(1j*th);
-fprintf('load: %.2f W, line loss: %.3f W, generator loss: %.3f W\nsource S = %.2f %+.2fj VA\n', PL, Pline, Pgen, real(S), imag(S))
+%% Step 1: Example 1, where the power goes
+%ar: دائرة نجمة-نجمة من الدرس السابق: التيار I = 2.4 أمبير. الحمل 39 + j28 أوم، والخط 0.8 أوم، والمولد 0.2 أوم. القدرة في الأطوار الثلاثة = 3 × I² × R لكل جزء.
+I = 2.4;
+Eg = 120;
+R_load = 39;
+R_line = 0.8;
+R_gen = 0.2;
+P_load = 3 * I ^ 2 * R_load;
+P_line = 3 * I ^ 2 * R_line;
+P_gen = 3 * I ^ 2 * R_gen;
+fprintf('load: %.2f W\n', P_load)
+fprintf('line loss: %.3f W\n', P_line)
+fprintf('generator loss: %.3f W\n', P_gen)
 
-%% Conservation of power
-%ar: القدرة الفعلية التي يعطيها المصدر تساوي مجموع ما يستهلكه الحمل والخط والمولد: 673.92 + 13.824 + 3.456 = 691.2 W.
-total = PL + Pline + Pgen;
-fprintf('sum of the three = %.3f W, delivered by the source = %.3f W\n', total, -real(S))
+%% Step 2: The power of the source
+%ar: القدرة المركبة للمصدر S = −3 × Eg × I* (الإشارة السالبة لأن المصدر يعطي). زاوية التيار −36.87°. الجزء الحقيقي من S هو القدرة الفعلية، والتخيلي هو القدرة غير الفعالة.
+theta = 36.87 * pi / 180;
+S = -3 * Eg * I * exp(1j * theta);
+fprintf('source S = %.2f + j%.2f VA\n', real(S), imag(S))
 
-%% Example 2: a 480 kW load
-%ar: حمل متزن 480 kW بمعامل قدرة 0.8 متأخر وخط 0.005 + j0.025 Ω وجهد خط الحمل 600 V. القدرة للطور Sφ = 160 + j120 kVA و I = (Sφ/Vφ)*، ثم جهد الطرف المرسل Van = Vφ + Zl I.
-ang = @(z) angle(z)*180/pi;
-Vphi = 600 / sqrt(3); Sphi = (480e3/3) * (1 + 1j*tan(acos(0.8)));
-I = conj(Sphi / Vphi);
-Van = Vphi + (0.005 + 0.025j) * I;
-Vab = sqrt(3) * abs(Van);
-pf = cos(ang(Van)*pi/180 - ang(I)*pi/180);
-fprintf('Vphi = %.2f V, Sphi = %g %+gj kVA, I = %.2f at %.2f deg A\nVan = %.2f at %.2f deg V, |Vab| = %.2f V, pf = %.3f lagging\n', Vphi, real(Sphi)/1e3, imag(Sphi)/1e3, abs(I), ang(I), abs(Van), ang(Van), Vab, pf)
+%% Step 3: Conservation of power
+%ar: القدرة التي يعطيها المصدر تساوي مجموع ما يستهلكه الحمل والخط والمولد: 673.92 + 13.824 + 3.456 = 691.2 واط. لا تضيع قدرة.
+total = P_load + P_line + P_gen;
+fprintf('the sum of the three = %.3f W\n', total)
+fprintf('given by the source = %.3f W\n', -real(S))
 
-%%! Project idea: the sending voltage against the load power factor
-%ar: مشروع: نغيّر معامل قدرة الحمل من 0.6 متأخرًا إلى 0.6 متقدمًا (نفس 480 kW) ونرسم جهد الإرسال |Vab|. الحمل السعوي يرفع الجهد فيقل الهبوط، والحثي يزيده.
-Pphi = 480e3/3; pfs = linspace(0.6, 1, 60); Vs = zeros(1, 120);
-for k = 1:60
-    Vs(k) = sqrt(3)*abs(Vphi + (0.005 + 0.025j)*conj((Pphi*(1 + 1j*tan(acos(pfs(k)))))/Vphi));
-    Vs(61 + k - 1) = sqrt(3)*abs(Vphi + (0.005 + 0.025j)*conj((Pphi*(1 - 1j*tan(acos(pfs(k)))))/Vphi));
+%% Step 4: Example 2, a 480 kW load
+%ar: حمل متزن 480 كيلو واط بمعامل قدرة 0.8 متأخر. جهد الخط عند الحمل 600 فولت، فجهد الطور 600 ÷ جذر 3. القدرة لكل طور S = 160 + j120 كيلو فولت-أمبير.
+to_degrees = @(z) angle(z) * 180 / pi;
+V_phase = 600 / sqrt(3);
+S_phase = (480e3 / 3) * (1 + 1j * tan(acos(0.8)));
+fprintf('phase voltage = %.2f V\n', V_phase)
+fprintf('S per phase = %g + j%g kVA\n', real(S_phase) / 1e3, imag(S_phase) / 1e3)
+
+%% Step 5: The current
+%ar: التيار I = (S ÷ V)* (نأخذ المرافق conj). مقداره 577.35 أمبير وزاويته −36.87° (متأخر).
+I2 = conj(S_phase / V_phase);
+fprintf('I = %.2f A at %.2f degrees\n', abs(I2), to_degrees(I2))
+
+%% Step 6: The voltage at the sending end
+%ar: الجهد في طرف الإرسال = جهد الحمل + (معاوقة الخط × التيار). الخط 0.005 + j0.025 أوم. ثم جهد الخط عند الإرسال = جذر 3 × المقدار.
+Van = V_phase + (0.005 + 0.025j) * I2;
+fprintf('Van = %.2f V at %.2f degrees\n', abs(Van), to_degrees(Van))
+fprintf('line voltage at the sending end = %.2f V\n', sqrt(3) * abs(Van))
+
+%% Step 7: The power factor at the sending end
+%ar: معامل القدرة عند الإرسال = جيب تمام الفرق بين زاوية الجهد وزاوية التيار: 0.783 متأخر، أقل قليلًا من 0.8 بسبب الخط.
+pf = cos((to_degrees(Van) - to_degrees(I2)) * pi / 180);
+fprintf('power factor = %.3f lagging\n', pf)
+
+%%! Project idea: the power factor and the sending voltage
+%ar: مشروع: نبقي القدرة 480 كيلو واط ونغيّر معامل القدرة من 0.6 إلى 1، مرة متأخرًا ومرة متقدمًا. الحمل المتقدم (سعوي) يحتاج جهد إرسال أقل. المتأخر (حثي) يحتاج أكثر.
+P_phase = 480e3 / 3;
+pf_list = linspace(0.6, 1, 60);
+sending_lag = zeros(size(pf_list));
+sending_lead = zeros(size(pf_list));
+for k = 1:numel(pf_list)
+    S_lag = P_phase * (1 + 1j * tan(acos(pf_list(k))));
+    S_lead = P_phase * (1 - 1j * tan(acos(pf_list(k))));
+    sending_lag(k) = sqrt(3) * abs(V_phase + (0.005 + 0.025j) * conj(S_lag / V_phase));
+    sending_lead(k) = sqrt(3) * abs(V_phase + (0.005 + 0.025j) * conj(S_lead / V_phase));
 end
-x = [-fliplr(pfs), pfs]; y = [fliplr(Vs(1:60)), Vs(61:120)];
-plot(x, y); grid on
-xlabel('power factor (negative = lagging, positive = leading)'); ylabel('|V_{ab}| at the sending end (V)'); title('A leading load needs less sending voltage for the same 600 V at the load')
+plot(pf_list, sending_lag, pf_list, sending_lead)
+grid on
+xlabel('power factor')
+ylabel('line voltage at the sending end (V)')
+legend('lagging', 'leading')
+title('A leading load needs less sending voltage for the same 600 V')

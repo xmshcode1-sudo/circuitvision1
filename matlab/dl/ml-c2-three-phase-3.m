@@ -1,40 +1,69 @@
-% Circuits 2 — Wye-Delta Circuit
+% Circuits 2 — Balanced Wye-Delta
 %title: Analysis of the Balanced Wye-Delta Circuit (Examples 1 and 2)
 %ar-title: تحليل دائرة نجمة-دلتا المتزنة (مثالان)
 %lesson: c2-three-phase-3
 %course: circuits-2
 
-%% Example 1
-%ar: نفس المولد (120 V بمعاوقة 0.2 + j0.5 Ω) يغذي حمل Δ قدره 118.5 + j85.8 Ω للطور عبر خط 0.3 + j0.9 Ω. نحوّل الحمل إلى Y: ZY = ZΔ/3 ثم نحل طورًا واحدًا.
-ang = @(z) angle(z)*180/pi;
-ZD = 118.5 + 85.8j; ZY = ZD / 3;
-Zg = 0.2 + 0.5j; Zl = 0.3 + 0.9j;
-IaA = 120 / (Zg + Zl + ZY);
-VAN = ZY * IaA; VAB = sqrt(3)*exp(1j*pi/6) * VAN;
-IAB = IaA / sqrt(3) * exp(1j*pi/6);
-fprintf('ZY = %.1f %+.1fj ohm, IaA = %.2f at %.2f deg A\nVAN = %.2f at %.2f deg V, VAB = %.2f at %.2f deg V, IAB = %.2f at %.2f deg A\n', real(ZY), imag(ZY), abs(IaA), ang(IaA), abs(VAN), ang(VAN), abs(VAB), ang(VAB), abs(IAB), ang(IAB))
+%% Step 1: Example 1, turn the delta load into a wye
+%ar: نفس المولد (120 فولت ومعاوقته 0.2 + j0.5 أوم) يغذي حملًا على شكل دلتا قدره 118.5 + j85.8 أوم لكل طور، عبر خط 0.3 + j0.9 أوم. نحوّل الدلتا إلى نجمة بقسمة المعاوقة على 3.
+to_degrees = @(z) angle(z) * 180 / pi;
+Z_delta = 118.5 + 85.8j;
+Z_wye = Z_delta / 3;
+Zg = 0.2 + 0.5j;
+Zl = 0.3 + 0.9j;
+fprintf('Z wye = %.1f + j%.1f ohm\n', real(Z_wye), imag(Z_wye))
 
-%% Example 2: a delta generator
-%ar: مولد Δ معاوقته الداخلية 9 + j90 mΩ للطور وجهد الخط بلا حمل 13800 V، يغذي حمل Δ قدره 7.056 + j3.417 Ω عبر خط 20 + j180 mΩ. نحوّل المولد والحمل إلى Y فيصير الطور المكافئ 2.375 + j1.349 Ω.
-Zg = (9 + 90j)*1e-3; Zl = (20 + 180j)*1e-3; ZD = 7.056 + 3.417j;
+%% Step 2: One phase
+%ar: الآن نحل طورًا واحدًا كالنجمة-نجمة: التيار IaA = 120 ÷ (المولد + الخط + الحمل).
+IaA = 120 / (Zg + Zl + Z_wye);
+fprintf('IaA = %.2f A at %.2f degrees\n', abs(IaA), to_degrees(IaA))
+
+%% Step 3: The load voltages and the delta current
+%ar: جهد الطور VAN = Z نجمة × IaA. وجهد الخط VAB = جذر 3 × VAN بإزاحة +30°. وتيار ضلع الدلتا IAB = IaA ÷ جذر 3 بإزاحة +30°، أي أصغر من تيار الخط.
+VAN = Z_wye * IaA;
+VAB = sqrt(3) * exp(1j * pi / 6) * VAN;
+IAB = IaA / sqrt(3) * exp(1j * pi / 6);
+fprintf('VAN = %.2f V at %.2f degrees\n', abs(VAN), to_degrees(VAN))
+fprintf('VAB = %.2f V at %.2f degrees\n', abs(VAB), to_degrees(VAB))
+fprintf('IAB = %.2f A at %.2f degrees\n', abs(IAB), to_degrees(IAB))
+
+%% Step 4: Example 2, a generator in delta shape
+%ar: مولد على شكل دلتا بمعاوقة 9 + j90 مللي أوم لكل طور، وجهد خط 13800 فولت. الحمل دلتا 7.056 + j3.417 أوم، والخط 20 + j180 مللي أوم. نحوّل كل الدلتات إلى نجمة (÷ 3)، ونجمع، والجهد الطوري = 13800 ÷ جذر 3.
+Zg2 = (9 + 90j) * 1e-3;
+Zl2 = (20 + 180j) * 1e-3;
+ZD2 = 7.056 + 3.417j;
 Van = 13800 / sqrt(3);
-Ztot = Zg/3 + Zl + ZD/3;
-IaA = Van / Ztot; Iphi = abs(IaA) / sqrt(3);
-fprintf('Van = %.1f V, Ztot = %.3f %+.3fj ohm, |IaA| = %.0f A, |Iphi| = %.1f A\n', Van, real(Ztot), imag(Ztot), abs(IaA), Iphi)
+Z_total = Zg2 / 3 + Zl2 + ZD2 / 3;
+fprintf('Van = %.1f V\n', Van)
+fprintf('total impedance = %.3f + j%.3f ohm\n', real(Z_total), imag(Z_total))
 
-%% Y and Delta are equivalent for a balanced load
-%ar: نتحقق أن حمل Δ بمعاوقة Z للطور وحمل Y بمعاوقة Z/3 يسحبان نفس تيار الخط عند نفس جهد الخط، فهما متكافئان من الخارج.
-Vl = 208; Z = 12 + 9j;
-Iline_D = sqrt(3) * (Vl / abs(Z));
-Iline_Y = (Vl/sqrt(3)) / abs(Z/3);
-fprintf('line current: delta %.4f A, wye %.4f A\n', Iline_D, Iline_Y)
+%% Step 5: The currents
+%ar: تيار الخط = Van ÷ المعاوقة الكلية. وتيار ضلع الدلتا = تيار الخط ÷ جذر 3.
+Ia = Van / Z_total;
+I_phase = abs(Ia) / sqrt(3);
+fprintf('line current = %.0f A\n', abs(Ia))
+fprintf('delta side current = %.1f A\n', I_phase)
 
-%%! Project idea: how the load changes the load voltage
-%ar: مشروع: نضرب حمل Δ في عامل من 0.5 إلى 4 (حمل خفيف إلى ثقيل) ونرسم جهد الخط عند الحمل |VAB|: كلما ثقل الحمل زاد هبوط الجهد في الخط والمولد.
-Zl = 0.3 + 0.9j; Zg = 0.2 + 0.5j; ZD = 118.5 + 85.8j;
-f = linspace(0.5, 4, 100); VL = zeros(size(f));
-for k = 1:numel(f)
-    ZYk = f(k)*ZD/3; Ik = 120 / (Zg + Zl + ZYk); VL(k) = sqrt(3)*abs(ZYk*Ik);
+%% Step 6: Wye and delta are equivalent from outside
+%ar: نتأكد: حمل دلتا معاوقة طوره Z وحمل نجمة معاوقة طوره Z ÷ 3 يسحبان نفس تيار الخط عند نفس جهد الخط.
+Vline = 208;
+Z = 12 + 9j;
+I_line_delta = sqrt(3) * (Vline / abs(Z));
+I_line_wye = (Vline / sqrt(3)) / abs(Z / 3);
+fprintf('line current of the delta = %.4f A\n', I_line_delta)
+fprintf('line current of the wye = %.4f A\n', I_line_wye)
+
+%%! Project idea: a heavier load, a lower voltage
+%ar: مشروع: نضرب معاوقة الحمل بعامل من 0.5 إلى 4 ونرسم جهد الخط عند الحمل |VAB|. كلما صغر العامل ثقل الحمل وزاد هبوط الجهد في الخط والمولد.
+factor = linspace(0.5, 4, 100);
+load_voltage = zeros(size(factor));
+for k = 1:numel(factor)
+    Zk = factor(k) * Z_delta / 3;
+    Ik = 120 / (Zg + Zl + Zk);
+    load_voltage(k) = sqrt(3) * abs(Zk * Ik);
 end
-plot(f, VL); grid on
-xlabel('load impedance factor'); ylabel('|V_{AB}| at the load (V)'); title('The load voltage falls as the load gets heavier (smaller factor = heavier)')
+plot(factor, load_voltage)
+grid on
+xlabel('load impedance factor (small = heavy load)')
+ylabel('|V_{AB}| at the load (V)')
+title('The load voltage falls as the load gets heavier')
