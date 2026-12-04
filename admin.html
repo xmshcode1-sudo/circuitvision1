@@ -138,7 +138,7 @@
   }
 
   function frame(inner) {
-    var T = [["stats", "نظرة عامة"], ["users", "المستخدمون والاشتراكات"], ["courses", "المقررات والأسعار"], ["payments", "المدفوعات"], ["ann", "الإعلانات"], ["pages", "الصفحات"]];
+    var T = [["stats", "نظرة عامة"], ["users", "المستخدمون والاشتراكات"], ["courses", "المقررات والأسعار"], ["payments", "المدفوعات"], ["ann", "الإعلانات"], ["pages", "الأقسام"]];
     if (!C.subscriptionsOn()) T = T.filter(function (x) { return x[0] !== "courses" && x[0] !== "payments"; }).map(function (x) { return x[0] === "users" ? ["users", "المستخدمون"] : x; });
     if (isOwner) T.splice(1, 0, ["live", "المتابعة المباشرة"], ["sug", "الاقتراحات" + (sugNew ? " (" + sugNew + " جديد)" : "")]);
     if (!T.some(function (x) { return x[0] === tab; })) tab = "stats";
@@ -296,14 +296,15 @@
 
   /* ---------- announcements ---------- */
   /* ---------- pages shown to students ---------- */
-  var PAGES = ["lesson.html", "practice.html", "matlab.html", "lab.html", "lab2.html", "logic.html", "tutor.html", "bank.html", "realworld.html", "challenges.html", "academy.html", "club.html", "portfolio.html", "notebook.html"];
+  var PAGES = ["lesson.html", "exams.html", "plan.html", "originals.html", "practice.html", "matlab.html", "simulink.html", "lab.html", "lab2.html", "arduino.html", "logic.html", "trainer.html", "tutor.html", "challenges.html", "bank.html", "academy.html", "realworld.html", "club.html", "group", "portfolio.html", "notebook.html", "suggest.html"];
   function pagesTab() {
     var hid = C.hiddenPages(), byHref = {};
-    (CV.modules || []).forEach(function (m) { if (m.href) byHref[m.href] = m.id === "club" ? "نادي Beyond Theory" : m.ar; });
-    body('<p class="muted">الصفحة المخفية تختفي من القائمة ومن كل الروابط عند الطلاب، ومن يفتح رابطها مباشرة يرى «غير متاحة حاليًا». أنت تراها دائمًا وبجانبها «مخفية عن الطلاب». الرئيسية ولوحة الطالب لا تُخفى.</p>' +
+    (CV.modules || []).forEach(function (m) { if (m.href) byHref[m.external ? "group" : m.href] = m.id === "club" ? "نادي Beyond Theory" : m.ar; });
+    byHref["trainer.html"] = "معمل Trainer (المنطق)";
+    body('<p class="muted">الصفحة المخفية تختفي من القائمة ومن كل الروابط عند الطلاب، ومن يفتح رابطها مباشرة يرى «غير متاحة حاليًا». أنت تراها دائمًا وبجانبها «مخفية عن الطلاب». كل أقسام المنصة هنا، والرئيسية ولوحة الطالب فقط لا تُخفى.</p>' +
       '<div class="ad-pages">' + PAGES.map(function (p) {
         var h = hid.indexOf(p) > -1;
-        return '<div class="card ad-page"><div><b>' + esc(byHref[p] || p) + '</b><span class="muted ltr">' + p + '</span></div><span class="chip ' + (h ? "" : "chip-ok") + '">' + (h ? "مخفية" : "ظاهرة") + '</span>' +
+        return '<div class="card ad-page"><div><b>' + esc(byHref[p] || p) + '</b><span class="muted ltr">' + (p === "group" ? "رابط القروب" : p) + '</span></div><span class="chip ' + (h ? "" : "chip-ok") + '">' + (h ? "مخفية" : "ظاهرة") + '</span>' +
           '<button type="button" class="btn btn-sm ' + (h ? "btn-primary" : "btn-ghost") + '" data-page="' + p + '" data-hide="' + (h ? "0" : "1") + '">' + (h ? "أظهرها للطلاب" : "أخفها مؤقتًا") + '</button></div>';
       }).join("") + '</div><p class="ad-msg" id="ad-pmsg" hidden></p>');
     document.querySelectorAll("[data-page]").forEach(function (b) {

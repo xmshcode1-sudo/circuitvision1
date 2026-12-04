@@ -135,7 +135,7 @@
     function sweep() {
       document.querySelectorAll("a[href]").forEach(function (a) {
         if (a.dataset.cvHidden) return;
-        var page = (a.getAttribute("href") || "").split(/[?#]/)[0];
+        var href = a.getAttribute("href") || "", page = /chat\.whatsapp\.com/.test(href) ? "group" : href.split(/[?#]/)[0];
         if (hid.indexOf(page) < 0) return;
         a.dataset.cvHidden = "1";
         if (admin) { if (a.classList.contains("nv")) { a.insertAdjacentHTML("beforeend", '<span class="soon">مخفية</span>'); a.title = "مخفية عن الطلاب. تغيّرها من لوحة الإدارة ← الصفحات"; } return; }

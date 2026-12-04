@@ -411,3 +411,7 @@ on conflict (id) do update set public = true, file_size_limit = 52428800, allowe
 -- exam_results (students write/read their own), suggestions (students write; ONLY the owner reads), presence + user_hours (cv_ping),
 -- events (video views, cv_event), owner_dashboard() and owner_suggestions() (owner only, not assistants).
 -- Applied to the project through the Supabase migration "exams_suggestions_activity"; see that migration for the full SQL.
+
+-- site_pages_all_sections: any section can be hidden from the admin panel (page file name, or 'group' for the members group link)
+alter table public.site_pages drop constraint if exists site_pages_page_check;
+alter table public.site_pages add constraint site_pages_page_check check (page ~ '^[a-z0-9][a-z0-9_-]*(\.html)?$' and length(page) <= 40);
