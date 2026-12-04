@@ -352,12 +352,6 @@
     var slHtml = CV.sl && CV.sl.exHTML ? CV.sl.exHTML(L.id) : "";
     if (slHtml) { body += sec("simulink", "الدرس في Simulink", "Simulink", '<div id="sl-ex-slot" data-id="' + L.id + '">' + slHtml + '</div>'); toc.push(["simulink", "Simulink"]); }
 
-    if (L.course !== "signals-systems" && L.course !== "logic-design" && L.course !== "circuits-2") {
-    body += sec("connected", "مرتبط بهذا الدرس", "Connected",
-      '<div class="connected">' + labCard(L) + '<div class="pending"><span class="ic">' + CV.shell.icon("academy") + '</span><p><b>مشروع الدرس</b>مشروع يطبّق فكرة هذا الدرس بالضبط: تصمم، تحاكي، تبني على لوحة التجارب، وتقيس. <a href="academy.html#' + L.id + '" style="color:var(--glow);text-decoration:underline">افتح المشروع</a></p></div>' +
-      '<div class="pending"><span class="ic">' + CV.shell.icon("bank") + '</span><p><b>بنك الأسئلة</b>كل أسئلة هذا الدرس وتمارينه في مكان واحد. <a href="bank.html" style="color:var(--glow);text-decoration:underline">افتح بنك الأسئلة</a>. أسئلة الكتب (Nilsson و Sadiku) تُضاف فقط من نصوص يوفّرها المؤسس.</p></div></div>');
-    }
-
     var prev = list[idx - 1], next = list[idx + 1];
     var warnKey = "cv.prevwarn." + it.id, warned = false; try { warned = sessionStorage.getItem(warnKey) === "1"; } catch (x) {}
     if (prev && !d.lessons[prev.id] && !warned) body = '<div class="prev-warn" id="prev-warn" role="status"><span>⚠ لم تُتمّ الدرس السابق <b>' + prev.data.ar + '</b>. تقدر تكمل هنا عادي، أو <a href="#' + prev.id + '">ارجع له</a>.</span><button type="button" class="btn btn-ghost btn-sm" id="prev-warn-x">إخفاء</button></div>' + body;
@@ -369,7 +363,7 @@
       '<nav class="crumbs" aria-label="المسار"><a href="dashboard.html">المقررات</a><span>›</span><span class="ltr">' + it.course.code + '</span><span>›</span><span>' + it.chapter.ar + '</span></nav>' +
       '<nav class="chaps" aria-label="فصول ' + it.course.code + '">' + chips + '</nav>' +
       '<div class="ch-tabs" aria-label="دروس الفصل">' + tabs + '</div>' +
-      '<header class="l-head"><span class="eyebrow">الدرس ' + (it.index + 1) + ' من ' + chapterLessons.length + ' · ' + it.chapter.ar + '</span><h1>' + L.ar + '</h1><span class="en ltr">' + L.en + '</span><div class="l-meta"><span>حوالي ' + L.minutes + ' دقيقة</span></div></header>' +
+      '<header class="l-head"><span class="eyebrow">الدرس ' + (it.index + 1) + ' من ' + chapterLessons.length + ' · ' + it.chapter.ar + '</span><h1>' + L.ar + '</h1><span class="en ltr">' + L.en + '</span></header>' +
       '<div class="l-grid"><div class="l-body">' +
             body + '</div>' +
       '<aside class="l-aside"><div class="req card" style="display:none"><b>لتسجيل الدرس في تقدمك</b><span class="muted" style="font-size:12.5px">يمكنك التنقل بين الدروس بحرية، وهذا فقط لاحتساب التقدم.</span><ul><li id="req-practice">حل التمرين بكل خطواته</li><li id="req-quiz">أجب عن أسئلة الاختبار صحيحًا</li></ul></div>' +
