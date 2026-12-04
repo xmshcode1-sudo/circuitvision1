@@ -4,31 +4,55 @@
 %lesson: c2-first-order-2
 %course: circuits-2
 
-%% Example 1
-%ar: مكثف 0.1 F مشحون إلى 15 V مع 5 Ω ∥ (8 Ω + 12 Ω). Req = 5 ∥ 20 = 4 Ω و τ = Req C = 0.4 s. vx جهد 12 Ω بمقسم جهد، و ix = vx/12.
-par = @(a, b) a*b/(a + b);
-C = 0.1; v0 = 15;
-Req = par(5, 8 + 12); tau = Req * C;
-vC = @(t) v0 * exp(-t/tau);
-vx = @(t) 12/(8 + 12) * vC(t); ix = @(t) vx(t) / 12;
-fprintf('Req = %g ohm, tau = %g s, vx(0) = %g V, ix(0) = %g A\n', Req, tau, vx(0), ix(0))
+%% Step 1: Example 1, the time constant
+%ar: مكثف 0.1 فاراد مشحون إلى 15 فولت، ومعه 5 أوم جنب (8 + 12 أوم على التوالي). Req = 5 × 20 ÷ 25 = 4 أوم. ثابت الزمن τ = Req × C = 0.4 ثانية.
+C = 0.1;
+v0 = 15;
+Req = 5 * 20 / (5 + 20);
+tau = Req * C;
+fprintf('Req = %g ohm, tau = %g s\n', Req, tau)
 
-%% Energy dissipated equals the energy stored
-%ar: كل الطاقة المخزنة ½ C v0² = 11.25 J تتبدد في المقاومة المكافئة: نكامل vC²/Req من 0 إلى ما لا نهاية (هنا 20 s تكفي).
-W0 = 0.5 * C * v0^2;
-Wd = integral(@(t) vC(t).^2 / Req, 0, 20);
-fprintf('stored: %.4f J, dissipated: %.4f J\n', W0, Wd)
+%% Step 2: The voltage and current of the 12 ohm resistor
+%ar: جهد المكثف يهبط: vC = 15 × e^(−t ÷ τ). جهد المقاومة 12 أوم بمقسم جهد: 12 ÷ (8 + 12) من جهد المكثف. وتياره = جهده ÷ 12.
+vC = @(t) v0 * exp(-t / tau);
+vx = @(t) 12 / (8 + 12) * vC(t);
+ix = @(t) vx(t) / 12;
+fprintf('vx at the start = %g V\n', vx(0))
+fprintf('ix at the start = %g A\n', ix(0))
 
-%% Example 2: initial voltage from a divider
-%ar: مصدر 20 V مع 3 Ω و 9 Ω و 1 Ω ومكثف 20 mF. قبل الفتح المكثف على 9 Ω: vC(0) = 9/(3 + 9) × 20 = 15 V. بعد الفتح Req = 1 + 9 = 10 Ω و τ = 0.2 s، والطاقة الابتدائية ½ C v².
-C = 0.02; v0 = 9/(3 + 9) * 20; Req = 1 + 9; tau = Req * C;
-v = @(t) v0 * exp(-t/tau);
-fprintf('v(0) = %g V, tau = %g s, v(0.2 s) = %.3f V, w(0) = %g J\n', v0, tau, v(tau), 0.5*C*v0^2)
+%% Step 3: All the stored energy becomes heat
+%ar: الطاقة المخزنة في المكثف ½ C v² = 11.25 جول. كلها تتحول إلى حرارة في المقاومة. نحسب الطاقة المتبددة بالتكامل: القدرة vC² ÷ Req من 0 إلى 20 ثانية (تكفي).
+stored = 0.5 * C * v0 ^ 2;
+lost = integral(@(t) vC(t) .^ 2 / Req, 0, 20);
+fprintf('stored = %.4f J\n', stored)
+fprintf('lost as heat = %.4f J\n', lost)
 
-%%! Project idea: discharge for different resistors
-%ar: مشروع: نفرّغ نفس المكثف عبر ثلاث مقاومات ونرسم الجهد: كلما كبرت المقاومة طال الزمن τ، لكن الطاقة الابتدائية نفسها.
-t = linspace(0, 2, 400); C = 0.02; R = [5 10 20];
+%% Step 4: Example 2, the first voltage
+%ar: مصدر 20 فولت مع 3 أوم و 9 أوم و 1 أوم ومكثف 20 مللي فاراد. قبل فتح المفتاح المكثف على المقاومة 9 أوم: مقسم جهد: v(0) = 9 ÷ (3 + 9) × 20 = 15 فولت.
+C2 = 0.02;
+v_start = 9 / (3 + 9) * 20;
+fprintf('v(0) = %g V\n', v_start)
+
+%% Step 5: The time constant and the voltage later
+%ar: بعد فتح المفتاح يرى المكثف 1 + 9 = 10 أوم. τ = 10 × 0.02 = 0.2 ثانية. بعد τ يبقى الجهد 15 × e^(−1). والطاقة الابتدائية ½ C v².
+Req2 = 1 + 9;
+tau2 = Req2 * C2;
+v = @(t) v_start * exp(-t / tau2);
+fprintf('tau = %g s\n', tau2)
+fprintf('voltage after one tau = %.3f V\n', v(tau2))
+fprintf('starting energy = %g J\n', 0.5 * C2 * v_start ^ 2)
+
+%%! Project idea: three resistors, one capacitor
+%ar: مشروع: نفرّغ نفس المكثف عبر ثلاث مقاومات 5 و 10 و 20 أوم. كلما كبرت المقاومة طال التفريغ لأن τ يكبر. والطاقة الابتدائية واحدة في الثلاث.
+t = linspace(0, 2, 400);
+R = [5 10 20];
 hold on
-for k = 1:3, plot(t, 15*exp(-t/(R(k)*C))); end
-hold off; grid on
-xlabel('t (s)'); ylabel('v_C (V)'); legend('R = 5 \Omega', 'R = 10 \Omega', 'R = 20 \Omega'); title('A larger resistor discharges the capacitor more slowly')
+for k = 1:3
+    plot(t, 15 * exp(-t / (R(k) * C2)))
+end
+hold off
+grid on
+xlabel('t (s)')
+ylabel('v_C (V)')
+legend('R = 5 \Omega', 'R = 10 \Omega', 'R = 20 \Omega')
+title('A larger resistor discharges the capacitor more slowly')

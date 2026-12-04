@@ -1,35 +1,59 @@
-% Circuits 2 — Linear Transformers
+% Circuits 2 — Linear Transformer
 %title: Linear Transformers: Input Impedance and the T and Pi Equivalents (Examples 13.4 - 13.6)
 %ar-title: المحول الخطي: معاوقة الدخل والمكافئان T و Π (أمثلة 13.4 إلى 13.6)
 %lesson: c2-coupled-3
 %course: circuits-2
 
-%% Example 13.4: input impedance
-%ar: Zin = Z1 + jωL1 + (ωM)²/(Z2 + jωL2 + ZL). المقاومتان المعطاتان Z1 = 60 − j100 و Z2 = 30 + j40 و ZL = 80 + j60، و jωL1 = j20 و jωL2 = j40 و jωM = j5، والمصدر 50∠60° V.
-Z1 = 60 - 100j; Z2 = 30 + 40j; ZL = 80 + 60j;
-XL1 = 20; XL2 = 40; XM = 5;
-Zin = Z1 + 1j*XL1 + XM^2 / (Z2 + 1j*XL2 + ZL);
-I1 = 50*exp(1j*60*pi/180) / Zin;
-fprintf('Zin = %.2f %+.2fj = %.2f at %.1f deg ohm, I1 = %.2f at %.1f deg A\n', real(Zin), imag(Zin), abs(Zin), angle(Zin)*180/pi, abs(I1), angle(I1)*180/pi)
+%% Step 1: Example 13.4, the input impedance
+%ar: المحول الخطي ملفان مقترنان. المعاوقة التي يراها المصدر: Zin = Z1 + jωL1 + (ωM)² ÷ (Z2 + jωL2 + ZL). المعطيات: Z1 = 60 − j100 و Z2 = 30 + j40 و ZL = 80 + j60، و jωL1 = j20 و jωL2 = j40 و ωM = 5.
+Z1 = 60 - 100j;
+Z2 = 30 + 40j;
+ZL = 80 + 60j;
+XL1 = 20;
+XL2 = 40;
+XM = 5;
+Zin = Z1 + 1j * XL1 + XM ^ 2 / (Z2 + 1j * XL2 + ZL);
+fprintf('Zin = %.2f at %.1f degrees ohm\n', abs(Zin), angle(Zin) * 180 / pi)
 
-%% Example 13.5: the T and Pi equivalents
-%ar: المكافئ T: La = L1 − M و Lb = L2 − M و Lc = M. والمكافئ Π: LA = (L1L2 − M²)/(L2 − M) و LB = (L1L2 − M²)/(L1 − M) و LC = (L1L2 − M²)/M. المثال L1 = 10 H و L2 = 4 H و M = 2 H.
-L1 = 10; L2 = 4; M = 2;
-La = L1 - M; Lb = L2 - M; Lc = M;
-D = L1*L2 - M^2;
-LA = D/(L2 - M); LB = D/(L1 - M); LC = D/M;
-fprintf('T: La = %g, Lb = %g, Lc = %g H;  Pi: LA = %g, LB = %g, LC = %g H\n', La, Lb, Lc, LA, LB, LC)
+%% Step 2: The source current
+%ar: المصدر 50 فولت بزاوية 60°. التيار = الجهد ÷ Zin.
+Vs = 50 * exp(1j * 60 * pi / 180);
+I1 = Vs / Zin;
+fprintf('I1 = %.2f A at %.1f degrees\n', abs(I1), angle(I1) * 180 / pi)
 
-%% Example 13.6: reversed current direction
-%ar: بعكس اتجاه I2 يصير M ← −M: La = 9 و Lb = 6 و Lc = −1 (بوحدة jω). الحلقتان: j6 = (4 + j8) I1 − j1 I2 و 0 = −j1 I1 + (10 + j5) I2، و Vo = −10 I2.
+%% Step 3: Example 13.5, the T equivalent
+%ar: نستبدل المحول بثلاثة ملفات على شكل T: La = L1 − M و Lb = L2 − M و Lc = M. المثال: L1 = 10 و L2 = 4 و M = 2 هنري.
+L1 = 10;
+L2 = 4;
+M = 2;
+La = L1 - M;
+Lb = L2 - M;
+Lc = M;
+fprintf('T: La = %g H, Lb = %g H, Lc = %g H\n', La, Lb, Lc)
+
+%% Step 4: The Pi equivalent
+%ar: وبشكل Π ثلاثة ملفات أيضًا. نحسب أولًا D = L1·L2 − M². ثم LA = D ÷ (L2 − M) و LB = D ÷ (L1 − M) و LC = D ÷ M.
+D = L1 * L2 - M ^ 2;
+LA = D / (L2 - M);
+LB = D / (L1 - M);
+LC = D / M;
+fprintf('Pi: LA = %g H, LB = %g H, LC = %g H\n', LA, LB, LC)
+
+%% Step 5: Example 13.6, the current direction is reversed
+%ar: إذا انعكس اتجاه I2 صارت M بإشارة سالبة. معادلتا الحلقتين: j6 = (4 + j8)·I1 − j·I2 و 0 = −j·I1 + (10 + j5)·I2. والجهد Vo = −10 × I2.
 A = [4 + 8j, -1j; -1j, 10 + 5j];
 I = A \ [6j; 0];
-Vo = -10*I(2);
-fprintf('I1 = %.3f %+.3fj A, I2 = %.4f at %.2f deg A, Vo = %.2f at %.1f deg V\n', real(I(1)), imag(I(1)), abs(I(2)), angle(I(2))*180/pi, abs(Vo), angle(Vo)*180/pi)
+Vo = -10 * I(2);
+fprintf('I2 = %.4f A at %.2f degrees\n', abs(I(2)), angle(I(2)) * 180 / pi)
+fprintf('Vo = %.2f V at %.1f degrees\n', abs(Vo), angle(Vo) * 180 / pi)
 
 %%! Project idea: the reflected impedance
-%ar: مشروع: الجزء (ωM)²/(Z2 + jωL2 + ZL) هو المعاوقة المنعكسة من الثانوي. نرسم |Zin| لقيم متزايدة من ωM ونرى أثر الثانوي في الدخل.
-XMs = linspace(0, 40, 201);
-Zs = Z1 + 1j*XL1 + XMs.^2 ./ (Z2 + 1j*XL2 + ZL);
-plot(XMs, abs(Zs), 5, abs(Zin), 'o'); grid on
-xlabel('\omega M (\Omega)'); ylabel('|Z_{in}| (\Omega)'); title('Reflected impedance changes the input as the coupling grows')
+%ar: مشروع: الجزء (ωM)² ÷ (...) هو المعاوقة المنعكسة من الثانوي إلى الدخل. نرسم |Zin| لقيم متزايدة من ωM، ونعلّم القيمة عند ωM = 5.
+XL1 = 20;
+XM_list = linspace(0, 40, 201);
+Zin_list = Z1 + 1j * XL1 + XM_list .^ 2 ./ (Z2 + 1j * XL2 + ZL);
+plot(XM_list, abs(Zin_list), 5, abs(Zin), 'o')
+grid on
+xlabel('\omega M (\Omega)')
+ylabel('|Z_{in}| (\Omega)')
+title('Reflected impedance changes the input as coupling grows')

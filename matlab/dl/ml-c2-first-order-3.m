@@ -4,30 +4,53 @@
 %lesson: c2-first-order-3
 %course: circuits-2
 
-%% The general formula
-%ar: كل استجابة درجية لدائرة من الدرجة الأولى: x(t) = x(∞) + [x(0) − x(∞)] e^(−t/τ). نكتبها دالة مرة واحدة ونستخدمها في المثالين.
-step = @(t, x0, xf, tau) xf + (x0 - xf) * exp(-t/tau);
-fprintf('step(0) = %g, step(5 tau) = %.4f for x0 = -8, xf = 12\n', step(0, -8, 12, 1), step(5, -8, 12, 1))
+%% Step 1: One formula for every first-order step
+%ar: استجابة الدرجة لأي دائرة من الدرجة الأولى: x(t) = x(نهاية) + [x(بداية) − x(نهاية)] × e^(−t ÷ τ). نكتبها دالة مرة واحدة ونستخدمها بعد ذلك.
+step_response = @(t, x_start, x_final, tau) x_final + (x_start - x_final) * exp(-t / tau);
+fprintf('at t = 0 : %g\n', step_response(0, -8, 12, 1))
+fprintf('at t = 5 tau : %.4f\n', step_response(5, -8, 12, 1))
 
-%% Example 1
-%ar: المفتاح كان في الوضع a طويلًا والملف يحمل 8 A بالاتجاه المعاكس، ثم ينتقل إلى b: 24 V و 2 Ω و 200 mH. i(0) = −8 و i(∞) = 12 و τ = 0.1 s، والجهد v = L di/dt، ونجد متى v = 24 V.
-L = 0.2; R = 2;
-i0 = -8; iinf = 24 / R; tau = L / R;
-i = @(t) step(t, i0, iinf, tau);
-v = @(t) 40 * exp(-10*t);
+%% Step 2: Example 1, the three numbers
+%ar: المفتاح ينتقل إلى b: مصدر 24 فولت مع 2 أوم وملف 200 مللي هنري. التيار قبل ذلك −8 أمبير (عكس الاتجاه). نهاية التيار 24 ÷ 2 = 12 أمبير. وτ = L ÷ R = 0.2 ÷ 2 = 0.1 ثانية.
+L = 0.2;
+R = 2;
+i_start = -8;
+i_final = 24 / R;
+tau = L / R;
+i = @(t) step_response(t, i_start, i_final, tau);
+fprintf('final current = %g A, tau = %g s\n', i_final, tau)
+fprintf('current after 0.1 s = %.4f A\n', i(0.1))
+
+%% Step 3: The coil voltage
+%ar: جهد الملف v = L × di/dt = 40 × e^(−10 t) فولت (يقفز إلى 40 عند t = 0). نريد الزمن الذي يصير فيه v = 24 فولت: 40 e^(−10 t) = 24 ← t = 0.1 × ln(40 ÷ 24).
+v = @(t) 40 * exp(-10 * t);
 t24 = tau * log(40 / 24);
-h = 1e-7; vnum = L * (i(0.05 + h) - i(0.05 - h)) / (2*h);
-fprintf('tau = %g s, i(0.1 s) = %.4f A, v = 24 V at t = %.2f ms, v(0.05) = %.4f V (numeric %.4f V)\n', tau, i(0.1), t24*1e3, v(0.05), vnum)
+fprintf('v = 24 V at t = %.2f ms\n', t24 * 1000)
 
-%% Example 2
-%ar: مصدر 10 V مع 2 Ω و 3 Ω وملف 1/3 H، والمفتاح يقصر 3 Ω وينفتح عند t = 0. i(0⁻) = 10/2 = 5 A و i(∞) = 10/(2 + 3) = 2 A و τ = (1/3)/5 = 1/15 s.
-i0 = 10 / 2; iinf = 10 / (2 + 3); tau = (1/3) / (2 + 3);
-i2 = @(t) step(t, i0, iinf, tau);
-fprintf('i0 = %g A, iinf = %g A, tau = 1/%g s, i(t) = 2 + 3 e^(-15 t); i(0.1) = %.4f A\n', i0, iinf, 1/tau, i2(0.1))
+%% Step 4: Check the voltage numerically
+%ar: نتأكد من الصيغة: نحسب L × di/dt بفرق صغير جدًا h حول t = 0.05 ثانية، ونقارن بـ v(0.05).
+h = 1e-7;
+v_numeric = L * (i(0.05 + h) - i(0.05 - h)) / (2 * h);
+fprintf('formula: %.4f V\n', v(0.05))
+fprintf('numeric: %.4f V\n', v_numeric)
 
-%%! Project idea: current and voltage of Example 1 together
-%ar: مشروع: نرسم i(t) و v(t): التيار يتغير بسلاسة من −8 إلى 12 A، بينما الجهد يقفز عند t = 0 إلى 40 V ثم يتلاشى.
-t = linspace(-0.05, 0.5, 600); tp = max(t, 0);
-ip = (t < 0)*(-8) + (t >= 0).*i(tp); vp = (t >= 0).*v(tp);
-plot(t, ip, t, vp); grid on
-xlabel('t (s)'); legend('i (A)', 'v (V)'); title('RL step response: the current is continuous, the voltage jumps')
+%% Step 5: Example 2, the three numbers
+%ar: مصدر 10 فولت مع 2 أوم و 3 أوم وملف 1/3 هنري. المفتاح يقصر المقاومة 3 أوم ثم ينفتح عند t = 0. قبل: 10 ÷ 2 = 5 أمبير. بعد زمن طويل: 10 ÷ (2 + 3) = 2 أمبير. وτ = (1/3) ÷ 5 = 1/15 ثانية.
+i_start2 = 10 / 2;
+i_final2 = 10 / (2 + 3);
+tau2 = (1 / 3) / (2 + 3);
+i2 = @(t) step_response(t, i_start2, i_final2, tau2);
+fprintf('start = %g A, final = %g A, tau = 1/%g s\n', i_start2, i_final2, 1 / tau2)
+fprintf('current after 0.1 s = %.4f A\n', i2(0.1))
+
+%%! Project idea: current and voltage together
+%ar: مشروع: نرسم تيار الملف وجهده في المثال الأول. التيار يتغير بسلاسة من −8 إلى 12 أمبير، أما الجهد فيقفز عند t = 0 إلى 40 فولت ثم يتلاشى.
+t = linspace(-0.05, 0.5, 600);
+after = max(t, 0);
+current_curve = (t < 0) * (-8) + (t >= 0) .* i(after);
+voltage_curve = (t >= 0) .* v(after);
+plot(t, current_curve, t, voltage_curve)
+grid on
+xlabel('t (s)')
+legend('i (A)', 'v (V)')
+title('RL step response: the current is smooth, the voltage jumps')
