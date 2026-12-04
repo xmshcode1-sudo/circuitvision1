@@ -245,7 +245,7 @@
       var wrap = wraps[c.group || "core"];
       if (c.planned) {
         var pl = document.createElement("article"); pl.className = "course card";
-        pl.innerHTML = '<div class="thumb">' + thumb(c.thumb) + '</div><div class="course-body"><div class="course-head"><div><span class="code">' + c.code + '</span><h3>' + c.ar + '</h3></div><span class="chip chip-plan">قيد الإعداد</span></div><p class="meta">' + c.level + '</p>' + (c.lab ? '<a class="btn btn-ghost btn-sm" href="' + c.lab + '">' + c.labNote + ' ←</a>' : '') + '</div>';
+        pl.innerHTML = '<div class="thumb">' + thumb(c.thumb) + '</div><div class="course-body"><div class="course-head"><div><span class="code">' + c.code + '</span><h3>' + c.ar + '</h3></div><span class="chip chip-plan">قيد الإعداد</span></div>' + (c.lab ? '<a class="btn btn-ghost btn-sm" href="' + c.lab + '">' + c.labNote + ' ←</a>' : '') + '</div>';
         wrap.appendChild(pl); return;
       }
       var p = S.courseProgress(c, d);
@@ -257,7 +257,7 @@
           if (!l.published) return '<li>' + esc(l.en) + '</li>';
           return '<li class="pub' + (d.lessons[l.id] ? ' done' : '') + '"><a href="lesson.html#' + l.id + '">' + esc(l.en) + '</a></li>';
         }).join("");
-        return '<li><details><summary><span class="n">' + (i + 1) + '</span><span>' + esc(ch.ar) + '<span class="en">' + esc(ch.en) + '</span></span><span class="st">' + (pub ? pub + ' دروس متاحة' : ch.lessons.length + ' مواضيع · قيد الإعداد') + '</span></summary><ul class="topics">' + topics + '</ul></details></li>';
+        return '<li><details><summary><span class="n">' + (i + 1) + '</span><span>' + esc(ch.ar) + '<span class="en">' + esc(ch.en) + '</span></span></summary><ul class="topics">' + topics + '</ul></details></li>';
       }).join("");
       el.innerHTML = '<div class="thumb">' + thumb(c.thumb) + '</div><div class="course-body">' +
         '<div class="course-head"><div><span class="code">' + c.code + '</span><h3>' + c.ar + '</h3></div>' + (p.total ? "" : '<span class="chip chip-plan">المحتوى قيد الإعداد</span>') + '</div>' +
