@@ -230,7 +230,7 @@
     if (ov.pct === null) {
       $("greet-sub").textContent = "حسابك جاهز. الدروس الأولى قيد الإعداد، وسيظهر تقدمك هنا بمجرد نشرها.";
     } else {
-      $("greet-sub").textContent = "واصل من حيث توقفت.";
+      $("greet-sub").hidden = true;
     }
 
     // Courses
@@ -260,8 +260,7 @@
         return '<li><details><summary><span class="n">' + (i + 1) + '</span><span>' + esc(ch.ar) + '<span class="en">' + esc(ch.en) + '</span></span><span class="st">' + (pub ? pub + ' دروس متاحة' : ch.lessons.length + ' مواضيع · قيد الإعداد') + '</span></summary><ul class="topics">' + topics + '</ul></details></li>';
       }).join("");
       el.innerHTML = '<div class="thumb">' + thumb(c.thumb) + '</div><div class="course-body">' +
-        '<div class="course-head"><div><span class="code">' + c.code + '</span><h3>' + c.ar + '</h3></div><span class="chip ' + (p.total ? "chip-ok" : "chip-plan") + '">' + (p.total ? p.total + " دروس متاحة" : "المحتوى قيد الإعداد") + '</span></div>' +
-        '<p class="meta">' + c.level + ' · ' + c.chapters.length + ' فصول · ' + c.chapters.reduce(function (a, x) { return a + x.lessons.length; }, 0) + ' موضوعًا</p>' +
+        '<div class="course-head"><div><span class="code">' + c.code + '</span><h3>' + c.ar + '</h3></div>' + (p.total ? "" : '<span class="chip chip-plan">المحتوى قيد الإعداد</span>') + '</div>' +
         '<div class="prog-row"><span>التقدم</span><b>' + (p.pct === null ? "لم يبدأ" : p.pct + "%") + '</b></div><div class="bar"><span style="width:' + (p.pct || 0) + '%"></span></div>' +
         '<button class="btn btn-ghost btn-sm toggle" type="button" aria-expanded="false" aria-controls="ch-' + c.id + '">عرض الفصول</button>' +
         (c.lab ? '<a class="btn btn-ghost btn-sm" href="' + c.lab + '">' + c.labNote + ' ←</a>' : '') +
