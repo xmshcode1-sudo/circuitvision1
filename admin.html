@@ -126,7 +126,10 @@
   function sar(h) { return (h / 100).toFixed(2); }
   function cname(id) { var c = courses.filter(function (x) { return x.id === id; })[0]; return c ? c.name_ar : id; }
   function rpcErr(e) { var m = (e && e.message) || ""; if (/not admin/.test(m)) return "هذه العملية للمدير فقط."; if (/cannot (block|change) yourself/.test(m)) return "لا يمكنك تغيير حالة حسابك."; if (/days out of range/.test(m)) return "عدد الأيام من 1 إلى 3660."; if (/owner only|owner account/.test(m)) return "هذه العملية للمالك فقط."; if (/staff account/.test(m)) return "لا يمكن تغيير حساب من الإدارة. أزله من المساعدين أولًا."; return "تعذّر تنفيذ العملية. حاول مرة أخرى."; }
-  function call(fn, args) { return db.rpc(fn, args).then(function (r) { if (r.error) throw r.error; return r.data; }); }
+  function call(fn, args) {
+    var slow = new Promise(function (_, rej) { setTimeout(function () { rej(new Error("timeout")); }, 25000); });
+    return Promise.race([db.rpc(fn, args).then(function (r) { if (r.error) throw r.error; return r.data; }), slow]);
+  }
   /* two-step button instead of a browser confirm() */
   function confirmBtn(b, label, run) {
     if (b.dataset.armed) { delete b.dataset.armed; clearTimeout(+b.dataset.t); b.disabled = true; run(); return; }

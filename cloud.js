@@ -8,12 +8,18 @@
   var SDK = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
 
   function configured() { return !!(window.CV_SUPABASE_MOCK || (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY)); }
+  /* the page stays hidden until this script loads, so a stalled CDN must not hang it: 8 s per source, then the next source, then the "can't connect" screen */
+  var SDK_FALLBACK = "https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
   function loadSdk() {
-    return new Promise(function (res, rej) {
-      if (window.supabase && window.supabase.createClient) return res();
-      var s = document.createElement("script"); s.src = SDK; s.onload = function () { res(); }; s.onerror = function () { rej(new Error("sdk")); };
-      document.head.appendChild(s);
-    });
+    function one(src) {
+      return new Promise(function (res, rej) {
+        var s = document.createElement("script"), t = setTimeout(function () { s.remove(); rej(new Error("sdk timeout")); }, 8000);
+        s.src = src; s.onload = function () { clearTimeout(t); res(); }; s.onerror = function () { clearTimeout(t); s.remove(); rej(new Error("sdk")); };
+        document.head.appendChild(s);
+      });
+    }
+    if (window.supabase && window.supabase.createClient) return Promise.resolve();
+    return one(SDK).catch(function () { return one(SDK_FALLBACK); });
   }
   function ready() {
     if (!configured()) return Promise.resolve(null);
