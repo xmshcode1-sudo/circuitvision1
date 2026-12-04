@@ -4,21 +4,44 @@
 %lesson: c1-resistive-1
 %course: circuits-1
 
-%% The lecture's seven resistors
-%ar: سبع مقاومات R1 إلى R7 على التوالي مع vs (الأرقام التي عوّضناها في الدرس): Req = sum(R) و is = vs/Req، والتيار نفسه في الكل.
-vs = 140; R = [2 3 5 10 4 6 5];
-Req = sum(R); is = vs / Req; v = is * R;
-fprintf('Req = %g ohm, is = %g A\n', Req, is)
-fprintf('v_k = %s V\n', mat2str(v))
-%check: Req == 35 && is == 4 && v(4) == 40
+%% Step 1: Add the resistors in a row
+%ar: سبع مقاومات وراء بعض على مسار واحد. المقاومة الكلية تساوي مجموعها كلها. نضعها في قائمة ونستخدم sum.
+%en: Seven resistors one after the other on one path. The total resistance is the sum of all of them. We put them in a list and use sum.
+R = [2 3 5 10 4 6 5];                    % ohms: R1 to R7
+total_resistance = sum(R);
+fprintf('Total resistance = %g ohm\n', total_resistance)
+%check: total_resistance == 35
 
-%% KVL closes
-%ar: KVL حول الحلقة: −vs + مجموع الجهود = 0.
-fprintf('-vs + sum(v) = %g\n', -vs + sum(v))
-%check: abs(-vs + sum(v)) < 1e-12
+%% Step 2: Find the current
+%ar: المصدر 140 فولت. التيار = الجهد ÷ المقاومة الكلية. وفي المسار الواحد التيار نفسه يمر في المقاومات كلها، مثل سيارات في طريق واحد.
+%en: The source is 140 volts. The current = the voltage ÷ the total resistance. On a single path the same current passes through all the resistors, like cars on one road.
+source_voltage = 140;                    % volts
+current = source_voltage / total_resistance;
+fprintf('Current = %g A\n', current)
+%check: current == 4
+
+%% Step 3: The voltage on each resistor
+%ar: جهد كل مقاومة = التيار × مقاومتها. التيار واحد، فالمقاومة الأكبر تأخذ جهدًا أكبر. الضرب بنقطة يضرب كل مقاومة بالتيار.
+%en: The voltage of each resistor = the current × its resistance. The current is the same, so the bigger resistor takes more voltage. The dot multiplication multiplies each resistor by the current.
+voltages = current .* R;
+disp(voltages)
+%check: isequal(voltages, [8 12 20 40 16 24 20])
+
+%% Step 4: The voltages add up to the source
+%ar: قانون كيرشوف للجهد (KVL): مجموع الجهود على المقاومات يساوي جهد المصدر. فالفرق بينهما صفر.
+%en: Kirchhoff's voltage law (KVL): the sum of the voltages on the resistors equals the source voltage. So the difference between them is zero.
+difference = sum(voltages) - source_voltage;
+fprintf('sum of voltages - source = %g\n', difference)
+%check: difference == 0
 
 %%! Project idea: which resistor takes the most voltage?
-%ar: مشروع: نرسم نصيب كل مقاومة من الجهد. الأكبر قيمة يأخذ الجهد الأكبر لأن التيار واحد.
-bar(v); grid on; xlabel('resistor k'); ylabel('v_k (V)'); title('Series: same current, voltage proportional to R')
-[~, kmax] = max(v); fprintf('largest voltage on R%d\n', kmax)
-%check: kmax == 4
+%ar: مشروع: نرسم جهد كل مقاومة. العمود الأطول هو المقاومة الأكبر (10 أوم)، لأن التيار واحد.
+%en: Project: we draw the voltage of each resistor. The tallest bar is the biggest resistor (10 ohm), because the current is the same.
+bar(voltages)
+grid on
+xlabel('resistor number')
+ylabel('voltage (V)')
+title('In series: same current, voltage proportional to R')
+[biggest, place] = max(voltages);
+fprintf('The largest voltage is %g V on R%d\n', biggest, place)
+%check: place == 4

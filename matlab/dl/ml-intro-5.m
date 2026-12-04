@@ -4,58 +4,80 @@
 %course: intro
 %level: 5
 
-%% if / elseif / else
-%ar: if تنفذ الأوامر فقط إذا كان الشرط صحيحًا. المقارنات: == يساوي، ~= لا يساوي، > و < و >= و <=. و && تعني «و»، و || تعني «أو».
-p = -24;                 % power of an element (W)
-if p > 0
-    fprintf('absorbs %g W\n', p)
-elseif p < 0
-    fprintf('delivers %g W\n', -p)
+%% Step 1: Ask a question with if
+%ar: الأمر if يسأل سؤالًا. إذا كان الجواب «نعم» ينفذ الأوامر التي بعده، وإذا كان «لا» يتجاوزها. وبعد else نكتب ما نفعله إذا كان الجواب لا.
+%ar: علامات المقارنة: > أكبر، < أصغر، == يساوي. لاحظ أن المساواة علامتان ==.
+power_of_element = 24;                    % watts
+if power_of_element > 0
+    disp('The element absorbs power')
 else
-    fprintf('no power\n')
+    disp('The element does not absorb power')
 end
 
-%% for loops
-%ar: for تكرر الأوامر لكل قيمة في متجه. هنا نحسب قسمة الجهد لكل مقاومة ونطبع سطرًا لكل واحدة.
-Vs = 12; R1 = 1e3;
-for R2 = [1e3 2e3 5e3]
-    fprintf('R2 = %5g ohm -> Vout = %.3f V\n', R2, Vs*R2/(R1+R2))
+%% Step 2: Three answers with elseif
+%ar: إذا كان عندنا أكثر من احتمال نضيف elseif. MATLAB يجرب الأسئلة بالترتيب، وينفذ أول جواب «نعم» ثم يخرج.
+%ar: هنا القدرة سالبة، فالعنصر يعطي قدرة للدائرة.
+power_of_element = -24;                   % watts
+if power_of_element > 0
+    fprintf('absorbs %g W\n', power_of_element)
+elseif power_of_element < 0
+    fprintf('delivers %g W\n', -power_of_element)
+else
+    disp('no power')
 end
 
-%% Collecting results in a loop
-%ar: لحفظ النتائج: جهّز متجهًا من أصفار بـ zeros ثم املأه بالفهرس k. هذا أسرع من تكبير المتجه في كل دورة.
-N = 6;
-fib = zeros(1, N); fib(1) = 1; fib(2) = 1;
-for k = 3:N
-    fib(k) = fib(k-1) + fib(k-2);
+%% Step 3: Repeat with for
+%ar: الأمر for يكرر الأوامر لكل رقم في القائمة. في كل دورة يأخذ المتغير رقمًا جديدًا من القائمة حتى تنتهي.
+%ar: هنا نجرب ثلاث مقاومات R2 في مقسّم الجهد، ونطبع سطرًا لكل واحدة.
+source_voltage = 12;
+R1 = 1000;
+for R2 = [1000 2000 5000]
+    Vout = source_voltage * R2 / (R1 + R2);
+    fprintf('R2 = %g ohm gives %.3f V\n', R2, Vout)
 end
-fprintf('%g ', fib); fprintf('\n')
 
-%% while loops
-%ar: while تكرر ما دام الشرط صحيحًا. مثال: كم ثابت زمن يحتاج المكثف ليصل 99% من الشحن؟
-k = 0;
+%% Step 4: Keep the answers in a list
+%ar: لنحفظ نتائج الحلقة نجهز قائمة من الأصفار بـ zeros، ثم نملأ مكان كل دورة بالرقم k. كل رقم يساوي مجموع الرقمين قبله.
+count = 6;
+numbers = zeros(1, count);                % six empty places
+numbers(1) = 1;
+numbers(2) = 1;
+for k = 3:count
+    numbers(k) = numbers(k - 1) + numbers(k - 2);
+end
+disp(numbers)
+
+%% Step 5: Repeat until a goal with while
+%ar: الأمر while يكرر ما دام الشرط صحيحًا. السؤال: كم ثابت زمن يحتاج المكثف ليصل إلى 99% من الشحنة الكاملة؟
+k = 0;                                    % number of time constants
 while 1 - exp(-k) < 0.99
     k = k + 1;
 end
-fprintf('%d time constants reach %.2f%% of the final value\n', k, 100*(1 - exp(-k)))
+fprintf('%d time constants give %.2f%% of the final value\n', k, 100 * (1 - exp(-k)))
 
-%% Loop or vector?
-%ar: في MATLAB الحساب على المتجهات (بدون حلقة) أقصر وأسرع غالبًا. السطران هنا يعطيان نفس النتيجة.
+%% Step 6: Loop or list?
+%ar: في MATLAB الحساب على القائمة كلها أقصر وأسرع غالبًا من الحلقة. السطران هنا يعطيان نفس الجواب.
 n = 0:9;
-s1 = 0; for k = n, s1 = s1 + 0.5^k; end
-s2 = sum(0.5.^n);
-fprintf('loop: %.6f   vector: %.6f\n', s1, s2)
+total_loop = 0;
+for k = n
+    total_loop = total_loop + 0.5 ^ k;     % add one number each round
+end
+total_list = sum(0.5 .^ n);                % all at once
+fprintf('loop: %.6f   list: %.6f\n', total_loop, total_list)
 
-%%! Project step: a design search
-%ar: مشروع: ابحث عن أفضل مقاومة من القيم القياسية E12 تعطي خرجًا أقرب لـ 5 V من 12 V مع R1 = 1 kΩ. الحلقة تجرب كل القيم وتحتفظ بالأفضل.
+%%! Project idea: search for the best resistor
+%ar: مشروع: نريد خرجًا قريبًا من 5 فولت من مصدر 12 فولت مع R1 = 1 كيلو أوم. الحلقة تجرب قيم المقاومات القياسية E12 وتحتفظ بالأقرب.
 E12 = [1 1.2 1.5 1.8 2.2 2.7 3.3 3.9 4.7 5.6 6.8 8.2];
-best = Inf;
-for dec = [100 1e3 1e4]
+smallest_error = Inf;                     % start with a very big error
+for multiplier = [100 1000 10000]
     for m = E12
-        R2 = m*dec; Vo = 12*R2/(1e3 + R2);
-        if abs(Vo - 5) < best
-            best = abs(Vo - 5); Rbest = R2; Vbest = Vo;
+        R2 = m * multiplier;
+        Vout = 12 * R2 / (1000 + R2);
+        if abs(Vout - 5) < smallest_error
+            smallest_error = abs(Vout - 5);
+            best_R2 = R2;
+            best_Vout = Vout;
         end
     end
 end
-fprintf('best R2 = %g ohm -> Vout = %.3f V\n', Rbest, Vbest)
+fprintf('The best R2 is %g ohm and it gives %.3f V\n', best_R2, best_Vout)

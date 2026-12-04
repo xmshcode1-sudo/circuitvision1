@@ -4,21 +4,42 @@
 %lesson: c1-sinusoidal-1
 %course: circuits-1
 
-%% Example 9.1
-%ar: تيار عظمى 20 A ودورته 1 ms وقيمته 10 A عند t = 0. f = 1/T، و ω = 2πf، و cos φ = 10/20 ← φ = 60°، و Irms = 20/√2.
-Im = 20; T = 1e-3; i0 = 10;
-f = 1/T; w = 2*pi*f; phi = acosd(i0/Im); Irms = Im/sqrt(2);
-fprintf('f = %g Hz, w = %g rad/s (2000*pi), phi = %g deg, Irms = %.2f A\n', f, w, phi, Irms)
+%% Step 1: Frequency from the period
+%ar: مثال 9.1: تيار جيبي قيمته العظمى 20 أمبير، وزمن الموجة الواحدة (الدورة) 1 ميلي ثانية. التردد = عدد الموجات في الثانية = 1 ÷ زمن الدورة.
+peak = 20;                               % amps
+period = 1e-3;                           % seconds
+frequency = 1 / period;                  % hertz
+fprintf('Frequency = %g Hz\n', frequency)
 
-%% rms from its definition
-%ar: القيمة الفعالة هي جذر متوسط المربع خلال دورة. نحسبها بالتكامل العددي ونقارنها بـ Im/√2.
-t = linspace(0, T, 20001);
-i = Im*cos(w*t + phi*pi/180);
-Irms_num = sqrt(trapz(t, i.^2) / T);
-fprintf('rms by integration = %.5f A\n', Irms_num)
+%% Step 2: Angular frequency
+%ar: التردد الزاوي ω يقيس السرعة بالراديان في الثانية. موجة كاملة تساوي 2π راديان، فنضرب التردد في 2π.
+w = 2 * pi * frequency;
+fprintf('w = %g rad/s  (that is 2000 pi)\n', w)
 
-%%! Project idea: plot i(t)
-%ar: مشروع: نرسم i(t) = 20 cos(2000πt + 60°) لدورتين، ونضع خط القيمة الفعالة.
-t2 = linspace(0, 2*T, 800);
-plot(t2*1000, Im*cos(w*t2 + pi/3), t2*1000, Irms*ones(size(t2)), '--'); grid on
-xlabel('t (ms)'); ylabel('i (A)'); legend('i(t)', 'I_{rms}'); title('Example 9.1: i(t) = 20 cos(2000\pi t + 60^\circ) A')
+%% Step 3: The phase angle
+%ar: عند اللحظة t = 0 قيمة التيار 10 أمبير. المعادلة i(0) = 20 cos φ = 10، فيكون cos φ = 10 ÷ 20 = 0.5. الدالة acosd تعطي الزاوية بالدرجات: 60.
+value_at_zero = 10;                      % amps
+phi = acosd(value_at_zero / peak);       % degrees
+fprintf('Phase angle = %g degrees\n', phi)
+
+%% Step 4: The rms value
+%ar: القيمة الفعّالة rms للموجة الجيبية = القيمة العظمى ÷ جذر 2. وهي قيمة التيار المستمر الذي يعطي نفس الحرارة.
+i_rms = peak / sqrt(2);
+fprintf('Irms = %.2f A\n', i_rms)
+
+%% Step 5: Check rms from its definition
+%ar: القيمة الفعّالة معناها: جذر (متوسط المربّع) خلال دورة. نربّع التيار في كل لحظة، ونحسب متوسطه بـ trapz، ثم نأخذ الجذر. نحصل على نفس الرقم.
+t = linspace(0, period, 20001);
+i = peak * cos(w * t + phi * pi / 180);
+i_rms_numeric = sqrt(trapz(t, i .^ 2) / period);
+fprintf('rms from the definition = %.5f A\n', i_rms_numeric)
+
+%%! Project idea: draw the current
+%ar: مشروع: نرسم i(t) = 20 cos(2000πt + 60°) لدورتين، ونضع معه خطًا متقطعًا عند القيمة الفعّالة.
+t2 = linspace(0, 2 * period, 800);
+plot(t2 * 1000, peak * cos(w * t2 + pi / 3), t2 * 1000, i_rms * ones(size(t2)), '--')
+grid on
+xlabel('time (ms)')
+ylabel('current (A)')
+legend('i(t)', 'I_{rms}')
+title('Example 9.1: i(t) = 20 cos(2000\pi t + 60^\circ) A')

@@ -1,21 +1,46 @@
-% Circuits 1 — Power Calculations
+% Circuits 1 — Power in a Circuit with a Line
 %title: Load, Line and Source Power (Example 10.5)
 %ar-title: قدرة الحمل والخط والمصدر (مثال 10.5)
 %lesson: c1-power-5
 %course: circuits-1
 
-%% Example 10.5
-%ar: حمل 39 + j26 وخط 1 + j4 ومصدر 250∠0° rms. IL = 250/(40 + j30)، و VL = ZL IL، و SL = VL IL*.
-Zl = 39 + 26j; Zline = 1 + 4j; Vs = 250;
-IL = Vs/(Zl + Zline); VL = Zl*IL; SL = VL*conj(IL);
-fprintf('IL = %g %+gj A (%.0f at %.2f deg), VL = %g %+gj V, SL = %g %+gj VA\n', real(IL), imag(IL), abs(IL), angle(IL)*180/pi, real(VL), imag(VL), real(SL), imag(SL))
+%% Step 1: Find the current
+%ar: مثال 10.5: مصدر 250 فولت (rms) يغذي حملًا ممانعته 39 + j26 عبر خط ممانعته 1 + j4. الممانعتان على التوالي، فنجمعهما ونقسم الجهد على المجموع.
+load_impedance = 39 + 26j;               % ohms
+line_impedance = 1 + 4j;                 % ohms
+source_voltage = 250;                    % volts rms
+load_current = source_voltage / (load_impedance + line_impedance);
+fprintf('current = %g %+gj A\n', real(load_current), imag(load_current))
+fprintf('size %.0f A at the angle %.2f degrees\n', abs(load_current), angle(load_current) * 180 / pi)
 
-%% Line and source: complex power is conserved
-%ar: Sline = |IL|² Zline، و Ss = −Vs IL*. مجموع القدرات المركبة = صفر.
-Sline = abs(IL)^2 * Zline; Ss = -Vs*conj(IL);
-fprintf('Sline = %g %+gj VA, Ss = %g %+gj VA, sum = %g\n', real(Sline), imag(Sline), real(Ss), imag(Ss), abs(SL + Sline + Ss))
+%% Step 2: Voltage and power of the load
+%ar: جهد الحمل = ممانعة الحمل × التيار. وقدرة الحمل المركبة S = V × (مرافق I). الجزء الحقيقي 975 واط.
+load_voltage = load_impedance * load_current;
+load_power = load_voltage * conj(load_current);
+fprintf('load voltage = %g %+gj V\n', real(load_voltage), imag(load_voltage))
+fprintf('load power = %g %+gj VA\n', real(load_power), imag(load_power))
 
-%%! Project idea: why transmit at high voltage?
-%ar: مشروع: نفس قدرة الحمل (975 W) بجهود مصدر أعلى: التيار يقل وخسارة الخط |I|²R تقل مع مربعه.
-k = 1:10; loss = (abs(IL)./k).^2 * real(Zline);
-semilogy(k, loss, '-o'); grid on; xlabel('voltage scale factor'); ylabel('line loss (W)'); title('Higher voltage, smaller current, much smaller line loss')
+%% Step 3: Power lost in the line
+%ar: القدرة في الخط = (التيار)² × ممانعة الخط. الجزء الحقيقي 25 واط ضاعت حرارة في سلك الخط.
+line_power = abs(load_current) ^ 2 * line_impedance;
+fprintf('line power = %g %+gj VA\n', real(line_power), imag(line_power))
+
+%% Step 4: Power of the source
+%ar: المصدر يعطي قدرة، فنكتبها بإشارة سالبة: S = −V × (مرافق I).
+source_power = -source_voltage * conj(load_current);
+fprintf('source power = %g %+gj VA\n', real(source_power), imag(source_power))
+
+%% Step 5: Everything adds up to zero
+%ar: ما يعطيه المصدر يأخذه الحمل والخط. فمجموع القدرات المركبة الثلاث يساوي صفرًا.
+balance = load_power + line_power + source_power;
+fprintf('the sum = %g\n', abs(balance))
+
+%%! Project idea: why do we send power at high voltage?
+%ar: مشروع: لنفس قدرة الحمل (975 واط) نرفع جهد المصدر عدة مرات. التيار يصغر بنفس النسبة، وخسارة الخط (التيار² × R) تصغر بمربع النسبة.
+factor = 1:10;                           % how many times the voltage is raised
+loss = (abs(load_current) ./ factor) .^ 2 * real(line_impedance);
+semilogy(factor, loss, '-o')
+grid on
+xlabel('how many times the voltage is raised')
+ylabel('line loss (W)')
+title('Higher voltage, smaller current, much smaller line loss')

@@ -1,27 +1,49 @@
-% Circuits 1 — The rms Value and Power Calculations
+% Circuits 1 — rms Values
 %title: rms Values and Average Power (Example 10.3)
-%ar-title: القيم الفعالة والقدرة المتوسطة (مثال 10.3)
+%ar-title: القيمة الفعّالة والقدرة المتوسطة (مثال 10.3)
 %lesson: c1-power-3
 %course: circuits-1
 
-%% Example 10.3, two ways
-%ar: جهد عظمى 625 V على 50 Ω: (a) P = Vrms²/R، (b) Im = 625/50 ثم P = Irms²R. الطريقتان 3906.25 W.
-Vm = 625; R = 50;
-Pa = (Vm/sqrt(2))^2 / R;
-Im = Vm/R; Pb = (Im/sqrt(2))^2 * R;
-fprintf('Vrms = %.2f V, P = %.2f W; Irms = %.2f A, P = %.2f W\n', Vm/sqrt(2), Pa, Im/sqrt(2), Pb)
+%% Step 1: The rms value of a sine wave
+%ar: القيمة الفعّالة (rms) هي قيمة الجهد المستمر DC الذي يعطي نفس الحرارة في المقاومة. للموجة الجيبية هي القيمة العظمى ÷ جذر 2.
+%ar: مثال 10.3: القيمة العظمى 625 فولت على مقاومة 50 أوم.
+voltage_peak = 625;                      % volts
+resistance = 50;                         % ohms
+voltage_rms = voltage_peak / sqrt(2);
+fprintf('Vrms = %.2f V\n', voltage_rms)
 
-%% The rms value gives the same heat as DC
-%ar: نحسب الطاقة في دورة للجهد الجيبي ولجهد DC يساوي Vrms: متساويتان.
-w = 377; T = 2*pi/w; t = linspace(0, T, 20001);
-E_ac = trapz(t, (Vm*cos(w*t)).^2 / R);
-E_dc = (Vm/sqrt(2))^2 / R * T;
-fprintf('energy per period: AC = %.4f J, DC at Vrms = %.4f J\n', E_ac, E_dc)
+%% Step 2: Power from the voltage
+%ar: القدرة المتوسطة في المقاومة = (الجهد الفعّال)² ÷ المقاومة. نفس قانون DC لكن بالقيمة الفعّالة.
+power_from_voltage = voltage_rms ^ 2 / resistance;
+fprintf('P = %.2f W\n', power_from_voltage)
 
-%%! Project idea: rms of other waveforms
-%ar: مشروع: القيمة الفعالة تعتمد على شكل الموجة. نقارن الجيبية (Vm/√2) بالمربعة (Vm) والمثلثية (Vm/√3).
+%% Step 3: Power from the current
+%ar: نجد التيار الأعظم = 625 ÷ 50، ثم التيار الفعّال، ثم القدرة = (التيار الفعّال)² × المقاومة. نحصل على نفس الجواب.
+current_peak = voltage_peak / resistance;
+current_rms = current_peak / sqrt(2);
+power_from_current = current_rms ^ 2 * resistance;
+fprintf('Irms = %.2f A\n', current_rms)
+fprintf('P = %.2f W\n', power_from_current)
+
+%% Step 4: The rms value gives the same heat as DC
+%ar: نتأكد بالحساب: نجمع الطاقة في دورة كاملة للجهد الجيبي بدالة trapz، ونقارنها بطاقة جهد DC يساوي القيمة الفعّالة. الرقمان متساويان.
+w = 377;                                 % rad/s
+period = 2 * pi / w;
+t = linspace(0, period, 20001);
+energy_ac = trapz(t, (voltage_peak * cos(w * t)) .^ 2 / resistance);
+energy_dc = voltage_rms ^ 2 / resistance * period;
+fprintf('energy in one period: AC = %.4f J, DC = %.4f J\n', energy_ac, energy_dc)
+
+%%! Project idea: rms of other waves
+%ar: مشروع: القيمة الفعّالة تعتمد على شكل الموجة. نقارن الجيبية (0.707) بالمربعة (1) والمثلثية (0.577) وكلها بسعة 1.
 x = linspace(0, 1, 30001);
-sine = sin(2*pi*x); square = sign(sin(2*pi*x)); tri = 2*abs(2*(x - floor(x + 0.5))) - 1;
-r = [sqrt(mean(sine.^2)), sqrt(mean(square.^2)), sqrt(mean(tri.^2))];
-fprintf('rms: sine %.4f, square %.4f, triangle %.4f (amplitude 1)\n', r)
-bar(r); grid on; set(gca, 'xticklabel', {'sine', 'square', 'triangle'}); ylabel('rms (amplitude 1)'); title('rms depends on the waveform')
+sine_wave = sin(2 * pi * x);
+square_wave = sign(sin(2 * pi * x));
+triangle_wave = 2 * abs(2 * (x - floor(x + 0.5))) - 1;
+rms_values = [sqrt(mean(sine_wave .^ 2)), sqrt(mean(square_wave .^ 2)), sqrt(mean(triangle_wave .^ 2))];
+fprintf('rms: sine %.4f, square %.4f, triangle %.4f\n', rms_values)
+bar(rms_values)
+grid on
+set(gca, 'xticklabel', {'sine', 'square', 'triangle'})
+ylabel('rms value (amplitude 1)')
+title('The rms value depends on the shape')

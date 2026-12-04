@@ -1,34 +1,58 @@
-% Circuits 1 — The Ideal Basic Circuit Element
+% Circuits 1 — The Passive Sign Convention
 %title: The Passive Sign Convention
 %ar-title: اصطلاح الإشارة الخاملة
 %lesson: c1-variables-3
 %course: circuits-1
 
-%% Example 1: the four cases
-%ar: مثال 1 من المحاضرة: هبوط 4 V وتيار 3 A. في (a) و (b) يدخل التيار من الطرف الموجب فـ i = +3، وفي (c) و (d) يخرج منه فـ i = −3. ثم p = vi.
-v = [4 4 4 4];
-i = [3 3 -3 -3];
-p = v .* i;
-lbl = 'abcd';
+%% Step 1: The rule
+%ar: القاعدة: إذا دخل التيار من الطرف الموجب (+) للعنصر فالقدرة p = v × i. إذا خرجت القدرة موجبة فالعنصر يمتص قدرة، وإذا خرجت سالبة فهو يعطي قدرة.
+%ar: مثال: هبوط جهد 4 فولت وتيار 3 أمبير يدخل من الطرف الموجب.
+v = 4;                                   % volts
+i = 3;                                   % amps, entering at +
+p = v * i;
+fprintf('p = %g W\n', p)
+if p > 0
+    disp('The element absorbs power')
+else
+    disp('The element delivers power')
+end
+
+%% Step 2: The four cases of the lecture
+%ar: في الحالتين الأوليين يدخل التيار من الطرف الموجب فـ i = +3. وفي الأخيرتين يخرج منه فنكتب i = −3. ثم نحسب p = v × i لكل حالة ونحكم.
+voltages = [4 4 4 4];
+currents = [3 3 -3 -3];
+powers = voltages .* currents;
+letters = 'abcd';
 for k = 1:4
-    if p(k) > 0, s = 'absorbing'; else, s = 'delivering'; end
-    fprintf('(%c) v = %+g V, i = %+g A, p = %+g W -> %s\n', lbl(k), v(k), i(k), p(k), s)
+    if powers(k) > 0
+        kind = 'absorbing';
+    else
+        kind = 'delivering';
+    end
+    fprintf('(%c) v = %+g V, i = %+g A, p = %+g W: %s\n', letters(k), voltages(k), currents(k), powers(k), kind)
 end
 
-%% Same element, two references
-%ar: نفس العنصر بمرجعين: إذا عكسنا سهم التيار نكتب p = −vi، والنتيجة الفيزيائية لا تتغير.
-p1 = v(1) * i(1);          % current enters at +
-p2 = -v(1) * (-i(1));      % arrow reversed: enters at -, use p = -vi
-fprintf('p with the first reference = %g W, with the reversed reference = %g W\n', p1, p2)
+%% Step 3: The same element with the arrow reversed
+%ar: إذا عكسنا سهم التيار فإن التيار يدخل من الطرف السالب، فنكتب p = −v × i. القيمة الجديدة لـ i معكوسة أيضًا، فيبقى الجواب الفيزيائي نفسه.
+p_first = v * i;                         % current enters at +
+p_reversed = -v * (-i);                  % arrow reversed
+fprintf('first arrow: %g W, reversed arrow: %g W\n', p_first, p_reversed)
 
-%%! Project idea: a sign-convention helper
-%ar: مشروع: دالة تأخذ v و i واتجاه دخول التيار (من + أو من −) وتطبع القدرة وهل العنصر يمتص أم يعطي.
-cases = [4 3 1; 4 3 0; -5 2 1; 6 -2 0];   % v, i, enters at + (1) or - (0)
-pw = zeros(1, size(cases, 1));
-for k = 1:size(cases, 1)
-    sgn = 2*cases(k,3) - 1;   % +1 if the current enters at +, -1 otherwise
-    pw(k) = sgn * cases(k,1) * cases(k,2);
-    if cases(k,3), at = '+'; else, at = '-'; end
-    fprintf('v = %+g, i = %+g, enters at %s -> p = %+g W\n', cases(k,1), cases(k,2), at, pw(k))
+%%! Project idea: a helper for any case
+%ar: مشروع: جدول فيه أربع حالات: الجهد والتيار وهل يدخل التيار من + (الرقم 1) أو من − (الرقم 0). نحسب القدرة بإشارتها الصحيحة ونرسمها.
+cases = [4 3 1; 4 3 0; -5 2 1; 6 -2 0];
+powers = zeros(1, 4);
+for k = 1:4
+    if cases(k, 3) == 1
+        sign_of_rule = 1;                % enters at +
+    else
+        sign_of_rule = -1;               % enters at -
+    end
+    powers(k) = sign_of_rule * cases(k, 1) * cases(k, 2);
+    fprintf('case %d: p = %+g W\n', k, powers(k))
 end
-bar(pw); grid on; xlabel('case'); ylabel('p (W)'); title('Positive = absorbing, negative = delivering')
+bar(powers)
+grid on
+xlabel('case')
+ylabel('power (W)')
+title('Positive = absorbing, negative = delivering')

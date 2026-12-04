@@ -4,25 +4,54 @@
 %lesson: c1-power-7
 %course: circuits-1
 
-%% Example 10.6: the two loads
-%ar: الحمل 1: 8 kW بمعامل 0.8 متقدم (Q سالبة). الحمل 2: 20 kVA بمعامل 0.6 متأخر. نجمع S، ثم تيار الخط ومعامل القدرة وخسارة الخط 0.05 Ω.
-S1 = 8000 - 1j*8000*tan(acos(0.8));
-S2 = 20000*0.6 + 1j*20000*sin(acos(0.6));
-S = S1 + S2; Is = conj(S/250);
-pf = cos(angle(S)); Pline = abs(Is)^2*0.05;
-fprintf('S = %g %+gj VA, |Is| = %.2f A, pf = %.4f lagging, Pline = %.1f W\n', real(S), imag(S), abs(Is), pf, Pline)
+%% Step 1: The power of each load
+%ar: مثال 10.6: الحمل الأول 8 كيلوواط بمعامل قدرة 0.8 متقدم (Q سالبة). الحمل الثاني 20 كيلو فولت أمبير بمعامل قدرة 0.6 متأخر (Q موجبة).
+%ar: نكتب قدرة كل حمل مركبة: P + jQ.
+S1 = 8000 - 1j * 8000 * tan(acos(0.8));            % leading load
+S2 = 20000 * 0.6 + 1j * 20000 * sin(acos(0.6));    % lagging load
+fprintf('S1 = %g %+gj VA\n', real(S1), imag(S1))
+fprintf('S2 = %g %+gj VA\n', real(S2), imag(S2))
 
-%% The correction capacitor
-%ar: نحتاج Q = −10 kVAR: X = 250²/Q = −6.25 Ω، و C = −1/(ωX) عند 60 Hz = 424.4 µF. بعد التصحيح |Is| = 80 A و Pline = 320 W.
-Qc = -imag(S); X = 250^2/Qc; w = 2*pi*60; C = -1/(w*X);
-Is2 = real(S)/250; Pline2 = Is2^2*0.05;
-fprintf('X = %g ohm, C = %.1f uF, |Is| = %g A, Pline = %g W\n', X, C*1e6, Is2, Pline2)
+%% Step 2: The total, the current and the line loss
+%ar: الحملان جنب بعض، فنجمع قدرتيهما. تيار الخط = مرافق (S ÷ 250). معامل القدرة = cos لزاوية S. وخسارة الخط = (التيار)² × 0.05 أوم.
+S = S1 + S2;
+line_current = conj(S / 250);
+power_factor = cos(angle(S));
+line_loss = abs(line_current) ^ 2 * 0.05;
+fprintf('S = %g %+gj VA\n', real(S), imag(S))
+fprintf('line current = %.2f A\n', abs(line_current))
+fprintf('power factor = %.4f lagging\n', power_factor)
+fprintf('line loss = %.1f W\n', line_loss)
 
-%%! Project idea: line loss versus capacitor size
-%ar: مشروع: نغيّر سعة المكثف من 0 إلى 800 µF ونرسم خسارة الخط: أقلها عند 424 µF (معامل القدرة = 1).
-Cs = linspace(0, 800e-6, 401);
-Qcap = -250^2 * w * Cs;
-loss = abs((S + 1j*Qcap)/250).^2 * 0.05;
-[lm, k] = min(loss);
-plot(Cs*1e6, loss); grid on; xlabel('C (\muF)'); ylabel('line loss (W)'); title('Line loss is smallest at pf = 1')
-fprintf('minimum loss %.1f W at C = %.0f uF\n', lm, Cs(k)*1e6)
+%% Step 3: How much reactive power must we cancel?
+%ar: الحمل الكلي فيه Q = +10000 VAR متأخرة. نريد مكثفًا يعطي −10000 VAR فيلغيها، فيصير معامل القدرة 1. الجهد 250 فولت.
+%ar: ممانعة المكثف التخيلية X = (250)² ÷ Qc، وتخرج سالبة لأنه مكثف.
+Qc = -imag(S);
+X = 250 ^ 2 / Qc;
+fprintf('capacitor reactance X = %g ohm\n', X)
+
+%% Step 4: The size of the capacitor
+%ar: التردد 60 هرتز، فالتردد الزاوي ω = 2π × 60. وسعة المكثف C = −1 ÷ (ω × X). النتيجة حوالي 424 ميكروفاراد.
+w = 2 * pi * 60;
+C = -1 / (w * X);
+fprintf('C = %.1f microfarad\n', C * 1e6)
+
+%% Step 5: After the correction
+%ar: بعد المكثف لم يبق إلا القدرة الحقيقية، فالتيار = P ÷ 250 = 80 أمبير فقط بدل 89.4. وخسارة الخط تنزل من 400 إلى 320 واط.
+new_current = real(S) / 250;
+new_loss = new_current ^ 2 * 0.05;
+fprintf('new current = %g A\n', new_current)
+fprintf('new line loss = %g W\n', new_loss)
+
+%%! Project idea: line loss against the capacitor size
+%ar: مشروع: نغيّر سعة المكثف من 0 إلى 800 ميكروفاراد ونرسم خسارة الخط. أقل خسارة عند 424 ميكروفاراد، أي عند معامل قدرة يساوي 1.
+capacitor_sizes = linspace(0, 800e-6, 401);
+Qcap = -250 ^ 2 * w * capacitor_sizes;
+loss = abs((S + 1j * Qcap) / 250) .^ 2 * 0.05;
+[smallest, place] = min(loss);
+plot(capacitor_sizes * 1e6, loss)
+grid on
+xlabel('capacitor C (\muF)')
+ylabel('line loss (W)')
+title('The line loss is smallest at power factor 1')
+fprintf('smallest loss %.1f W at C = %.0f microfarad\n', smallest, capacitor_sizes(place) * 1e6)

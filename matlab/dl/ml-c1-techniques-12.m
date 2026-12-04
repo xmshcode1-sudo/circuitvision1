@@ -4,26 +4,37 @@
 %lesson: c1-techniques-12
 %course: circuits-1
 
-%% The 120 V source alone
-%ar: مصدر 12 A مفتوح: (v1 − 120)/6 + v1/3 + v1/6 = 0 ← v1 = 30 V، ومنها i1′ = 15 و i2′ = 10 و i3′ = i4′ = 5 A.
-v1 = (120/6) / (1/6 + 1/3 + 1/6);
-Ia = [(120 - v1)/6, v1/3, v1/6, v1/6];
-fprintf('i'' = %s A\n', mat2str(Ia))
+%% Step 1: The 120 volt source alone
+%ar: التراكب: نحل الدائرة والمصادر واحدًا واحدًا، ثم نجمع النتائج. أولًا مصدر 120 فولت وحده، ومصدر التيار 12 أمبير نرفعه (مفتوح).
+%ar: معادلة العقدة: (v1 − 120) ÷ 6 + v1 ÷ 3 + v1 ÷ 6 = 0، فنجد v1 = 30. ثم تيار كل فرع = فرق الجهد ÷ مقاومته. نضع الاسم Ia للتيارات في هذه الحالة.
+v1 = (120 / 6) / (1 / 6 + 1 / 3 + 1 / 6);
+Ia = [(120 - v1) / 6, v1 / 3, v1 / 6, v1 / 6];
+fprintf('v1 = %g V\n', v1)
+disp(Ia)
 
-%% The 12 A source alone
-%ar: مصدر 120 V قصر: معادلتا عقد لـ v3 و v4 ← v3 = −12 و v4 = −24، ومنها i″.
-G = [1/3 + 1/6 + 1/2, -1/2
-     -1/2,             1/2 + 1/4];
+%% Step 2: The 12 amp source alone
+%ar: ثانيًا مصدر 12 أمبير وحده، ومصدر الجهد 120 فولت نستبدله بسلك (قصر). نكتب معادلتي العقدتين v3 و v4 في مصفوفة ونحلها: v3 = −12 و v4 = −24. ثم نحسب التيارات Ib.
+G = [1/3 + 1/6 + 1/2, -1/2; -1/2, 1/2 + 1/4];
 v = G \ [0; -12];
-Ib = [-v(1)/6, v(1)/3, (v(1) - v(2))/2, v(2)/4];
-I = Ia + Ib;
-fprintf('v3 = %g V, v4 = %g V\ni'''' = %s A\ni = %s A\n', v, mat2str(Ib), mat2str(I))
+Ib = [-v(1) / 6, v(1) / 3, (v(1) - v(2)) / 2, v(2) / 4];
+fprintf('v3 = %g V, v4 = %g V\n', v(1), v(2))
+disp(Ib)
 
-%%! Project idea: check with both sources on
-%ar: مشروع: نحل الدائرة كاملة بالمصدرين معًا (عقدتان) ونقارن بالتراكب. ونرى أن القدرة لا تُجمع بالتراكب.
-G2 = [1/6 + 1/3 + 1/2, -1/2
-      -1/2,             1/2 + 1/4];
-vf = G2 \ [120/6; -12];
-Ifull = [(120 - vf(1))/6, vf(1)/3, (vf(1) - vf(2))/2, vf(2)/4];
-fprintf('full solution i = %s A\n', mat2str(Ifull))
-fprintf('power in 3 ohm: true %g W, sum of the two partial powers %g W\n', 3*Ifull(2)^2, 3*Ia(2)^2 + 3*Ib(2)^2)
+%% Step 3: Add the two results
+%ar: التيار الحقيقي في كل فرع = ما يعطيه المصدر الأول وحده + ما يعطيه الثاني وحده. بالإشارات: التيار الرابع −1 أمبير، أي عكس السهم.
+I = Ia + Ib;
+disp(I)
+
+%% Step 4: Check with the full circuit
+%ar: للتأكد نحل الدائرة كلها والمصدران معًا بمعادلتي عقدتين. إذا خرجت نفس التيارات فالتراكب صحيح.
+G2 = [1/6 + 1/3 + 1/2, -1/2; -1/2, 1/2 + 1/4];
+v_full = G2 \ [120 / 6; -12];
+I_full = [(120 - v_full(1)) / 6, v_full(1) / 3, (v_full(1) - v_full(2)) / 2, v_full(2) / 4];
+disp(I_full)
+
+%%! Project idea: power does not add up
+%ar: مشروع: التراكب يصلح للجهد والتيار، لكن لا يصلح للقدرة لأن القدرة تعتمد على مربع التيار. قدرة المقاومة 3 أوم الحقيقية 108 واط، لكن جمع قدرتي الحالتين يعطي 348. خطأ!
+true_power = 3 * I_full(2) ^ 2;
+wrong_sum = 3 * Ia(2) ^ 2 + 3 * Ib(2) ^ 2;
+fprintf('the real power in the 3 ohm resistor = %g W\n', true_power)
+fprintf('the sum of the two partial powers = %g W (wrong)\n', wrong_sum)

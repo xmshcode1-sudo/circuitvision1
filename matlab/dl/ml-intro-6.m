@@ -4,45 +4,65 @@
 %course: intro
 %level: 6
 
-%% Complex numbers
-%ar: MATLAB يفهم j (أو i) كجذر −1. نكتب 3 + 4j مباشرة. abs يعطي المقدار، و angle الزاوية بالراديان، و real و imag الجزأين.
+%% Step 1: A number with two parts
+%ar: العدد المركب له جزءان: جزء حقيقي وجزء تخيلي. MATLAB يفهم الحرف j على أنه جذر −1، فنكتب 3 + 4j مباشرة.
+%ar: الدالة real تعطي الجزء الحقيقي، والدالة imag تعطي الجزء التخيلي.
 z = 3 + 4j;
-fprintf('|z| = %g, angle = %.4f rad = %.2f deg\n', abs(z), angle(z), angle(z)*180/pi)
-fprintf('real = %g, imag = %g, conj = %g%+gj\n', real(z), imag(z), real(conj(z)), imag(conj(z)))
+fprintf('real part = %g\n', real(z))
+fprintf('imaginary part = %g\n', imag(z))
 
-%% Polar form for phasors
-%ar: الفازور 20∠30° نكتبه 20*exp(1j*30*pi/180). نصنع دالتين صغيرتين للتحويل بين الصيغتين، وسنستخدمهما في كل دروس AC.
-pol = @(m, deg) m .* exp(1j*deg*pi/180);
-V1 = pol(20, 30); V2 = pol(40, -60);
+%% Step 2: The size and the angle
+%ar: نرسم العدد المركب سهمًا. الدالة abs تعطي طول السهم، والدالة angle تعطي زاويته بالراديان. نضرب في 180 ونقسم على pi لنحصل على الدرجات.
+fprintf('length = %g\n', abs(z))
+fprintf('angle = %.2f degrees\n', angle(z) * 180 / pi)
+
+%% Step 3: Write a phasor with size and angle
+%ar: الفازور 20∠30° معناه طول 20 وزاوية 30 درجة. نكتبه في MATLAB: 20 * exp(1j * الزاوية بالراديان). نصنع آلة صغيرة اسمها pol تفعل هذا.
+pol = @(amount, degrees) amount .* exp(1j * degrees * pi / 180);
+V1 = pol(20, 30);
+V2 = pol(40, -60);
+fprintf('V1 = %.3f %+.3fj\n', real(V1), imag(V1))
+fprintf('V2 = %.3f %+.3fj\n', real(V2), imag(V2))
+
+%% Step 4: Add two phasors
+%ar: نجمع الفازورين بعلامة + كأي رقمين. ثم نطبع الجواب بالشكل القطبي: الطول والزاوية.
 V = V1 + V2;
-fprintf('V = %.2f%+.2fj = %.2f at %.2f deg\n', real(V), imag(V), abs(V), angle(V)*180/pi)
+fprintf('V = %.2f at %.2f degrees\n', abs(V), angle(V) * 180 / pi)
 
-%% Impedances
-%ar: الملف jωL والمكثف 1/(jωC). العمليات على المركبة عادية: + و * و / .
-w = 500; L = 40e-3; C = 100e-6;
-ZL = 1j*w*L; ZC = 1/(1j*w*C);
-fprintf('ZL = %+gj ohm, ZC = %+gj ohm\n', imag(ZL), imag(ZC))
+%% Step 5: Impedance of a coil and a capacitor
+%ar: ممانعة الملف jωL، وممانعة المكثف 1 ÷ (jωC). نحسبهما بعمليات عادية مع j.
+%ar: الملف جزؤه التخيلي موجب، والمكثف جزؤه التخيلي سالب.
+w = 500;                                 % rad/s
+L = 40e-3;                               % henry
+C = 100e-6;                              % farad
+ZL = 1j * w * L;
+ZC = 1 / (1j * w * C);
+fprintf('ZL = %+gj ohm\n', imag(ZL))
+fprintf('ZC = %+gj ohm\n', imag(ZC))
 
-%% Systems of linear equations: A x = b
-%ar: معادلات العقد والحلقات نكتبها مصفوفة: A x = b. الحل بالشرطة المائلة العكسية: x = A \ b. لا تستخدم inv(A)*b: الشرطة أدق وأسرع.
-%ar: مثال: 13 i1 − 10 i2 = 40 و −10 i1 + 12 i2 = −20.
+%% Step 6: Solve equations A x = b
+%ar: معادلات العقد والحلقات نكتبها كمصفوفة A وعمود b. الحل x = A \ b (الشرطة المائلة إلى اليسار). هذه أدق وأسرع من inv(A) * b.
+%ar: المعادلتان: 13 i1 − 10 i2 = 40 و −10 i1 + 12 i2 = −20.
 A = [13 -10; -10 12];
 b = [40; -20];
 x = A \ b;
-fprintf('i1 = %g A, i2 = %g A\n', x)
+fprintf('i1 = %g A\n', x(1))
+fprintf('i2 = %g A\n', x(2))
 
-%% Polynomials and roots
-%ar: كثيرة الحدود نكتب معاملاتها من الأعلى: s² + 3s + 2 هي [1 3 2]. roots يعطي الجذور، و polyval يحسب القيمة.
+%% Step 7: Polynomials and their roots
+%ar: كثيرة الحدود نكتب معاملاتها من الأعلى إلى الأدنى: s² + 3s + 2 تُكتب [1 3 2]. الدالة roots تعطي الجذور، والدالة polyval تحسب قيمتها عند رقم.
 p = [1 3 2];
-r = roots(p);
-fprintf('roots: %g %g\n', sort(r))
-fprintf('p(1) = %g\n', polyval(p, 1))
+r = sort(roots(p));
+fprintf('the roots are %g and %g\n', r(1), r(2))
+fprintf('the value at s = 1 is %g\n', polyval(p, 1))
 
-%%! Project step: a reusable phasor printer
-%ar: كل مشروع دوائر AC يحتاج طباعة الفازور بالشكل القطبي. هذه دالة محلية تكتبها مرة وتستخدمها دائمًا.
-show('V1', V1); show('V2', V2); show('V1+V2', V);
+%%! Project idea: a phasor printer you can reuse
+%ar: كل مشروع دوائر AC يحتاج طباعة الفازور بالشكل القطبي. نكتب هذه الدالة مرة واحدة في آخر السكربت ونستخدمها دائمًا.
+show('V1', V1);
+show('V2', V2);
+show('V1+V2', V);
 
 function show(name, z)
 % SHOW  print a phasor in rectangular and polar form
-    fprintf('%-6s = %8.3f %+8.3fj = %7.3f at %7.2f deg\n', name, real(z), imag(z), abs(z), angle(z)*180/pi)
+    fprintf('%-6s = %8.3f %+8.3fj = %7.3f at %7.2f deg\n', name, real(z), imag(z), abs(z), angle(z) * 180 / pi)
 end

@@ -4,42 +4,53 @@
 %course: intro
 %level: 4
 
-%% Scripts and sections
-%ar: السكربت ملف .m فيه أوامر تُنفذ بالترتيب. اصنعه من Home ثم New Script، واحفظه باسم بدون مسافات مثل lab1.m.
-%ar: السطر الذي يبدأ بـ %% يقسم السكربت إلى أقسام: تقدر تشغل قسمًا واحدًا بـ Ctrl+Enter. والسطر الذي يبدأ بـ % تعليق لا يُنفذ.
-clear; clc;
-Vs = 10;                 % source voltage (V)
-R1 = 1e3; R2 = 2e3;      % resistors (ohm)
-Vout = Vs * R2/(R1 + R2);
+%% Step 1: A script is a file of commands
+%ar: السكربت ملف امتداده .m فيه أوامر تُنفَّذ بالترتيب. نصنعه من Home ثم New Script، ونحفظه باسم بدون مسافات مثل lab1.m.
+%ar: السطر الذي يبدأ بـ % تعليق: MATLAB لا ينفذه، نكتبه لنشرح لأنفسنا.
+clear
+clc                                  % clear the screen
+source_voltage = 10;                 % volts
+R1 = 1000;                           % ohms
+R2 = 2000;                           % ohms
+Vout = source_voltage * R2 / (R1 + R2);   % voltage divider
 fprintf('Vout = %.4f V\n', Vout)
 
-%% Formatted printing
-%ar: fprintf يطبع نصًا فيه أماكن للأرقام: %d عدد صحيح، %f عشري، %.2f بخانتين، %e علمي، %g أقصر شكل، و %s نص.
-fprintf('%d | %f | %.2f | %e | %g\n', 7, pi, pi, 12000, 0.000125)
+%% Step 2: Sections
+%ar: السطر الذي يبدأ بـ %% يقسم السكربت إلى أقسام. نضع المؤشر داخل قسم ونضغط Ctrl+Enter فيشتغل هذا القسم وحده.
+%ar: هكذا نجرب الفكرة الصغيرة دون أن نشغل السكربت كله.
+fprintf('This section ran alone\n')
+
+%% Step 3: Print with the right shape
+%ar: داخل fprintf: العلامة %d لعدد صحيح، و %f لعدد عشري، و %.2f لخانتين بعد الفاصلة، و %g لأقصر شكل، و %s لنص.
 name = 'R2';
-fprintf('%s = %g ohm\n', name, R2)
+fprintf('whole: %d\n', 7)
+fprintf('decimal with two digits: %.2f\n', pi)
+fprintf('shortest form: %g\n', 0.000125)
+fprintf('%s is %g ohm\n', name, R2)
 
-%% Anonymous functions
-%ar: الدالة المجهولة سطر واحد: الاسم = @(المدخلات) القانون. ممتازة للقوانين القصيرة.
+%% Step 4: Your own small function
+%ar: الدالة آلة صغيرة: ندخل فيها أرقامًا وتخرج جوابًا. نكتب اسمها ثم = ثم @ ثم المدخلات بين قوسين ثم القانون.
+%ar: هنا صنعنا آلة لمقسّم الجهد، وآلة للمقاومتين على التوازي.
 divider = @(Vs, Ra, Rb) Vs .* Rb ./ (Ra + Rb);
-par = @(a, b) a.*b ./ (a + b);
-fprintf('divider(12, 6k, 3k) = %g V\n', divider(12, 6e3, 3e3))
-fprintf('3k || 6k = %g ohm\n', par(3e3, 6e3))
+side_by_side = @(a, b) a .* b ./ (a + b);
+fprintf('divider(12, 6000, 3000) = %g V\n', divider(12, 6000, 3000))
+fprintf('3000 and 6000 side by side = %g ohm\n', side_by_side(3000, 6000))
 
-%% Using a function with many inputs at once
-%ar: لأننا كتبنا .* و ./ داخل الدالة، تقبل متجهًا كاملًا: نحسب الخرج لعدة قيم حمل بسطر واحد.
-RL = [1e3 3e3 10e3 1e6];
-Vo = divider(12, 6e3, par(3e3, RL));
-fprintf('RL = %8g ohm -> Vo = %.3f V\n', [RL; Vo])
+%% Step 5: Give the machine a whole list
+%ar: لأننا كتبنا النقطة في .* و ./ داخل الدالة، تقبل الدالة قائمة كاملة. نحسب الخرج لأربعة أحمال في سطر واحد.
+load_R = [1000 3000 10000 100000];                       % four loads
+Vo = divider(12, 6000, side_by_side(3000, load_R));      % the load sits beside the 3000 ohm
+fprintf('load %8g ohm gives %.3f V\n', [load_R; Vo])
 
-%%! Project step: your own function file
-%ar: للدوال الأطول: ملف باسم الدالة نفسها. هنا دالة محلية في آخر السكربت (مسموحة من MATLAB R2016b). تأخذ مقاومات وترجع المكافئ على التوالي والتوازي.
-%ar: تقسيم المشروع إلى دوال صغيرة يجعله سهل الاختبار والتطوير: كل دالة تعمل شيئًا واحدًا وتختبرها وحدها.
-[Rs, Rp] = combine([2 3 6]);
-fprintf('series = %g, parallel = %g ohm\n', Rs, Rp)
+%%! Project idea: a function that returns two answers
+%ar: للدوال الأطول نكتب function في آخر السكربت. هذه الدالة تأخذ قائمة مقاومات وترجع جوابين: المجموع على التوالي وعلى التوازي.
+%ar: قسّم مشروعك إلى دوال صغيرة، كل دالة تعمل شيئًا واحدًا، فيسهل اختبارها.
+[in_a_row, side_by_side_total] = combine([2 3 6]);
+fprintf('In a row: %g ohm\n', in_a_row)
+fprintf('Side by side: %g ohm\n', side_by_side_total)
 
-function [Rs, Rp] = combine(R)
-% COMBINE  equivalent resistance in series and in parallel
-    Rs = sum(R);
-    Rp = 1 / sum(1 ./ R);
+function [in_a_row, side_by_side_total] = combine(R)
+% COMBINE  total resistance of a list, in a row and side by side
+    in_a_row = sum(R);
+    side_by_side_total = 1 / sum(1 ./ R);
 end

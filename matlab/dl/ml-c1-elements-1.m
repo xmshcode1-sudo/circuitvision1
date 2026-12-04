@@ -4,27 +4,57 @@
 %lesson: c1-elements-1
 %course: circuits-1
 
-%% Example 2.1
-%ar: مثال 2.1: مصدرا جهد على التوازي يجب أن يتساويا، ومصدرا تيار على التوالي يجب أن يتساويا، ومصدر جهد مع مصدر تيار صحيح دائمًا.
-% each row: type of connection (1 = V||V, 2 = I series I, 3 = V with I), value 1, value 2
-c = [1 10 10; 2 5 5; 1 10 5; 2 2 5; 3 5 10];
-lbl = 'abcde';
-ok = false(1, 5);
-for k = 1:5
-    ok(k) = c(k,1) == 3 || c(k,2) == c(k,3);
-    if ok(k), s = 'valid'; else, s = 'not permissible'; end
-    fprintf('(%c) %s\n', lbl(k), s)
+%% Step 1: Two voltage sources side by side
+%ar: مصدرا جهد جنب بعض (على التوازي) يجب أن يكون لهما نفس الجهد. وإلا يتعاركان: كل واحد يريد جهدًا مختلفًا على نفس السلكين.
+first_source = 10;                       % volts
+second_source = 10;                      % volts
+if first_source == second_source
+    disp('(a) valid: the two voltages agree')
+else
+    disp('(a) not permissible: the two voltages fight')
+end
+first_source = 10;
+second_source = 5;
+if first_source == second_source
+    disp('(c) valid: the two voltages agree')
+else
+    disp('(c) not permissible: the two voltages fight')
 end
 
-%% Example 3: a dependent source in parallel
-%ar: مثال 3: مصدر جهد تابع قيمته ib/4 على التوازي مع vg، و ib = −8 A. التوصيل يصح إذا vg = ib/4، وقدرة مصدر 8 A هي vg × 8.
-ib = -8;
-vg = ib / 4;
-P8 = vg * 8;
-fprintf('vg = %g V, P(8 A) = %g W\n', vg, P8)
+%% Step 2: Two current sources in a row
+%ar: مصدرا تيار وراء بعض (على التوالي) يجب أن يعطيا نفس التيار. لأن التيار في السلك الواحد لا يمكن أن يكون رقمين.
+first_source = 5;                        % amps
+second_source = 5;                       % amps
+if first_source == second_source
+    disp('(b) valid: the two currents agree')
+else
+    disp('(b) not permissible: the two currents fight')
+end
+first_source = 2;
+second_source = 5;
+if first_source == second_source
+    disp('(d) valid: the two currents agree')
+else
+    disp('(d) not permissible: the two currents fight')
+end
 
-%%! Project idea: Example 4 (find alpha)
-%ar: مشروع: مصدر تيار تابع α·vx مع مصدر 15 A، و vx = −25 V. التوصيل يصح إذا α·vx = −15، ثم قدرة مصدر 25 V.
-vx = -25; alpha = -15 / vx;
-P25 = 25 * 15;
-fprintf('alpha = %g A/V, P(25 V) = %g W (absorbed)\n', alpha, P25)
+%% Step 3: A voltage source with a current source
+%ar: مصدر جهد مع مصدر تيار: لا يوجد تعارض أبدًا. المصدر الأول يحدد الجهد، والثاني يحدد التيار.
+disp('(e) valid: one decides the voltage, the other decides the current')
+
+%% Step 4: A source that depends on something
+%ar: مصدر جهد تابع قيمته ib ÷ 4 وضعناه جنب مصدر الجهد vg، والتيار ib = −8 أمبير. حتى يصح التوصيل يجب أن يساوي vg قيمة المصدر التابع.
+%ar: ثم قدرة مصدر 8 أمبير = vg × 8.
+ib = -8;                                 % amps
+vg = ib / 4;                             % must be equal to the dependent source
+power_of_8A = vg * 8;                    % watts
+fprintf('vg = %g V\n', vg)
+fprintf('Power of the 8 A source = %g W\n', power_of_8A)
+
+%%! Project idea: find alpha (Example 4)
+%ar: مشروع: مصدر تيار تابع قيمته α × vx مع مصدر تيار 15 أمبير، و vx = −25 فولت. حتى يصح التوصيل يجب أن يكون α × vx = −15. نجد α، ثم قدرة مصدر 25 فولت.
+vx = -25;                                % volts
+alpha = -15 / vx;                        % from alpha * vx = -15
+power_of_25V = 25 * 15;                  % watts, absorbed
+fprintf('alpha = %g A/V\n', alpha)
+fprintf('Power of the 25 V source = %g W (absorbed)\n', power_of_25V)

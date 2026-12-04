@@ -4,24 +4,37 @@
 %lesson: c1-variables-4
 %course: circuits-1
 
-%% P = dw/dt = VI
-%ar: مثال الدرس: عنصر عليه 4 V ويدخله 3 A من طرفه الموجب. p = vi، والطاقة في دقيقتين w = p·t.
-v = 4; i = 3; t = 120;
-p = v * i;
-w = p * t;
-fprintf('p = %g W, energy in 2 min = %g J\n', p, w)
+%% Step 1: Power of an element
+%ar: عنصر عليه 4 فولت ويدخل فيه 3 أمبير من طرفه الموجب. القدرة = الجهد × التيار = 12 واط.
+voltage = 4;                             % volts
+current = 3;                             % amps
+power_in_watts = voltage * current;
+fprintf('Power = %g W\n', power_in_watts)
 
-%% Energy is the integral of power
-%ar: إذا تغيرت القدرة مع الزمن فالطاقة تكامل القدرة. نتحقق بـ trapz أن تكامل قدرة ثابتة 12 W خلال 120 s يعطي 1440 J.
-tt = linspace(0, 120, 1201);
-pp = 12 * ones(size(tt));
-W = trapz(tt, pp);
-fprintf('integral of p dt = %.4f J\n', W)
+%% Step 2: Energy in two minutes
+%ar: الطاقة = القدرة × الزمن. دقيقتان تساويان 120 ثانية، فالطاقة 12 × 120 = 1440 جول.
+seconds = 120;
+energy = power_in_watts * seconds;
+fprintf('Energy in 2 minutes = %g J\n', energy)
 
-%%! Project idea: power balance in a circuit
-%ar: مشروع: في مثال 2.8 (الفصل الثاني) القدرات هي 450 و 90 و 360 و −900 W. مجموعها يجب أن يكون صفرًا.
+%% Step 3: When the power changes, add it up
+%ar: إذا تغيرت القدرة مع الزمن فالطاقة هي المساحة تحت منحنى القدرة، أي تكامله. الدالة trapz تجمع هذه المساحة.
+%ar: نتأكد بقدرة ثابتة 12 واط خلال 120 ثانية: يجب أن نحصل على 1440 جول.
+t = linspace(0, 120, 1201);
+p = 12 * ones(size(t));
+area_under_p = trapz(t, p);
+fprintf('Area under the power curve = %.4f J\n', area_under_p)
+
+%%! Project idea: the power balance of a circuit
+%ar: مشروع: في مثال 2.8 (الفصل الثاني) قدرات العناصر الأربعة: 450 و 90 و 360 و −900 واط. القدرة الموجبة تُمتص والسالبة تُعطى. المجموع يجب أن يكون صفرًا.
 names = {'50 ohm', '10 ohm', '120 V source', '6 A source'};
 P = [450 90 360 -900];
-for k = 1:4, fprintf('%-13s %+6g W\n', names{k}, P(k)); end
+for k = 1:4
+    fprintf('%-13s %+6g W\n', names{k}, P(k))
+end
 fprintf('sum = %g W\n', sum(P))
-bar(P); grid on; set(gca, 'xticklabel', names); ylabel('p (W)'); title('Power balance: the bars add up to zero')
+bar(P)
+grid on
+set(gca, 'xticklabel', names)
+ylabel('power (W)')
+title('Power balance: the bars add up to zero')
