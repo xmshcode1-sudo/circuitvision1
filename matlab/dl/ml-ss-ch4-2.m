@@ -1,31 +1,50 @@
-% Signals and Systems — Fourier Transform of Periodic Signals
+% Signals & Systems — Line Spectra
 %title: Periodic Signals Have Line Spectra
 %ar-title: الإشارات الدورية لها طيف خطوط
 %lesson: ss-ch4-2
 %course: signals-systems
 
-%% A cosine has two lines
-%ar: cos ω0t تحويلها π[δ(ω − ω0) + δ(ω + ω0)]. بـ fft على عدد صحيح من الدورات نرى خطين فقط عند ±ω0، وكل الباقي صفر.
-fs = 100; t = 0:1/fs:10 - 1/fs; f0 = 5;
-x = cos(2*pi*f0*t);
-X = fftshift(fft(x))/numel(x); f = (-numel(x)/2:numel(x)/2-1)*fs/numel(x);
-[~, i] = sort(abs(X), 'descend');
-fprintf('the two largest lines: f = %g Hz and %g Hz, height %.3f each\n', f(i(1)), f(i(2)), abs(X(i(1))))
-stem(f, abs(X), '.'); grid on; xlim([-10 10]); xlabel('f (Hz)'); ylabel('|X| / N'); title('cos(2\pi 5 t): two lines at \pm 5 Hz')
+%% Step 1: A cosine has two lines
+%ar: الجيبية cos ω0 t طيفها خطان فقط عند +ω0 و −ω0. نأخذ عشر ثوان من جيبية 5 هرتز (عدد صحيح من الدورات) ونحسب fft. نقسم على عدد النقاط، فنرى خطين ارتفاع كل منهما 0.5 والباقي صفر.
+fs = 100;
+t = 0:1 / fs:10 - 1 / fs;
+f0 = 5;
+x = cos(2 * pi * f0 * t);
+X = fftshift(fft(x)) / numel(x);
+f = (-numel(x) / 2:numel(x) / 2 - 1) * fs / numel(x);
+[~, order] = sort(abs(X), 'descend');
+fprintf('the two biggest lines: f = %g Hz and %g Hz, height %.3f each\n', f(order(1)), f(order(2)), abs(X(order(1))))
+stem(f, abs(X), '.')
+grid on
+xlim([-10 10])
+xlabel('f (Hz)')
+ylabel('|X| / N')
+title('cos(2\pi 5 t): two lines at \pm 5 Hz')
 
-%% An impulse train: all coefficients equal 1/T0
-%ar: نقرّب قطار الدفعات بنبضات ضيقة جدًا مساحتها 1. معاملات فورييه كلها تقترب من 1/T0، لذلك تحويله قطار دفعات أيضًا.
-T0 = 2; e = 1e-3;
+%% Step 2: An impulse train
+%ar: قطار الدفعات نقربه بنبضات ضيقة جدًا مساحة كل منها 1. معاملات فورييه كلها تساوي 1 ÷ T0 تقريبًا. لذلك طيفه هو أيضًا قطار دفعات.
+T0 = 2;
+epsilon = 1e-3;
 for k = [0 1 5 20]
-    ck = integral(@(t) exp(-1j*k*2*pi/T0*t)/e, -e/2, e/2)/T0;
-    fprintf('k = %2d: c_k = %.5f (1/T0 = %g)\n', k, real(ck), 1/T0)
+    ck = integral(@(t) exp(-1j * k * 2 * pi / T0 * t) / epsilon, -epsilon / 2, epsilon / 2) / T0;
+    fprintf('k = %2d: ck = %.5f (1 / T0 = %g)\n', k, real(ck), 1 / T0)
 end
 
-%%! Project idea: identify the notes of a chord
-%ar: مشروع ممتع: وتر موسيقي = مجموع جيبيات. fft تكشف الترددات. هنا ثلاث نغمات (دو، مي، صول) والبرنامج يجدها.
-fs = 8000; t = 0:1/fs:1 - 1/fs;
-chord = sin(2*pi*261.6*t) + sin(2*pi*329.6*t) + sin(2*pi*392.0*t);
-C = abs(fft(chord)); fr = (0:numel(t)-1)*fs/numel(t); C = C(fr < 1000); fr = fr(fr < 1000);
-[~, i] = sort(C, 'descend'); found = sort(fr(i(1:3)));
-fprintf('notes found at %g, %g, %g Hz\n', found)
-figure; plot(fr, C/max(C)); grid on; xlabel('f (Hz)'); title('Spectrum of a C-major chord'); xlim([200 450])
+%%! Project idea: find the notes of a chord
+%ar: مشروع ممتع: الوتر الموسيقي مجموع جيبيات. الدالة fft تكشف ترددات النغمات. هنا ثلاث نغمات (دو، مي، صول) والبرنامج يجدها بقمم الطيف.
+fs = 8000;
+t = 0:1 / fs:1 - 1 / fs;
+chord = sin(2 * pi * 261.6 * t) + sin(2 * pi * 329.6 * t) + sin(2 * pi * 392.0 * t);
+C = abs(fft(chord));
+fr = (0:numel(t) - 1) * fs / numel(t);
+C = C(fr < 1000);
+fr = fr(fr < 1000);
+[~, order] = sort(C, 'descend');
+found = sort(fr(order(1:3)));
+fprintf('the notes are found at %g, %g, %g Hz\n', found)
+figure
+plot(fr, C / max(C))
+grid on
+xlabel('f (Hz)')
+title('The spectrum of a C-major chord')
+xlim([200 450])
