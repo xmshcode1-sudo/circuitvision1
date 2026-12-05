@@ -105,6 +105,31 @@
       t.setAttribute("data-bi-src", raw); t.textContent = String(en).replace(/<[^>]+>/g, "");
     }
   }
+  /* placeholders, tooltips, aria labels and picture descriptions have room for one language only: English-first swaps them to English
+     (the original is kept in data-bi-a-<name>, so a text that is rewritten later is translated again) */
+  var ATTRS = ["placeholder", "title", "aria-label", "alt"];
+  function plain(s) { return String(s).replace(/<[^>]+>/g, ""); }
+  function attrs(el) {
+    if (mode !== "en" || !el.getAttribute) return;
+    for (var i = 0; i < ATTRS.length; i++) {
+      var a = ATTRS[i], v = el.getAttribute(a);
+      if (!v || !AR.test(v)) continue;
+      var en = look(norm(v)); if (en === null) continue;
+      el.setAttribute("data-bi-a-" + a, v); el.setAttribute(a, plain(en));
+    }
+    if (el.tagName === "INPUT" && /^(button|submit|reset)$/.test(el.type) && AR.test(el.value)) { var ve = look(norm(el.value)); if (ve !== null) el.value = plain(ve); }
+  }
+  function attrScan(root) {
+    if (mode !== "en" || !root || root.nodeType !== 1) return;
+    attrs(root);
+    var l = root.querySelectorAll("[placeholder],[title],[aria-label],[alt],input[type=button],input[type=submit]");
+    for (var i = 0; i < l.length; i++) attrs(l[i]);
+  }
+  function docTitle() { // "اسم الصفحة — CircuitVision": each part is looked up on its own
+    if (mode !== "en" || !AR.test(document.title)) return;
+    var out = document.title.split(" — ").map(function (p) { return AR.test(p) ? look(norm(p)) : p; });
+    if (out.indexOf(null) < 0) document.title = out.map(plain).join(" — ");
+  }
   function walk(el) {
     if (el.nodeType === 1 && (el.tagName === "svg" || el.tagName === "SVG")) { svgText(el); return; }
     if (el.nodeType === 1 && el.closest && el.closest("svg")) { svgText(el.closest("svg")); return; }
@@ -133,12 +158,12 @@
   function flush() {
     pending = false; var list = queue; queue = [];
     if (obs) obs.disconnect();
-    list.forEach(function (n) { if (n.isConnected) walk(n); });
+    list.forEach(function (n) { if (n.isConnected) { walk(n); attrScan(n); } });
     if (obs) obs.observe(document.body, { childList: true, subtree: true, characterData: true });
   }
   function enqueue(n) { if (n.nodeType === 3) n = n.parentNode; if (!n || n.nodeType !== 1) return; var t = n.closest && n.closest("[data-bi]"); if (t) { t.removeAttribute("data-bi"); n = t; } queue.push(n); }
   function start() {
-    walk(document.body);
+    walk(document.body); attrScan(document.body); docTitle();
     // observer callbacks run before the browser paints, so new text never shows a frame without its translation
     obs = new MutationObserver(function (ms) { ms.forEach(function (m) { if (m.type === "characterData") enqueue(m.target); else m.addedNodes.forEach(function (x) { if (x.nodeType === 1 || x.nodeType === 3) enqueue(x); }); }); flush(); });
     obs.observe(document.body, { childList: true, subtree: true, characterData: true });
@@ -168,6 +193,14 @@
     pattern: function (re, rep) { pats.push([re, rep]); },
     tr: function (t) { return look(norm(t)); },
     collect: collect, apply: walk, norm: norm,
-    missing: function () { var c = collect(document.body), m = []; Object.keys(c).forEach(function (k) { if (look(k) === null) m.push(k); }); return m; }
+    missing: function () { var c = collect(document.body), m = []; Object.keys(c).forEach(function (k) { if (look(k) === null) m.push(k); }); return m; },
+    /* Arabic placeholders / tooltips / labels (and the page title) that have no English yet, including ones already swapped (kept in data-bi-a-*) */
+    missingAttrs: function () {
+      var seen = {}, m = [];
+      function add(v) { v = norm(v); if (AR.test(v) && look(v) === null && !seen[v]) { seen[v] = 1; m.push(v); } }
+      Array.prototype.forEach.call(document.querySelectorAll("[placeholder],[title],[aria-label],[alt]"), function (e) { ATTRS.forEach(function (a) { var v = e.getAttribute("data-bi-a-" + a) || e.getAttribute(a); if (v) add(v); }); });
+      document.title.split(" — ").forEach(add);
+      return m;
+    }
   };
 })();

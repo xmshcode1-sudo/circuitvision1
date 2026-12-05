@@ -234,7 +234,7 @@
     "صوّر الصفحة من الأعلى بإضاءة جيدة.": "Shoot the page from above in good light.",
     "تعرّف على المكتوب": "Read what’s written",
     "كيف يعمل المولّد؟": "How does the generator work?",
-    "يختار شكلًا للدائرة: حلقة واحدة، أو عناصر على التوازي، أو سُلّم، أو شبكة #×# يحذف منها فروعًا عشوائيًا فينتج أشكالًا مثل الجسر وحرف L، أو أحد الأشكال المتقدمة (مثلث، مضلعات، دائرة، بيت، قنطرة، مثلث بمركز، عجلات خماسية وسداسية، مربع داخل مربع، مكعب، وشبكات حتى # حلقات).": "It picks a circuit shape: a single loop, parallel elements, a ladder, a #×# grid with random branches removed (giving shapes such as a bridge or an L), or one of the advanced shapes (triangle, polygons, circle, house, bridge, triangle with a centre, pentagon and hexagon wheels, square in a square, cube, and grids of up to # meshes).",
+    "يختار شكلًا للدائرة: حلقة واحدة، أو عناصر على التوازي، أو سُلّم، أو شبكة #×# يحذف منها فروعًا عشوائيًا فينتج أشكالًا مثل الجسر وحرف L، أو أحد الأشكال المتقدمة (مثلث، مضلعات، دائرة، بيت، قنطرة، مثلث بمركز، عجلات خماسية وسداسية، مربع داخل مربع، مكعب، وشبكات حتى # حلقات).": "It picks a circuit shape: a single loop, parallel elements, a ladder, a #×# grid with random branches removed (giving shapes such as a bridge or an L), or one of the advanced shapes (triangle, polygons, circle, house, bridge, triangle with a center, pentagon and hexagon wheels, square in a square, cube, and grids of up to # meshes).",
     "أشكال متقدمة": "Advanced shapes",
     "تمرين من تصميمك": "Your own exercise",
     "صمّم دائرتك": "Design your circuit",
@@ -264,7 +264,7 @@
     "حلقتان": "Two meshes",
     "# حلقات": "# meshes",
     "مربع": "Square", "مستطيل": "Rectangle", "دائري": "Circle", "مثلث": "Triangle", "خماسي": "Pentagon", "سداسي": "Hexagon", "ثماني": "Octagon",
-    "شكل بيت": "House", "معيّن (قنطرة)": "Bridge (diamond)", "مثلث بمركز (Δ و Y)": "Triangle with centre (Δ–Y)", "مربع بأقطار": "Square with diagonals",
+    "شكل بيت": "House", "معيّن (قنطرة)": "Bridge (diamond)", "مثلث بمركز (Δ و Y)": "Triangle with center (Δ–Y)", "مربع بأقطار": "Square with diagonals",
     "خماسي بمركز": "Pentagon wheel", "مربع داخل مربع": "Square in a square", "سداسي بمركز": "Hexagon wheel", "مكعب": "Cube", "سلّم طويل": "Long ladder", "شبكة ٢×٣": "2×3 mesh grid",
     "يضع المقاومات والمصادر وقيمها، ويمكنه تحويل أحد المصادر إلى مصدر تابع من الأنواع الأربعة.": "It places resistors, sources, and their values, and can turn one source into any of the four dependent-source types.",
     "يحل الدائرة بطريقة Modified Nodal Analysis، ويرفضها إذا كانت غير صحيحة (مصدرا جهد مختلفان على التوازي، عنصر مقصور، فرع معلّق) أو إذا لم يتحقق توازن القدرة.": "It solves the circuit with Modified Nodal Analysis and rejects it if it is invalid (two different voltage sources in parallel, a shorted element, a dangling branch) or if power does not balance.",
@@ -315,7 +315,7 @@
     "مصدر تابع": "Dependent source",
     "سلك": "Wire",
     "ممحاة": "Eraser",
-    "لون السلك": "Wire colour",
+    "لون السلك": "Wire color",
     "تلقائي": "Auto",
     "الأسماء والقيم": "Names and values",
     "اضغط قطعة لتعديلها. اسحب طرفها المضيء لنقل رجل، أو اسحب القطعة لنقلها. اضغط المفتاح المحدد لتضغطه.": "Tap a part to edit it. Drag its glowing end to move one leg, or drag the part to move it. Tap the selected switch to press it.",
@@ -616,7 +616,7 @@
   });
 
 
-  /* lab: experiment titles, colours, waveforms */
+  /* lab: experiment titles, colors, waveforms */
   bi.add({
     "قياس التيار والجهد": "Measuring current and voltage",
     "اتجاه التيار وإشارة القدرة": "Current direction and the sign of power",
@@ -657,7 +657,7 @@
     "حفظ القدرة": "Conservation of power",
     "دائرة المطابقة": "The matching circuit",
     "بنك المكثفات": "The capacitor bank",
-    "بني": "Brown", "رمادي": "Grey", "بنفسجي": "Violet", "ذهبي": "Gold", "فضي": "Silver",
+    "بني": "Brown", "رمادي": "Gray", "بنفسجي": "Violet", "ذهبي": "Gold", "فضي": "Silver",
     "أحمر": "Red", "أسود": "Black", "أزرق": "Blue", "أخضر": "Green", "أصفر": "Yellow", "برتقالي": "Orange", "أبيض": "White",
     "الجهد": "Voltage", "جيبية": "Sine", "مربعة": "Square", "مثلثية": "Triangle", "التردد": "Frequency", "الطور": "Phase",
     "التيار": "Current", "القدرة": "Power", "المقاومة": "Resistance",
@@ -865,6 +865,7 @@
   });
 
   /* strings with a variable part */
+  P(/^دائرة مولّدة: (.+)$/, function (m, x) { return "Generated circuit: " + tr(x).toLowerCase(); });
   P(/^الدرس: (.+)$/, function (m, x) { return "Lesson: " + tr(x); });
   P(/^الدرس (\d+) من (\d+) · (.+)$/, function (m, a, b, x) { return "Lesson " + a + " of " + b + " · " + tr(x); });
   P(/^حُمّلت?: (.+?)( — اضغط تشغيل لتشغيل الكود\.)?$/, function (m, x, run) { return "Loaded: " + tr(x.replace(/^تجربة: /, "")) + (run ? " — press Run to start the code." : ""); });
@@ -873,7 +874,7 @@
   P(/^⚠ لم تُتمّ الدرس السابق (.+)\. تقدر تكمل هنا عادي، أو ارجع له\.$/, function (m, x) {
     var a = document.querySelector("#prev-warn a"), href = a ? a.getAttribute("href") : "#";
     return "⚠ You haven’t finished the previous lesson <b>" + tr(x) + "</b>. You can carry on here, or <a href='" + href + "'>go back to it</a>."; });
-  P(/^([^·]+(?: · [^·]+)+)$/, function (m, x) { return x.split(" · ").map(function (p) { return tr(p); }).join(" · "); }); // e.g. colour bands "أحمر · أحمر · بني"
+  P(/^([^·]+(?: · [^·]+)+)$/, function (m, x) { return x.split(" · ").map(function (p) { return tr(p); }).join(" · "); }); // e.g. color bands "أحمر · أحمر · بني"
   P(/^ابنِ الدائرة بنفسك: (.+)$/, function (m, x) { return "Build the circuit yourself: " + tr(x); });
   P(/^تجربة: (.+)$/, function (m, x) { return "Experiment: " + tr(x); });
   P(/^أهلًا، (.+)$/, function (m, x) { return "Hi, <bdi>" + (x === "طالب" ? "student" : x) + "</bdi>"; });
@@ -942,7 +943,7 @@
   "أخضر ×100,000": "Green ×100,000",
   "أزرق ×1,000,000": "Blue ×1,000,000",
   "بنفسجي ×10,000,000": "Violet ×10,000,000",
-  "رمادي ×100,000,000": "Grey ×100,000,000",
+  "رمادي ×100,000,000": "Gray ×100,000,000",
   "أبيض ×1,000,000,000": "White ×1,000,000,000",
   "ذهبي ×0.1": "Gold ×0.1",
   "فضي ×0.01": "Silver ×0.01",
@@ -955,7 +956,7 @@
   "أزرق ±0.25%": "Blue ±0.25%",
   "بنفسجي ±0.1%": "Violet ±0.1%",
   "(بين 209 Ω و 231 Ω)": "(between 209 Ω and 231 Ω)",
-  "أو اكتب قيمة لتعرف ألوانها (مثل 4.7k)": "Or type a value to see its colours (like 4.7k)",
+  "أو اكتب قيمة لتعرف ألوانها (مثل 4.7k)": "Or type a value to see its colors (like 4.7k)",
   "فك رمز المكثف": "Decode a capacitor code",
   "الرمز المكتوب (مثل 104 أو 22 أو 473J)": "The printed code (like 104, 22 or 473J)",
   "أو القيمة لتعرف رمزها (مثل 150n)": "Or the value to get its code (like 150n)",

@@ -611,7 +611,7 @@
     "الحمل الصفري جهده صفر فقدرته صفر.": "A zero load has zero voltage, so zero power.",
     "مبدأ التراكب (superposition): إذا كان النظام خطيًا وفيه أكثر من مصدر مستقل، فالاستجابة الكلية = مجموع الاستجابات لكل مصدر وحده.": "<b>Superposition</b>: if a system is linear and has more than one independent source, the total response = the sum of the responses to each source alone.",
     "نشغّل مصدرًا واحدًا في كل مرة ونعطّل الباقي (مصدر الجهد قصر، ومصدر التيار مفتوح)، ثم نجمع الجهود والتيارات. المصادر التابعة لا تُعطَّل أبدًا عند تطبيق التراكب.": "We activate one source at a time and deactivate the rest (a voltage source becomes a short, a current source an open), then add the voltages and currents. <b>Dependent sources are never deactivated</b> when applying superposition.",
-    "مصدر جهد معطل ← قصر ، مصدر تيار معطل ← مفتوح": "Deactivated voltage source ⇒ short , deactivated current source ⇒ open",
+    "مصدر جهد معطل ← قصر، مصدر تيار معطل ← مفتوح": "Deactivated voltage source ⇒ short , deactivated current source ⇒ open",
     "مفيد عندما تكون المصادر من أنواع مختلفة، أو تريد أثر كل مصدر وحده.": "Useful when the sources are of different kinds, or you want the effect of each source alone.",
     "يصلح للجهود والتيارات فقط، لا للقدرة (القدرة ليست خطية).": "It works for voltages and currents only, <b>not for power</b> (power is not linear).",
     "انتبه لاتجاهات المراجع عند الجمع.": "Mind the reference directions when adding.",

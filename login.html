@@ -46,17 +46,35 @@
       <svg viewBox="0 0 34 24" aria-hidden="true"><path d="M14 4.5A8.5 8.5 0 1 0 14 19.5" fill="none" stroke="#3fb6ff" stroke-width="3.2" stroke-linecap="round"/><path d="M16 4l7 16 7-16" fill="none" stroke="#2f7bff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       CircuitVision
     </a>
+    <div class="lang-box no-bi" role="group" aria-label="اللغة · Language" id="au-lang"><div class="lang-ttl">اللغة · Language</div>
+      <div class="lang-sw"><button type="button" data-lang="ar">العربية</button><button type="button" data-lang="en" lang="en">English</button></div>
+      <label class="lang-sub"><input type="checkbox" id="lang-both"><span id="lang-both-t"></span></label></div>
     <section class="card au-card" id="au" aria-live="polite"></section>
     <p class="au-foot">بريدك يُستخدم لتسجيل الدخول فقط.</p>
   </div>
 </main>
 <script src="store.js"></script>
+<script src="bi.js"></script>
+<script src="ui.en.js"></script>
+<script src="site.en.js"></script>
 <script src="config.js"></script>
 <script src="cloud.js"></script>
 <script>
 (function () {
   "use strict";
   var C = CV.cloud, box = document.getElementById("au");
+  /* language: Arabic, English, or both (the second one underneath in small type) */
+  (function () {
+    var bi = CV.bi; if (!bi) return;
+    var lb = document.getElementById("lang-both"), lt = document.getElementById("lang-both-t");
+    document.querySelectorAll("#au-lang [data-lang]").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.dataset.lang === bi.mode()));
+      b.addEventListener("click", function () { if (b.dataset.lang !== bi.mode()) bi.set(b.dataset.lang); });
+    });
+    lb.checked = bi.second() !== "solo";
+    lt.textContent = bi.mode() === "ar" ? "الترجمة الإنجليزية تحتها بخط صغير" : "Arabic underneath, in small type";
+    lb.addEventListener("change", function () { bi.setSecond(lb.checked ? "both" : "solo"); });
+  })();
   var q = new URLSearchParams(location.search);
   /* only a page of this site may follow the login */
   var next = q.get("next") || "dashboard.html";
