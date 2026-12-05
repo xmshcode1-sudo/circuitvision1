@@ -32,7 +32,7 @@ x = sol(e3, 4, 1); out.push(["e3 Iopp", x.r.d1.val, row(e3.procs[4].tables[0], "
 [0, 1, 2].forEach(function (pi) { [7.5, 12, 15].forEach(function (f) { x = sol(L[4], pi, 0, { fg: { f: f * 1000 } }); var m = row(L[4].procs[pi].tables[0], f); out.push(["e5 R" + pi + " VR " + f, x.r.d1.val, m.VR]); out.push(["e5 R" + pi + " VC " + f, x.r.d2.val, m.VC]); }); });
 // e6
 x = sol(L[5], 0, 0); out.push(["e6 I 1k mA", x.r.d2.val * 1e3, row(L[5].procs[0].tables[0], "الكلي").I]);
-[2.4, 3.8, 6, 9].forEach(function (f) { x = sol(L[5], 1, 0, { fg: { f: f * 1000 } }); var T = f < 6 ? L[5].procs[1].tables[1] : L[5].procs[1].tables[0]; out.push(["e6 I " + f, x.r.d2.val * 1e3, row(T, f).I]); });
+[6, 7.2, 7.6, 8.4, 9].forEach(function (f) { x = sol(L[5], 1, 0, { fg: { f: f * 1000 } }); var T = L[5].procs[1].tables[0]; out.push(["e6 I " + f, x.r.d2.val * 1e3, row(T, f).I]); });
 // e7
 [[0, [0.5, 3, 20]], [1, [0.5, 2, 12]]].forEach(function (q) { q[1].forEach(function (f) { x = sol(L[6], q[0], 0, { fg: { f: f * 1000 } }); var vo = S.acRms(S.vBetween(x.s, "sc.2", "sc.2g")), ph = (S.ang(S.vBetween(x.s, "sc.2", "sc.2g").ac) - S.ang(S.vBetween(x.s, "fg.out", "fg.com").ac)) * 180 / Math.PI; var m = row(L[6].procs[q[0]].tables[0], f); out.push(["e7 p" + q[0] + " Vo " + f, vo, m.Vo]); out.push(["e7 p" + q[0] + " th " + f, ph, m.th]); }); });
 // e8

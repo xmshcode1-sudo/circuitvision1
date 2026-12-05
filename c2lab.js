@@ -64,7 +64,7 @@
   /* ---------- the bench (clab-bench.js): component blocks, and ready circuits for «اعرض الحل» and the wiring check ---------- */
   var PIECES = {
     C47n: { t: "C", v: 0.047e-6, name: "0.047 µF" }, C1n: { t: "C", v: 1e-9, name: "1 nF" }, C10n: { t: "C", v: 10e-9, name: "10 nF" }, C10nb: { t: "C", v: 10e-9, name: "10 nF", n: "2" }, C100n: { t: "C", v: 0.1e-6, name: "0.1 µF" },
-    L10m: { t: "L", v: 10e-3, name: "10 mH" }, L17m: { t: "L", v: 17.5e-3, name: "17.5 mH" },
+    L10m: { t: "L", v: 10e-3, name: "10 mH" }, L4m38: { t: "L", v: 4.38e-3, name: "4.38 mH" }, L17m: { t: "L", v: 17.5e-3, name: "17.5 mH" },
     R10: { t: "R", v: 10 }, R50: { t: "R", v: 50 }, R100: { t: "R", v: 100 }, R1k: { t: "R", v: 1000 }, R1k5: { t: "R", v: 1500 }, R2k: { t: "R", v: 2000 }, R2k2: { t: "R", v: 2200 }, R3k: { t: "R", v: 3000 },
     RA: { t: "R", v: 100, pmax: 400, name: "100 Ω 400 W", n: "A" }, RB: { t: "R", v: 100, pmax: 400, name: "100 Ω 400 W", n: "B" }, RC: { t: "R", v: 100, pmax: 400, name: "100 Ω 400 W", n: "C" }
   };
@@ -296,41 +296,41 @@
 
   /* ================= Experiment 6 ================= */
   (function () {
-    var L = 17.5e-3, Cc = 0.1e-6, R = 1000, V = 2, w0 = 1 / sqrt(L * Cc);
-    function rd(fk) { var om = w(fk * 1e3), IR = V / R, IC = V * om * Cc, IL = V / (om * L), I = Math.hypot(IR, IC - IL); return { I: I, IR: IR, IC: IC, IL: IL }; }
-    var Fm = [], Fx = []; for (var f = 6; f <= 9.0001; f += 0.2) Fm.push(Math.round(f * 10) / 10); for (f = 2; f <= 5.9; f += 0.2) Fx.push(Math.round(f * 10) / 10);
+    var L = 4.38e-3, Cc = 0.1e-6, R = 1000, R1 = 100, V = 2, w0 = 1 / sqrt(L * Cc);
+    function rd(fk, Rv) { var om = w(fk * 1e3), IR = V / (Rv || R), IC = V * om * Cc, IL = V / (om * L), I = Math.hypot(IR, IC - IL); return { I: I, IR: IR, IC: IC, IL: IL }; }
+    var Fm = []; for (var f = 6; f <= 9.0001; f += 0.2) Fm.push(Math.round(f * 10) / 10);
     function tab(rows, title) { return { title: title, rows: rows, cols: [{ h: "f (kHz)", k: "f", src: "row" }, { h: "I (mA)", k: "I", src: "meas" }, { h: "Z = V/I (Ω)", k: "Z", src: "calc" }],
       model: function (fk) { var I = sig(rd(fk).I * 1e3, 3); return { f: fk, I: I, Z: V / I * 1e3 }; } }; }
     var al = 1 / (2 * R * Cc), s = sqrt(al * al + w0 * w0);
     EXPS.push({ id: "c2e6", n: 6, en: "Resonance in Parallel RLC Circuits", title: "الرنين في دائرة RLC على التوازي",
       objective: ["دراسة الاستجابة الترددية لدائرة RLC على التوازي.", "الرنين ومعامل الجودة وعرض النطاق في دائرة التوازي."],
-      equipment: ["مقاومة 1 kΩ", "ملف 17.5 mH (1000 لفة، قلب هوائي)", "مكثف 0.1 µF", "ملتيميتران ومولد إشارة"],
+      equipment: ["مقاومتان 100 Ω و 1 kΩ", "ملف 4.38 mH", "مكثف 0.1 µF", "ملتيميتران ومولد إشارة"],
       theory: [
         "<span class='ltr'>Y = 1/R + j(ωC − 1/ωL)</span>" + "؛ الرنين حين ωC = 1/ωL: " + "<span class='ltr'>f0 = 1/(2π√(LC))</span>" + "، وعنده Y = 1/R أصغر قيمة، أي |Z| = R أكبر قيمة والتيار أصغر قيمة.",
         "ترددا نصف القدرة: " + "<span class='ltr'>ω1,2 = ∓1/(2RC) + √((1/2RC)² + 1/LC)</span>" + "، و " + "<span class='ltr'>B = 1/(RC)</span>" + " rad/s، و " + "<span class='ltr'>Q0 = ω0RC</span>" + "."
       ],
-      note: "تعارض في الكتيب: مع L = 17.5 mH و C = 0.1 µF يكون f0 = 3.80 kHz، بينما الجدول 6.2 من 6 إلى 9 kHz فقط، أي كله فوق الرنين (المعاوقة تنقص). أبقينا جدول الكتيب كما هو، وأضفنا جدولًا من 2.0 إلى 5.8 kHz لرؤية القمة. والعناصر مثالية.",
+      note: "تعارض في الكتيب: قائمة الأدوات والتحضير تذكر L = 17.5 mH (f0 = 3.80 kHz)، بينما خطوة التجربة 1 تذكر L = 4.38 mH والجدولان 6.1 و6.2 من 6 إلى 9 kHz، وهذا النطاق لا يحوي الرنين إلا مع 4.38 mH (f0 = 7.60 kHz). اتبعنا الكتيب في نواتجه وجداوله: L = 4.38 mH و C = 0.1 µF، والإجراء 1 بـ R = 100 Ω كما في الكتيب، والمنحنى (الإجراء 2) بـ R = 1 kΩ كما في التحضير. والعناصر مثالية.",
       prelab: [
-        { q: "f0 مع L = 17.5 mH و C = 0.1 µF.", a: w0 / (2 * PI), u: [["Hz", 1], ["kHz", 1e3]], sol: "1/(2π√(1.75 × 10⁻⁹)) = 3.80 kHz." },
+        { q: "f0 مع L = 4.38 mH و C = 0.1 µF.", a: w0 / (2 * PI), u: [["Hz", 1], ["kHz", 1e3]], sol: "1/(2π√(4.38 × 10⁻¹⁰)) = 7.60 kHz." },
         { q: "عرض النطاق B (Hz) مع R = 1 kΩ.", a: 1 / (2 * PI * R * Cc), u: [["Hz", 1]], sol: "1/(2πRC) = 1591.5 Hz." },
-        { q: "Q0.", a: w0 * R * Cc, u: [["—", 1]], sol: "ω0RC = 23 905 × 10⁻⁴ = 2.39." },
-        { q: "f1 (Hz).", a: (s - al) / (2 * PI), u: [["Hz", 1]], tol: 0.005, sol: "ω1 = −5000 + √(5000² + 23 905²) = 19 422 rad/s ⇐ 3091 Hz." },
-        { q: "عند 1 kHz و V = 2 V rms: تيار المصدر.", a: rd(1).I, u: [["mA", 1e-3]], tol: 0.01, sol: "IR = 2 mA، IC = 1.26 mA، IL = 18.19 mA ⇐ I = √(2² + (1.26 − 18.19)²) = 17.05 mA." }
+        { q: "Q0.", a: w0 * R * Cc, u: [["—", 1]], sol: "ω0RC = 47 782 × 10⁻⁴ = 4.78." },
+        { q: "f1 (Hz).", a: (s - al) / (2 * PI), u: [["Hz", 1]], tol: 0.005, sol: "ω1 = −5000 + √(5000² + 47 782²) = 43 043 rad/s ⇐ 6850 Hz." },
+        { q: "عند 1 kHz و V = 2 V rms: تيار المصدر.", a: rd(1).I, u: [["mA", 1e-3]], tol: 0.01, sol: "IR = 2 mA، IC = 1.26 mA، IL = 72.67 mA ⇐ I = √(2² + (1.26 − 72.67)²) = 71.44 mA." }
       ],
       procs: [
-        { id: "p1", title: "الإجراء 1: القيم عند 1 kHz", steps: ["وصّل R و C و L على التوازي مع المولد، واضبطه على 2 V rms و 1 kHz.", "اقرأ تيار المصدر وتيارات الفروع، ثم احسب Z = V/I و ZR و ZC و ZL."],
-          fig: fig(2, 5, [Gen([1, 0], [0, 0], "2 V rms"), Am([0, 0], [0, 1], "I"), E([0, 2], [1, 2], "R", "R", { vtext: "1 kΩ" }), E([0, 3], [1, 3], "C", "C", { vtext: "0.1 µF" }), E([0, 4], [1, 4], "L", "L", { vtext: "17.5 mH" }), Wr([0, 1], [0, 4]), Wr([1, 0], [1, 4])]),
-          inst: { read: function () { var r = rd(1); return { meters: [["E", 2, "V"], ["I", sig(r.I * 1e3, 3), "mA"], ["IR", sig(r.IR * 1e3, 3), "mA"], ["IC", sig(r.IC * 1e3, 3), "mA"], ["IL", sig(r.IL * 1e3, 3), "mA"]] }; } },
+        { id: "p1", title: "الإجراء 1: القيم عند 1 kHz (R = 100 Ω، L = 4.38 mH، C = 0.1 µF)", steps: ["وصّل R = 100 Ω و C و L على التوازي مع المولد، واضبطه على 2 V rms و 1 kHz.", "اقرأ تيار المصدر وتيارات الفروع، ثم احسب Z = V/I و ZR و ZC و ZL."],
+          fig: fig(2, 5, [Gen([1, 0], [0, 0], "2 V rms"), Am([0, 0], [0, 1], "I"), E([0, 2], [1, 2], "R", "R", { vtext: "100 Ω" }), E([0, 3], [1, 3], "C", "C", { vtext: "0.1 µF" }), E([0, 4], [1, 4], "L", "L", { vtext: "4.38 mH" }), Wr([0, 1], [0, 4]), Wr([1, 0], [1, 4])]),
+          inst: { read: function () { var r = rd(1, R1); return { meters: [["E", 2, "V"], ["I", sig(r.I * 1e3, 3), "mA"], ["IR", sig(r.IR * 1e3, 3), "mA"], ["IC", sig(r.IC * 1e3, 3), "mA"], ["IL", sig(r.IL * 1e3, 3), "mA"]] }; } },
           tables: [{ title: "عند 1 kHz", rows: ["R", "C", "L", "الكلي"], cols: [{ h: "", k: "n", src: "row" }, { h: "I (mA)", k: "I", src: "meas" }, { h: "Z = V/I (Ω)", k: "Z", src: "calc" }],
-            model: function (n) { var r = rd(1), I = sig((n === "R" ? r.IR : n === "C" ? r.IC : n === "L" ? r.IL : r.I) * 1e3, 3); return { n: n, I: I, Z: 2 / I * 1e3 }; } }] },
+            model: function (n) { var r = rd(1, R1), I = sig((n === "R" ? r.IR : n === "C" ? r.IC : n === "L" ? r.IL : r.I) * 1e3, 3); return { n: n, I: I, Z: 2 / I * 1e3 }; } }] },
         { id: "p2", title: "الإجراء 2: Z مع التردد (V = 2 V rms ثابت)", steps: ["غيّر التردد، وأعد ضبط المولد على 2 V rms عند كل تردد، واقرأ I.", "Z = V/I. ارسم Z مع التردد وحدد f0 و f1 و f2 و B و Q0."],
-          fig: fig(2, 5, [Gen([1, 0], [0, 0], "2 V rms"), Am([0, 0], [0, 1], "I"), E([0, 2], [1, 2], "R", "R", { vtext: "1 kΩ" }), E([0, 3], [1, 3], "C", "C", { vtext: "0.1 µF" }), E([0, 4], [1, 4], "L", "L", { vtext: "17.5 mH" }), Wr([0, 1], [0, 4]), Wr([1, 0], [1, 4])]),
-          inst: { controls: [{ k: "f", label: "تردد المولد (kHz)", opts: Fx.concat(Fm).map(function (x) { return [String(x), x.toFixed(1)]; }), def: "3.8" }],
+          fig: fig(2, 5, [Gen([1, 0], [0, 0], "2 V rms"), Am([0, 0], [0, 1], "I"), E([0, 2], [1, 2], "R", "R", { vtext: "1 kΩ" }), E([0, 3], [1, 3], "C", "C", { vtext: "0.1 µF" }), E([0, 4], [1, 4], "L", "L", { vtext: "4.38 mH" }), Wr([0, 1], [0, 4]), Wr([1, 0], [1, 4])]),
+          inst: { controls: [{ k: "f", label: "تردد المولد (kHz)", opts: Fm.map(function (x) { return [String(x), x.toFixed(1)]; }), def: "7.6" }],
             read: function (p) { var r = rd(+p.f); return { meters: [["V", 2, "V"], ["I", sig(r.I * 1e3, 3), "mA"]] }; } },
-          tables: [tab(Fm, "الجدول 6.2 (6–9 kHz كما في الكتيب)"), tab(Fx, "جدول إضافي من المنصة: 2.0–5.8 kHz (حول الرنين)"),
+          tables: [tab(Fm, "الجدول 6.2 (6–9 kHz كما في الكتيب)"),
             { title: "النتائج النظرية", rows: ["—"], cols: [{ h: "", k: "n", src: "row" }, { h: "f0 (Hz)", k: "f0", src: "calc" }, { h: "f1 (Hz)", k: "f1", src: "calc" }, { h: "f2 (Hz)", k: "f2", src: "calc" }, { h: "B (Hz)", k: "B", src: "calc" }, { h: "Q0", k: "Q", src: "calc" }],
               model: function () { return { n: "—", f0: w0 / (2 * PI), f1: (s - al) / (2 * PI), f2: (s + al) / (2 * PI), B: 2 * al / (2 * PI), Q: w0 * R * Cc }; } }],
-          plot: { table: 1, x: "f", ys: ["Z"], xl: "f (kHz)", yl: "Z (Ω)", also: 0 } }
+          plot: { table: 0, x: "f", ys: ["Z"], xl: "f (kHz)", yl: "Z (Ω)" } }
       ]
     });
   })();
@@ -553,10 +553,10 @@
     [["fg.out", "t:1:1:3"], ["t:2:3:5", "fg.com"], ["d1.V", "t:1:1:1"], ["d1.COM", "t:1:2:1"], ["d2.V", "t:1:3:1"], ["d2.COM", "t:2:3:1"]], { fg: { on: true, w: "sin", f: 12000 }, fgTerm: 5 * 2 * Math.SQRT2, d1: { mode: "vac" }, d2: { mode: "vac" } }); }
   B(5, ["fg", "d1", "d2"], ["R100", "R50", "R10", "L17m", "C10n"], [[ser("R100")], [ser("R50")], [ser("R10")]]);
   // Lab 6: R, C, L in parallel (v:1:2, v:1:3, v:1:4), source current through the mA input of d2
-  var parP = { "v:1:2": P("R1k", "R"), "v:1:3": P("C100n", "C"), "v:1:4": P("L17m", "L"), "h:1:2": BR, "h:1:3": BR, "h:2:2": BR, "h:2:3": BR },
+  var parP = function (r) { return { "v:1:2": P(r, "R"), "v:1:3": P("C100n", "C"), "v:1:4": P("L4m38", "L"), "h:1:2": BR, "h:1:3": BR, "h:2:2": BR, "h:2:3": BR }; },
     parL = [["fg.out", "d2.mA"], ["d2.COM", "t:1:2:3"], ["t:2:2:5", "fg.com"], ["d1.V", "t:1:2:1"], ["d1.COM", "t:2:2:1"]];
-  B(6, ["fg", "d1", "d2"], ["R1k", "C100n", "L17m"], [[lay("L1", "1 kHz", parP, parL, { fg: { on: true, w: "sin", f: 1000 }, fgTerm: 2 * 2 * Math.SQRT2, d1: { mode: "vac" }, d2: { mode: "maac" } })],
-    [lay("L2", "قرب الرنين 3.8 kHz", parP, parL, { fg: { on: true, w: "sin", f: 3800 }, fgTerm: 2 * 2 * Math.SQRT2, d1: { mode: "vac" }, d2: { mode: "maac" } })]]);
+  B(6, ["fg", "d1", "d2"], ["R100", "R1k", "C100n", "L4m38"], [[lay("L1", "R = 100 Ω، 1 kHz", parP("R100"), parL, { fg: { on: true, w: "sin", f: 1000 }, fgTerm: 2 * 2 * Math.SQRT2, d1: { mode: "vac" }, d2: { mode: "maac" } })],
+    [lay("L2", "R = 1 kΩ، قرب الرنين 7.6 kHz", parP("R1k"), parL, { fg: { on: true, w: "sin", f: 7600 }, fgTerm: 2 * 2 * Math.SQRT2, d1: { mode: "vac" }, d2: { mode: "maac" } })]]);
   // Lab 7: low-pass (box R then C) and high-pass (C then box R); CH1 on the generator, CH2 on the output
   B(7, ["fg", "sc", "rb", "d1"], ["C10n", "C1n"], [
     [lay("L1", "منخفض RC", { "v:1:2": P("C10n", "C") }, [["fg.out", "rb.a"], ["rb.b", "t:1:2:3"], ["t:2:2:5", "fg.com"], ["sc.1", "fg.out"], ["sc.1g", "t:2:2:3"], ["sc.2", "t:1:2:1"], ["sc.2g", "t:2:2:7"]],

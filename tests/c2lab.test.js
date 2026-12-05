@@ -27,7 +27,7 @@ ok(near(L[2].procs[4].tables[1].model("—").k, 0.92, 0.01), "exp3 k recovered f
 ok(near(pre(4, 0), 316227.77) && near(pre(4, 1), 6324.56) && near(pre(4, 3), 316069.6), "exp4 ω0, Rc, ωd");
 ok(near(pre(5, 0), 12030.98) && near(pre(5, 1), 13.2288) && near(pre(5, 3), 3.8423e-3, 0.002), "exp5");
 var s5 = L[4].procs[0].tables[1].model("—"); ok(near(s5.f2 - s5.f1, 100 / 0.0175 / (2 * Math.PI)) && near(Math.sqrt(s5.f1 * s5.f2), s5.f0), "exp5 bandwidth and geometric mean");
-ok(near(pre(6, 0), 3804.53) && near(pre(6, 3), 3091.09) && near(pre(6, 4), 17.05e-3, 0.002), "exp6");
+ok(near(pre(6, 0), 7604.72) && near(pre(6, 3), 6850.47) && near(pre(6, 4), 71.44e-3, 0.002), "exp6 (L = 4.38 mH, as the manual's procedure)");
 ok(near(pre(7, 0), 3183.1) && near(pre(7, 2), 1591.55) && near(pre(7, 3), -11.82, 0.002), "exp7");
 var lp = L[6].procs[0].tables[0].model("cut"); ok(near(lp.g, -3.01, 0.01) && near(Math.abs(lp.th), 45, 0.02), "exp7 at cut-off: −3 dB, −45°");
 ok(near(pre(8, 0), 10610.3) && near(pre(8, 1), 72343.2) && near(pre(8, 3), 27705.3), "exp8 formulas");
