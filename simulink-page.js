@@ -15,6 +15,7 @@
     var D = done(), h = '<div class="sl-head"><span class="code">Simulink · Simscape Electrical › Specialized Power Systems</span><h1>Simulink للمهندس الكهربائي</h1>' +
       "<p>نبني الدوائر في Simulink بمكتبة Specialized Power Systems خطوة بخطوة، بنفس البلوكات ونوافذ الإعدادات والـ Scope. كل درس فيه شرح مفصّل ومقطع، وكل رقم فيه محسوب بالمحاكاة ومقارن بالحل النظري، وفي آخره عملي تبنيه بنفسك في معمل المنصة ويتحقق منه تلقائيًا.</p></div>" +
       '<div class="card sl-lab-card"><div><b>معمل Simulink الحر</b><p>صفحة نموذج فارغة ومكتبة كاملة: ابنِ أي دائرة وشغّلها وشوف الـ Scope، بدون تثبيت MATLAB.</p></div><a class="btn btn-primary" href="#lab">افتح المعمل</a></div>';
+    h += '<h2 class="sl-chap" style="font-size:20px;margin-top:26px">أساسيات Simulink</h2><p class="muted">دروس في الأداة نفسها لا في مادة معينة: ما هو كل بلوك ومعناه وأين تجده في المكتبة، وكيف تضعه وتضبطه وتوصله وتشغّل وتقرأ النتيجة. لكل درس مقطع وتدريب عملي يصحّحه الموقع تلقائيًا.</p>';
     SL.chapters.forEach(function (c, k) {
       h += '<h3 class="sl-chap">' + esc(ar(c)) + '</h3><div class="sl-list">';
       Ls.filter(function (l) { return l.ch === k; }).forEach(function (l) {
@@ -27,7 +28,8 @@
     (CV.courses || []).forEach(function (c) {
       var any = (c.chapters || []).some(function (ch) { return ch.lessons.some(function (l) { return SL.examples && SL.examples[l.id]; }); });
       if (!any) return;
-      h += '<h3 class="sl-chap" style="color:var(--g,#3fb6ff)">' + esc(c.ar) + "</h3>";
+      var cnt = 0, vcnt = 0; c.chapters.forEach(function (ch) { ch.lessons.forEach(function (l) { if (SL.examples[l.id]) { cnt++; if (CV.videoDur && CV.videoDur["slx-" + l.id]) vcnt++; } }); });
+      h += '<details class="sl-course card" style="padding:4px 14px;margin:10px 0"><summary style="cursor:pointer;font-weight:700;font-size:17px;padding:10px 0">' + esc(c.ar) + ' <span class="muted small" style="font-weight:400">· ' + cnt + " درسًا · " + vcnt + " مقطعًا</span></summary>";
       c.chapters.forEach(function (ch) {
         var ls = ch.lessons.filter(function (l) { return SL.examples && SL.examples[l.id]; });
         if (!ls.length) return;
@@ -38,6 +40,7 @@
         });
         h += "</div>";
       });
+      h += "</details>";
     });
     root.innerHTML = h;
   }

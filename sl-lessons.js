@@ -430,8 +430,33 @@
       ask: [{ l: ["D", "D"], ans: 12.8 / 47.8, tol: 0.02 }],
       check: function (res, M) { return [{ ok: showsIn(res, M, 11.7, 12.3), l: ["Display يعرض Vout بين 11.7 و12.3 V", "A Display shows Vout between 11.7 and 12.3 V"] }]; } } });
 
+
+  /* "Simulink basics": lessons 4-15 are organised by the block they teach. Each one opens with the block itself: what it means, and where to find it. */
+  var BASICS = {
+    "sl-4": ["المكثف والقاطع: Series RLC Branch (C) وBreaker", "The capacitor and the breaker: Series RLC Branch (C) and Breaker", "SeriesRLC"],
+    "sl-5": ["الملف والمفتاح المثالي: Series RLC Branch (L) وIdeal Switch وStep", "The inductor and the ideal switch: Series RLC Branch (L), Ideal Switch and Step", "IdealSwitch"],
+    "sl-6": ["الـ Scope وتشغيل نفس الدائرة بقيم مختلفة", "The Scope, and running the same circuit with different values", "Scope"],
+    "sl-7": ["المصدر المتردد AC Voltage Source وبلوكا RMS وFourier", "The AC Voltage Source and the RMS and Fourier blocks", "ACV"],
+    "sl-8": ["بلوك Power: قراءة القدرة الفعالة والرد فعلية", "The Power block: reading real and reactive power", "Power"],
+    "sl-9": ["بلوك Mux: عرض عدة إشارات معًا وتغيير تردد المصدر", "The Mux block: showing several signals together, and changing the source frequency", "Mux"],
+    "sl-10": ["المحول Linear Transformer", "The Linear Transformer block", "Xfmr"],
+    "sl-11": ["بلوكات الثلاثي الطور: Three-Phase Source وLoad وV-I Measurement", "The three-phase blocks: Three-Phase Source, Load and V-I Measurement", "Source3"],
+    "sl-12": ["الحمل الثلاثي الطور Three-Phase Series RLC Load وبنك المكثفات", "The Three-Phase Series RLC Load and the capacitor bank", "Load3"],
+    "sl-13": ["الثنائي Diode وبلوك Mean", "The Diode block and the Mean block", "Diode"],
+    "sl-14": ["الثايرستور Thyristor ومولّد النبضات Pulse Generator", "The Thyristor and the Pulse Generator", "Thyristor"],
+    "sl-15": ["الترانزستور IGBT وبلوك PWM", "The IGBT and the PWM block", "IGBT"]
+  };
+  L.forEach(function (l) {
+    var B = BASICS[l.id]; if (!B) return;
+    var d = SL.blocks[B[2]];
+    l.sum = [l.ar + ". " + l.sum[0], l.en + ". " + l.sum[1]];
+    l.ar = B[0]; l.en = B[1];
+    l.steps.unshift({ t: ["ما هو البلوك وأين تجده؟", "What is the block, and where is it?"], env: "lib", lib: B[2],
+      txt: [[d.n + ": " + d.brief[0], d.n + ": " + d.brief[1]],
+        ["في Library Browser اكتب اسم البلوك في خانة البحث، ثم اسحبه إلى النموذج. مساره: " + d.path + ".", "In the Library Browser type the block's name in the search box, then drag it into the model. Its path: " + d.path + "."]] });
+  });
   SL.lessons = L;
-  SL.chapters = [["البداية مع Simulink وSpecialized Power Systems", "Getting started with Simulink and Specialized Power Systems"], ["الاستجابة العابرة", "Transient response"], ["دوائر التيار المتردد", "AC circuits"], ["المحولات والنظام الثلاثي الطور", "Transformers and three-phase systems"], ["إلكترونيات القدرة", "Power electronics"]];
+  SL.chapters = [["الانطلاق: أول نموذج والقياس وpowergui", "Getting started: the first model, measuring and powergui"], ["العناصر والتحكم بالزمن: المكثف والملف والمفاتيح والـ Scope", "Elements and timing: the capacitor, the inductor, switches and the Scope"], ["المصادر والقياس: المتردد وRMS والقدرة والـ Mux", "Sources and measuring: AC, RMS, power and the Mux"], ["المحولات والبلوكات الثلاثية الطور", "Transformers and the three-phase blocks"], ["أشباه الموصلات: الثنائي والثايرستور وIGBT", "Semiconductors: the diode, the thyristor and the IGBT"]];
   /* which Simulink lessons go with a lesson of the courses (lesson.html shows them under the lesson, like the MATLAB script) */
   var MAP = { "c1-variables": ["sl-1"], "c1-elements": ["sl-1", "sl-2"], "c1-resistive": ["sl-2", "sl-1"], "c1-techniques": ["sl-2"], "c1-sinusoidal": ["sl-7", "sl-3", "sl-9"], "c1-power": ["sl-8", "sl-3"],
     "c2-lc": ["sl-4", "sl-5"], "c2-coupled": ["sl-10"], "c2-first-order": ["sl-4", "sl-5"], "c2-rlc": ["sl-6"], "c2-three-phase": ["sl-11", "sl-12"], "c2-frequency": ["sl-9"], "c2-two-port": [] };

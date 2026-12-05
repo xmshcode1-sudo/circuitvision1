@@ -17,8 +17,8 @@
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function sentences(s) { var p = String(s).split(/(?<=\.)\s+/), out = [], cur = ""; p.forEach(function (x) { x = x.trim(); if (!x) return; if (cur && words(cur) + words(x) > 26) { out.push(cur); cur = x; } else cur = cur ? cur + " " + x : x; }); if (cur) out.push(cur); return out; }
   var LOGO = '<svg viewBox="0 0 34 24"><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#3fb6ff"/><stop offset="1" stop-color="#2f7bff"/></linearGradient></defs><path d="M14 4.5A8.5 8.5 0 1 0 14 19.5" fill="none" stroke="url(#lg)" stroke-width="3.2" stroke-linecap="round"/><path d="M16 4l7 16 7-16" fill="none" stroke="url(#lg)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  function course(id) { return /^ld-/.test(id) ? "Logic Design" : "Signals & Systems"; }
-  function num(id) { var m = /ch(\d+)-(\d+)/.exec(id); return m[1] + "." + m[2]; }
+  function course(id) { return /^ld-/.test(id) ? "Logic Design" : /^c1-/.test(id) ? "Circuits 1" : /^c2-/.test(id) ? "Circuits 2" : "Signals & Systems"; }
+  function num(id) { var m = /ch(\d+)-(\d+)/.exec(id); if (m) return m[1] + "." + m[2]; m = /-(\d+)$/.exec(id); return m ? m[1] : id; }
 
   /* the rows "lesson vs Simulink" of one example (as in sl-exview.js) */
   function rowsOf(E, r) {
@@ -34,7 +34,7 @@
     var X = SL.examples[id], T = TT[id] || [id, id], scenes = [], subs = [], t = 0;
     var cd = 6.5; scenes.push({ type: "title", t0: 0, dur: cd }); subs.push([0, cd, "الدرس " + num(id) + ": " + T[0] + ". أمثلة الدرس نفسها في Simulink."]); t = cd;
     X.forEach(function (E, k) {
-      var M = clone(E.model), res = SL.run(clone(M)), beats = [], bt = 0.6;
+      var M = SL.exModel(E), res = SL.run(clone(M)), beats = [], bt = 0.6;
       var adds = M.blocks.slice().sort(function (a, b) { return a.x - b.x || a.y - b.y; }).map(function (B) { return B.id; });
       var st = Math.min(0.12, 2.2 / adds.length), popEnd = 0.4 + adds.length * st + 0.5, lineAt = Math.max(0.6, popEnd - 0.3), lineEnd = lineAt + 1.4;
       var runAt = lineEnd + 0.6;
@@ -48,7 +48,7 @@
     var ed = 7.5; scenes.push({ type: "end", t0: t, dur: ed }); subs.push([t, t + ed, "دورك الآن: افتح أي مثال في معمل Simulink على المنصة، غيّر قيمة أو مدخلًا وشغّله من جديد."]); t += ed;
     return (PL[id] = { dur: t, scenes: scenes, subs: subs, T: T, X: X });
   }
-  EX.list = function () { return Object.keys(SL.examples).filter(function (k) { return /^(ld|ss)-/.test(k); }).map(function (k) { return "slx-" + k; }); };
+  EX.list = function () { return Object.keys(SL.examples).filter(function (k) { return /^(ld|ss|c1|c2)-/.test(k); }).map(function (k) { return "slx-" + k; }); };
   function lid(v) { return v.replace(/^slx-/, ""); }
   EX.info = function (v) { var p = plan(lid(v)); return { dur: p.dur, subs: p.subs, scenes: p.scenes.map(function (s) { return [s.t0, s.dur]; }) }; };
   EX.missingOf = function () { return []; };
