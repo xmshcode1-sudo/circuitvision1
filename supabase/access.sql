@@ -415,3 +415,51 @@ on conflict (id) do update set public = true, file_size_limit = 52428800, allowe
 -- site_pages_all_sections: any section can be hidden from the admin panel (page file name, or 'group' for the members group link)
 alter table public.site_pages drop constraint if exists site_pages_page_check;
 alter table public.site_pages add constraint site_pages_page_check check (page ~ '^[a-z0-9][a-z0-9_-]*(\.html)?$' and length(page) <= 40);
+
+-- ===== staff_approval_switch (20261205) =====
+-- OWNER-ONLY switch: may the assistants accept / reject new accounts? On (default) = as before. Off = only the owner decides;
+-- pending accounts wait for the owner. The server enforces it inside admin_set_approval, the panel only mirrors it.
+create table if not exists public.app_settings (
+  key text primary key,
+  value jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.app_settings enable row level security;
+revoke all on public.app_settings from anon, authenticated;
+
+create or replace function public.staff_can_approve() returns boolean language sql stable security definer set search_path to 'public' as $$
+  select public.is_admin() or (public.is_staff() and coalesce((select value = 'true'::jsonb from public.app_settings where key = 'staff_can_approve'), true));
+$$;
+
+create or replace function public.admin_set_approval(p_user uuid, p_approval text) returns void
+ language plpgsql security definer set search_path to 'public' as $$
+begin
+  if not public.is_staff() then raise exception 'not admin'; end if;
+  if not public.staff_can_approve() then raise exception 'owner only'; end if;
+  if p_approval not in ('pending', 'approved', 'rejected') then raise exception 'bad value'; end if;
+  if p_user = auth.uid() then raise exception 'cannot change yourself'; end if;
+  if public.is_staff_user(p_user) then raise exception 'staff account'; end if;
+  update public.profiles set approval = p_approval, decided_at = now() where id = p_user;
+end $$;
+
+create or replace function public.approval_policy() returns jsonb
+ language sql stable security definer set search_path to 'public' as $$
+  select case when public.is_staff() then jsonb_build_object(
+    'staff_can_approve', coalesce((select value = 'true'::jsonb from public.app_settings where key = 'staff_can_approve'), true),
+    'can_approve', public.staff_can_approve()) end;
+$$;
+
+create or replace function public.owner_set_staff_approval(p_on boolean) returns void
+ language plpgsql security definer set search_path to 'public' as $$
+begin
+  if not public.is_admin() then raise exception 'owner only'; end if;
+  insert into public.app_settings(key, value) values ('staff_can_approve', to_jsonb(p_on))
+  on conflict (key) do update set value = excluded.value, updated_at = now();
+end $$;
+
+revoke execute on function public.staff_can_approve() from public, anon, authenticated;
+revoke execute on function public.approval_policy() from public, anon;
+revoke execute on function public.owner_set_staff_approval(boolean) from public, anon;
+grant execute on function public.approval_policy() to authenticated;
+grant execute on function public.owner_set_staff_approval(boolean) to authenticated;
+grant execute on function public.admin_set_approval(uuid, text) to authenticated;
