@@ -23,7 +23,46 @@
       });
       h += "</div>";
     });
+    h += '<h2 class="sl-chap" style="font-size:20px;margin-top:34px">دروس المقررات في Simulink</h2><p class="muted">لكل درس في المقررات صفحته هنا: البلوكات المستخدمة، ونماذج الدرس مشغّلة، ومقارنة جواب الدرس بنتيجة المحاكاة، ومقطع الشرح حيث يتوفر. وفي كل درس بالمقرر اختصار يرجعك لهنا.</p>';
+    (CV.courses || []).forEach(function (c) {
+      var any = (c.chapters || []).some(function (ch) { return ch.lessons.some(function (l) { return SL.examples && SL.examples[l.id]; }); });
+      if (!any) return;
+      h += '<h3 class="sl-chap" style="color:var(--g,#3fb6ff)">' + esc(c.ar) + "</h3>";
+      c.chapters.forEach(function (ch) {
+        var ls = ch.lessons.filter(function (l) { return SL.examples && SL.examples[l.id]; });
+        if (!ls.length) return;
+        h += '<h4 class="sl-chap" style="font-size:15px;opacity:.85">' + esc(ch.ar) + '</h4><div class="sl-list">';
+        ls.forEach(function (l, i) {
+          var vd = CV.videoDur && CV.videoDur["slx-" + l.id];
+          h += '<a class="card sl-item" href="#ex-' + l.id + '"><span class="n">الدرس ' + (ch.lessons.indexOf(l) + 1) + "</span><b class=\"ltr\">" + esc(l.en) + '</b><span class="m">' + SL.examples[l.id].length + " أمثلة · محاكاة" + (vd ? " · فيديو " + vd : "") + "</span></a>";
+        });
+        h += "</div>";
+      });
+    });
     root.innerHTML = h;
+  }
+
+  function findLesson(id) {
+    var r = null;
+    (CV.courses || []).forEach(function (c) { (c.chapters || []).forEach(function (ch) { ch.lessons.forEach(function (l, i) { if (l.id === id) r = { c: c, ch: ch, l: l, i: i }; }); }); });
+    return r;
+  }
+  function exLesson(id) {
+    var f = findLesson(id), X = SL.examples[id];
+    document.title = f.l.en + " — Simulink — CircuitVision";
+    var types = [];
+    X.forEach(function (E) { SL.exModel(E).blocks.forEach(function (B) { if (types.indexOf(B.t) < 0 && SL.blocks[B.t]) types.push(B.t); }); });
+    var flat = []; f.c.chapters.forEach(function (ch) { ch.lessons.forEach(function (l) { if (SL.examples[l.id]) flat.push(l); }); });
+    var k = flat.indexOf(f.l);
+    var h = '<nav class="crumbs"><a href="#">Simulink</a><span>›</span><span>' + esc(f.c.ar) + "</span><span>›</span><span>" + esc(f.ch.ar) + "</span></nav>";
+    h += '<div class="sl-head"><span class="code">' + esc(f.c.ar) + " · الدرس " + (f.i + 1) + '</span><h1 class="ltr">' + esc(f.l.en) + '</h1><p><a class="btn btn-ghost btn-sm" href="lesson.html#' + id + '">← افتح الدرس نفسه</a></p></div>';
+    h += '<section class="card sl-sec"><h2>البلوكات المستخدمة</h2><div class="sl-blocks">' + types.map(function (t) {
+      var d = SL.blocks[t]; return '<div class="sl-bk"><div class="ic">' + SL.drawModel({ blocks: [{ id: "x", t: t, x: 0, y: 0, p: {}, hideName: true }], lines: [] }, { pad: 6, fixed: true }) + "</div><div><b>" + esc(d.n) + '</b><div class="path">' + esc(d.path) + "</div></div></div>";
+    }).join("") + "</div></section>";
+    h += '<section class="card sl-sec" id="sl-ex-slot" data-id="' + id + '"><h2>نماذج الدرس</h2>' + SL.exHTML(id) + "</section>";
+    h += '<div class="sl-pn">' + (k > 0 ? '<a class="btn btn-ghost" href="#ex-' + flat[k - 1].id + '">→ الدرس السابق</a>' : "<span></span>") + (k < flat.length - 1 ? '<a class="btn btn-ghost" href="#ex-' + flat[k + 1].id + '">الدرس التالي ←</a>' : "<span></span>") + "</div>";
+    root.innerHTML = h;
+    SL.exMount(document.getElementById("sl-ex-slot"), id);
   }
 
   /* the visual of one step */
@@ -145,7 +184,7 @@
   }
   function route() {
     var h = location.hash.slice(1);
-    if (h === "lab" || /^lab=/.test(h)) lab(); else if (Ls.some(function (l) { return l.id === h; })) lesson(h); else hub();
+    if (h === "lab" || /^lab=/.test(h)) lab(); else if (/^ex-/.test(h) && SL.examples[h.slice(3)] && findLesson(h.slice(3))) exLesson(h.slice(3)); else if (Ls.some(function (l) { return l.id === h; })) lesson(h); else hub();
     window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", route); route();

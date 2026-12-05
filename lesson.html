@@ -350,7 +350,7 @@
     toc.push(["matlab", "MATLAB"]);
 
     var slHtml = CV.sl && CV.sl.exHTML ? CV.sl.exHTML(L.id) : "";
-    if (slHtml) { body += sec("simulink", "الدرس في Simulink", "Simulink", '<div id="sl-ex-slot" data-id="' + L.id + '">' + slHtml + '</div>'); toc.push(["simulink", "Simulink"]); }
+    if (slHtml) { body += sec("simulink", "الدرس في Simulink", "Simulink", '<p><a class="btn btn-primary btn-sm" href="simulink.html#ex-' + L.id + '">افتح الدرس في قسم Simulink ←</a></p><div id="sl-ex-slot" data-id="' + L.id + '">' + slHtml + '</div>'); toc.push(["simulink", "Simulink"]); }
 
     var prev = list[idx - 1], next = list[idx + 1];
     var warnKey = "cv.prevwarn." + it.id, warned = false; try { warned = sessionStorage.getItem(warnKey) === "1"; } catch (x) {}
