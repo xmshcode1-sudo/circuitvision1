@@ -135,3 +135,7 @@
 .sl-ex-n { font-family: var(--font-mono); font-size: 12px; color: #2e8b57; background: color-mix(in srgb, #2e8b57 14%, transparent); padding: 2px 8px; border-radius: 6px; }
 .sl-ex-v { display: grid; gap: 10px; min-width: 0; }
 .sl-ex .sl-win svg.sl-model { max-height: 460px; }
+
+.ml-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.ml-tabs button { border: 1px solid var(--line-soft); background: var(--surface); color: var(--fg-2); border-radius: 99px; padding: 7px 14px; font: inherit; font-size: 13.5px; cursor: pointer; }
+.ml-tabs button[aria-selected="true"] { border-color: var(--blue); background: var(--blue-soft); color: var(--fg); }

@@ -10,13 +10,19 @@
   function setDone(id) { var d = done(); d[id] = 1; try { localStorage.setItem("cv.sl.done", JSON.stringify(d)); } catch (e) {} }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
-  function hub() {
+  function exCount(c) { var n = 0; (c.chapters || []).forEach(function (ch) { ch.lessons.forEach(function (l) { if (SL.examples && SL.examples[l.id]) n++; }); }); return n; }
+  function hub(tab) {
+    tab = tab || "basics";
     document.title = "Simulink — CircuitVision";
     var D = done(), h = '<div class="sl-head"><span class="code">Simulink · Simscape Electrical › Specialized Power Systems</span><h1>Simulink للمهندس الكهربائي</h1>' +
       "<p>نبني الدوائر في Simulink بمكتبة Specialized Power Systems خطوة بخطوة، بنفس البلوكات ونوافذ الإعدادات والـ Scope. كل درس فيه شرح مفصّل ومقطع، وكل رقم فيه محسوب بالمحاكاة ومقارن بالحل النظري، وفي آخره عملي تبنيه بنفسك في معمل المنصة ويتحقق منه تلقائيًا.</p></div>" +
       '<div class="card sl-lab-card"><div><b>معمل Simulink الحر</b><p>صفحة نموذج فارغة ومكتبة كاملة: ابنِ أي دائرة وشغّلها وشوف الـ Scope، بدون تثبيت MATLAB.</p></div><a class="btn btn-primary" href="#lab">افتح المعمل</a></div>';
-    h += '<h2 class="sl-chap" style="font-size:20px;margin-top:26px">أساسيات Simulink</h2><p class="muted">دروس في الأداة نفسها لا في مادة معينة: ما هو كل بلوك ومعناه وأين تجده في المكتبة، وكيف تضعه وتضبطه وتوصله وتشغّل وتقرأ النتيجة. لكل درس مقطع وتدريب عملي يصحّحه الموقع تلقائيًا.</p>';
-    SL.chapters.forEach(function (c, k) {
+    var TABS = [["basics", "أساسيات Simulink", Ls.length]].concat((CV.courses || []).filter(function (c) { return exCount(c); }).map(function (c) { return [c.id, c.ar, exCount(c)]; }));
+    if (!TABS.some(function (x) { return x[0] === tab; })) tab = "basics";
+    h += '<div class="ml-tabs" role="tablist" style="margin-top:22px">' + TABS.map(function (x) { return '<button type="button" role="tab" data-t="' + x[0] + '" aria-selected="' + (x[0] === tab) + '">' + esc(x[1]) + " (" + x[2] + ")</button>"; }).join("") + "</div>";
+    if (tab === "basics") h += '<p class="muted">دروس في الأداة نفسها لا في مادة معينة: ما هو كل بلوك ومعناه وأين تجده في المكتبة، وكيف تضعه وتضبطه وتوصله وتشغّل وتقرأ النتيجة. لكل درس مقطع وتدريب عملي يصحّحه الموقع تلقائيًا.</p>';
+    else h += '<p class="muted">لكل درس في هذا المقرر صفحته هنا: البلوكات المستخدمة، ونماذج الدرس مشغّلة، ومقارنة جواب الدرس بنتيجة المحاكاة، ومقطع الشرح. وفي كل درس بالمقرر اختصار يرجعك لهنا.</p>';
+    if (tab === "basics") SL.chapters.forEach(function (c, k) {
       h += '<h3 class="sl-chap">' + esc(ar(c)) + '</h3><div class="sl-list">';
       Ls.filter(function (l) { return l.ch === k; }).forEach(function (l) {
         var n = Ls.indexOf(l) + 1, vd = CV.videoDur && CV.videoDur[l.id];
@@ -24,12 +30,11 @@
       });
       h += "</div>";
     });
-    h += '<h2 class="sl-chap" style="font-size:20px;margin-top:34px">دروس المقررات في Simulink</h2><p class="muted">لكل درس في المقررات صفحته هنا: البلوكات المستخدمة، ونماذج الدرس مشغّلة، ومقارنة جواب الدرس بنتيجة المحاكاة، ومقطع الشرح حيث يتوفر. وفي كل درس بالمقرر اختصار يرجعك لهنا.</p>';
     (CV.courses || []).forEach(function (c) {
       var any = (c.chapters || []).some(function (ch) { return ch.lessons.some(function (l) { return SL.examples && SL.examples[l.id]; }); });
-      if (!any) return;
+      if (!any || c.id !== tab) return;
       var cnt = 0, vcnt = 0; c.chapters.forEach(function (ch) { ch.lessons.forEach(function (l) { if (SL.examples[l.id]) { cnt++; if (CV.videoDur && CV.videoDur["slx-" + l.id]) vcnt++; } }); });
-      h += '<details class="sl-course card" style="padding:4px 14px;margin:10px 0"><summary style="cursor:pointer;font-weight:700;font-size:17px;padding:10px 0">' + esc(c.ar) + ' <span class="muted small" style="font-weight:400">· ' + cnt + " درسًا · " + vcnt + " مقطعًا</span></summary>";
+      h += '<details open class="sl-course card" style="padding:4px 14px;margin:10px 0"><summary style="cursor:pointer;font-weight:700;font-size:17px;padding:10px 0">' + esc(c.ar) + ' <span class="muted small" style="font-weight:400">· ' + cnt + " درسًا · " + vcnt + " مقطعًا</span></summary>";
       c.chapters.forEach(function (ch) {
         var ls = ch.lessons.filter(function (l) { return SL.examples && SL.examples[l.id]; });
         if (!ls.length) return;
@@ -43,6 +48,7 @@
       h += "</details>";
     });
     root.innerHTML = h;
+    Array.prototype.forEach.call(root.querySelectorAll("[data-t]"), function (b) { b.onclick = function () { history.replaceState(null, "", "#t-" + b.dataset.t); hub(b.dataset.t); }; });
   }
 
   function findLesson(id) {
@@ -187,7 +193,7 @@
   }
   function route() {
     var h = location.hash.slice(1);
-    if (h === "lab" || /^lab=/.test(h)) lab(); else if (/^ex-/.test(h) && SL.examples[h.slice(3)] && findLesson(h.slice(3))) exLesson(h.slice(3)); else if (Ls.some(function (l) { return l.id === h; })) lesson(h); else hub();
+    if (h === "lab" || /^lab=/.test(h)) lab(); else if (/^ex-/.test(h) && SL.examples[h.slice(3)] && findLesson(h.slice(3))) exLesson(h.slice(3)); else if (Ls.some(function (l) { return l.id === h; })) lesson(h); else hub(/^t-/.test(h) ? h.slice(2) : "basics");
     window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", route); route();
