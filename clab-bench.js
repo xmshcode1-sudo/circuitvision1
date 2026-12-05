@@ -918,7 +918,10 @@
         snap();
         state.parts = JSON.parse(JSON.stringify(layout.parts || {})); state.leads = JSON.parse(JSON.stringify(layout.leads || []));
         if (layout.set) deepSet(state.inst, layout.set);
-        if (has("cc")) state.cc = ccDefault();
+        if (has("cc")) {   // the coupled-coil unit goes on the board only for a circuit that is wired to it (Lab 3); other experiments leave its fields free
+          var usesCC = (layout.leads || []).some(function (l) { return l.some(function (p) { return /^cc\./.test(p); }); });
+          state.cc = usesCC ? ccDefault() : { m: false, r: 0, c: 0, f: false, o: [0, 0] };
+        }
         sel = null; commit();
       },
       set: function (s) { deepSet(state.inst, s); commit(); },
