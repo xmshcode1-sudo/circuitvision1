@@ -136,13 +136,13 @@
     else location.href = "dashboard.html";
   });
   var C = CV.cloud, root = document.getElementById("adm-root"), db = null;
-  var tab = "stats", users = [], courses = [], qText = "", fil = "all", isOwner = false, staffIds = [], ownerIds = [], sugNew = 0, liveT = 0, pol = { staff_can_approve: true, can_approve: true };
+  var tab = "stats", users = [], courses = [], qText = "", fil = "all", isOwner = false, staffIds = [], ownerIds = [], sugNew = 0, liveT = 0, pol = { require_approval: true };
   try { tab = sessionStorage.getItem("cv.admin.tab") || "stats"; } catch (e) {}
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function date(s, time) { if (!s) return "—"; try { return new Date(s).toLocaleString("ar-SA-u-ca-gregory-nu-latn", time ? { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" } : { year: "numeric", month: "short", day: "numeric" }); } catch (e) { return String(s).slice(0, 10); } }
   function sar(h) { return (h / 100).toFixed(2); }
   function cname(id) { var c = courses.filter(function (x) { return x.id === id; })[0]; return c ? c.name_ar : id; }
-  function rpcErr(e) { var m = (e && e.message) || ""; if (/not admin/.test(m)) return "هذه العملية للمدير فقط."; if (/cannot (block|change) yourself/.test(m)) return "لا يمكنك تغيير حالة حسابك."; if (/days out of range/.test(m)) return "عدد الأيام من 1 إلى 3660."; if (/owner only/.test(m)) return "قبول الحسابات ورفضها صارت للمالك فقط حاليًا.";if (/owner account/.test(m)) return "هذه العملية للمالك فقط."; if (/staff account/.test(m)) return "لا يمكن تغيير حساب من الإدارة. أزله من المساعدين أولًا."; return "تعذّر تنفيذ العملية. حاول مرة أخرى."; }
+  function rpcErr(e) { var m = (e && e.message) || ""; if (/not admin/.test(m)) return "هذه العملية للمدير فقط."; if (/cannot (block|change) yourself/.test(m)) return "لا يمكنك تغيير حالة حسابك."; if (/days out of range/.test(m)) return "عدد الأيام من 1 إلى 3660."; if (/owner only|owner account/.test(m)) return "هذه العملية للمالك فقط."; if (/staff account/.test(m)) return "لا يمكن تغيير حساب من الإدارة. أزله من المساعدين أولًا."; return "تعذّر تنفيذ العملية. حاول مرة أخرى."; }
   function call(fn, args) {
     var slow = new Promise(function (_, rej) { setTimeout(function () { rej(new Error("timeout")); }, 25000); });
     return Promise.race([db.rpc(fn, args).then(function (r) { if (r.error) throw r.error; return r.data; }), slow]);
@@ -211,16 +211,16 @@
       var F = { all: function () { return true; }, pending: function (u) { return u.approval === "pending"; }, approved: function (u) { return u.approval === "approved" && !u.blocked; }, rejected: function (u) { return u.approval === "rejected"; }, blocked: function (u) { return u.blocked; }, unconf: function (u) { return !u.confirmed; }, staff: function (u) { return isSt(u) || isOw(u); } };
       var FL = [["all", "الكل"], ["pending", "بانتظار الموافقة"], ["approved", "مقبول"], ["rejected", "مرفوض"], ["blocked", "موقوف"], ["unconf", "بريد غير مؤكد"], ["staff", "الإدارة"]];
       users = all.filter(F[fil] || F.all);
-      var pend = all.filter(function (u) { return u.approval === "pending" && u.id !== meId && !isSt(u) && !isOw(u); }), canAp = !!pol.can_approve;
+      var pend = all.filter(function (u) { return u.approval === "pending" && u.id !== meId && !isSt(u) && !isOw(u); });
       var paid = courses.filter(function (c) { return c.is_paid; });
       var opts = (paid.length ? paid : courses).map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name_ar) + '</option>'; }).join("");
       var me = C.user() && C.user().id;
       var gate = isOwner
-        ? '<section class="card adm-sec adm-gate"><div><b>قبول الحسابات الجديدة بواسطة المساعدين</b><p class="muted" style="font-size:13px;margin:4px 0 0">' + (pol.staff_can_approve ? 'مفعّل: المساعدون يقدرون يقبلون ويرفضون الحسابات الجديدة.' : 'مطفأ: أنت فقط تقبل وترفض. الطلبات الجديدة تنتظرك، والمساعدون يشوفونها بدون أزرار.') + '</p></div><button type="button" class="btn btn-sm ' + (pol.staff_can_approve ? 'btn-danger' : 'btn-primary') + '" id="adm-gate">' + (pol.staff_can_approve ? 'إيقاف صلاحية المساعدين' : 'السماح للمساعدين') + '</button></section>'
-        : (canAp ? '' : '<section class="card adm-sec adm-gate"><p style="margin:0">قبول الحسابات ورفضها عند المالك حاليًا. الطلبات الجديدة تنتظر موافقته.</p></section>');
+        ? '<section class="card adm-sec adm-gate"><div><b>شرط موافقة الإدارة على الحسابات الجديدة</b><p class="muted" style="font-size:13px;margin:4px 0 0">' + (pol.require_approval ? 'مفعّل: أي حساب جديد يظهر له «بانتظار موافقة الإدارة» لين تقبله.' : 'مطفأ: أي حساب جديد يدخل مباشرة بدون انتظار. الحسابات اللي كانت منتظرة قبل الإطفاء تبقى منتظرة لين تقبلها.') + '</p></div><button type="button" class="btn btn-sm ' + (pol.require_approval ? 'btn-ghost' : 'btn-primary') + '" id="adm-gate">' + (pol.require_approval ? 'إيقاف شرط الموافقة' : 'إعادة شرط الموافقة') + '</button></section>'
+        : (pol.require_approval ? '' : '<section class="card adm-sec adm-gate"><p style="margin:0">شرط الموافقة مطفأ حاليًا: الحسابات الجديدة تدخل مباشرة.</p></section>');
       var html = gate + '<section class="card adm-sec"><form class="adm-bar" id="adm-q"><input class="input" id="adm-qt" placeholder="ابحث بالاسم أو البريد" value="' + esc(qText) + '"><button class="btn btn-ghost btn-sm" type="submit">بحث</button><span class="muted" style="font-size:13px">' + users.length + ' حساب' + (users.length >= 300 ? ' (أول 300، استخدم البحث)' : '') + '</span></form>' +
         '<div class="adm-bar"><div class="adm-fil">' + FL.map(function (f) { var n = all.filter(F[f[0]]).length; return '<button type="button" data-fil="' + f[0] + '" aria-pressed="' + (fil === f[0]) + '">' + f[1] + ' (' + n + ')</button>'; }).join("") + '</div>' +
-        (pend.length && canAp ? '<button type="button" class="btn btn-primary btn-sm" id="adm-apall">قبول كل المنتظرين (' + pend.length + ')</button>' : '') +
+        (pend.length ? '<button type="button" class="btn btn-primary btn-sm" id="adm-apall">قبول كل المنتظرين (' + pend.length + ')</button>' : '') +
         '<button type="button" class="btn btn-ghost btn-sm" id="adm-csv">تصدير CSV</button></div>' +
         '<p class="adm-msg" id="adm-um" hidden></p>' +
         '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>الطالب</th><th>التسجيل</th><th>آخر دخول</th><th>الاشتراكات النشطة</th><th>إجراءات</th></tr></thead><tbody>' +
@@ -228,7 +228,7 @@
           var subs = (u.subs || []).map(function (s) { return '<span class="sub-chip">' + esc(cname(s.course_id)) + ' حتى ' + date(s.ends_at) + (s.source === "manual" ? ' · يدوي' : '') + '<button type="button" title="إلغاء الاشتراك" aria-label="إلغاء اشتراك ' + esc(cname(s.course_id)) + '" data-rev="' + esc(u.id) + '" data-c="' + esc(s.course_id) + '">×</button></span>'; }).join("");
           return '<tr class="' + (u.blocked ? "blk" : "") + '"><td><b>' + esc(u.display_name || "—") + '</b><br><span class="ltr muted">' + esc(u.email) + '</span> ' + (u.approval === "pending" ? '<span class="tag pend">بانتظار الموافقة</span>' : u.approval === "rejected" ? '<span class="tag warn">مرفوض</span>' : '') + (u.blocked ? ' <span class="tag warn">موقوف</span>' : '') + (u.confirmed ? '' : ' <span class="tag">بريد غير مؤكد</span>') + (isOw(u) ? ' <span class="tag pend">المالك</span>' : isSt(u) ? ' <span class="tag pend">مساعد</span>' : '') + (u.id === me ? ' <span class="tag">أنت</span>' : '') + '</td>' +
             '<td class="nw">' + date(u.created_at) + '</td><td class="nw">' + date(u.last_sign_in_at, true) + '</td><td>' + (subs || '<span class="muted">لا يوجد</span>') + '</td>' +
-            '<td><div class="acts">' + (isOwner && u.id !== me && !isOw(u) ? '<button type="button" class="btn btn-sm ' + (isSt(u) ? 'btn-danger' : 'btn-ghost') + '" data-stf="' + esc(u.id) + '" data-v="' + (!isSt(u)) + '">' + (isSt(u) ? 'إزالة من المساعدين' : 'اجعله مساعدًا') + '</button>' : '') + (u.id === me || isSt(u) || isOw(u) || !canAp ? '' : u.approval === "pending" ? '<button type="button" class="btn btn-primary btn-sm" data-ap="' + esc(u.id) + '" data-v="approved">قبول</button><button type="button" class="btn btn-danger btn-sm" data-ap="' + esc(u.id) + '" data-v="rejected">رفض</button>' : u.approval === "rejected" ? '<button type="button" class="btn btn-ghost btn-sm" data-ap="' + esc(u.id) + '" data-v="approved">قبول</button>' : '') +
+            '<td><div class="acts">' + (isOwner && u.id !== me && !isOw(u) ? '<button type="button" class="btn btn-sm ' + (isSt(u) ? 'btn-danger' : 'btn-ghost') + '" data-stf="' + esc(u.id) + '" data-v="' + (!isSt(u)) + '">' + (isSt(u) ? 'إزالة من المساعدين' : 'اجعله مساعدًا') + '</button>' : '') + (u.id === me || isSt(u) || isOw(u) ? '' : u.approval === "pending" ? '<button type="button" class="btn btn-primary btn-sm" data-ap="' + esc(u.id) + '" data-v="approved">قبول</button><button type="button" class="btn btn-danger btn-sm" data-ap="' + esc(u.id) + '" data-v="rejected">رفض</button>' : u.approval === "rejected" ? '<button type="button" class="btn btn-ghost btn-sm" data-ap="' + esc(u.id) + '" data-v="approved">قبول</button>' : '') +
             (C.subscriptionsOn() ? '<button type="button" class="btn btn-ghost btn-sm" data-gr="' + esc(u.id) + '">منح اشتراك</button>' : '') + (u.id === me || isSt(u) || isOw(u) ? '' : '<button type="button" class="btn btn-sm ' + (u.blocked ? 'btn-ghost' : 'btn-danger') + '" data-blk="' + esc(u.id) + '" data-v="' + (!u.blocked) + '">' + (u.blocked ? "إلغاء الإيقاف" : "إيقاف الحساب") + '</button>') + '</div>' +
             '<div class="grant" id="gr-' + esc(u.id) + '" hidden><select class="select" aria-label="المقرر">' + opts + '</select><input class="input" type="number" min="1" max="3660" value="30" aria-label="عدد الأيام"> <span class="muted">يوم</span><input class="input" style="width:10em" placeholder="ملاحظة (اختياري)" aria-label="ملاحظة"><button type="button" class="btn btn-primary btn-sm" data-go="' + esc(u.id) + '">منح</button></div></td></tr>';
         }).join("") + '</tbody></table></div></section>';
@@ -236,9 +236,9 @@
       function msg(t, ok) { var m = document.getElementById("adm-um"); m.hidden = false; m.className = "adm-msg " + (ok ? "ok" : "bad"); m.textContent = t; }
       var gb = document.getElementById("adm-gate");
       if (gb) gb.onclick = function () {
-        var on = !pol.staff_can_approve;
-        confirmBtn(gb, on ? "تأكيد: المساعدون يقبلون الحسابات" : "تأكيد: القبول لك أنت فقط", function () {
-          call("owner_set_staff_approval", { p_on: on }).then(function () { pol.staff_can_approve = on; pol.can_approve = true; usersTab(); setTimeout(function () { msg(on ? "✓ المساعدون يقدرون يقبلون الحسابات." : "✓ صار القبول لك أنت فقط.", true); }, 300); }, function (e) { gb.disabled = false; msg(rpcErr(e), false); });
+        var on = !pol.require_approval;
+        confirmBtn(gb, on ? "تأكيد: الحسابات الجديدة تنتظر قبولك" : "تأكيد: الحسابات الجديدة تدخل مباشرة", function () {
+          call("owner_set_require_approval", { p_on: on }).then(function () { pol.require_approval = on; usersTab(); setTimeout(function () { msg(on ? "✓ رجع شرط الموافقة: الحسابات الجديدة تنتظر قبولك." : "✓ أُوقف شرط الموافقة: الحسابات الجديدة تدخل مباشرة.", true); }, 300); }, function (e) { gb.disabled = false; msg(rpcErr(e), false); });
         });
       };
       b.querySelectorAll("[data-stf]").forEach(function (x) { x.onclick = function () {
