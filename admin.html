@@ -14,7 +14,7 @@
   .ad-head { display: flex; justify-content: space-between; align-items: end; gap: 12px; flex-wrap: wrap; }
   .ad-head h1 { font-size: clamp(24px, 3vw, 32px); }
   .ad-head p { color: var(--fg-3); font-size: 13.5px; }
-  .ad-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .ad-tabs { display: flex; gap: 6px; flex-wrap: wrap; position: sticky; top: 0; z-index: 20; background: var(--bg); padding-block: 8px; margin-block: -8px; }
   .ad-tabs button { padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--fg-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
   .ad-tabs button[aria-selected="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
   .ad-live b { color: #1f9d55; } .ad-h3 { font-size: 15px; margin: 16px 0 8px; }
