@@ -96,6 +96,32 @@
   .lg-bench-bar select { flex: 1; min-width: 0; max-width: 100%; }
   .lg-pn { display: flex; justify-content: space-between; gap: 8px; }
   .small { font-size: 12.5px; }
+  .tt-x { width: 100%; min-height: 76px; font-family: var(--font-mono); font-size: 15px; resize: vertical; }
+  .tt-keys { flex-wrap: wrap; }
+  .tt-help { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; color: var(--fg-2); }
+  .tt-help li { padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line-soft); background: var(--surface-2); }
+  .tt-help code, .tt-res h2 .ltr { font-family: var(--font-mono); direction: ltr; unicode-bidi: isolate; }
+  .tt-out .lg-tw { direction: ltr; }
+  .tt-opt { display: flex; gap: 8px; align-items: center; font-size: 13.5px; color: var(--fg-2); }
+  .tt-ex { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .tt-row { display: flex; flex-wrap: wrap; gap: 12px; }
+  .tt-row .md-f { flex: 1 1 160px; }
+  .tt-out { display: grid; gap: 12px; min-width: 0; }
+  .tt-t td.tt-m, .tt-t th.tt-m { color: var(--fg-3); font-size: 12px; }
+  .tt-t .tt-sep { border-left: 2px solid var(--fg-3); }
+  .tt-t th.tt-mid, .tt-t td.tt-mid { color: var(--fg-2); background: var(--surface-2); font-size: 12.5px; }
+  .tt-t td.tt-1 { color: var(--blue); font-weight: 700; }
+  .tt-t tr.tt-on td { background: var(--blue-soft); }
+  .tt-t td.tt-o { padding: 2px 6px; }
+  .tt-t .bit { width: 38px; height: 30px; border-radius: 7px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font-family: var(--font-mono); font-size: 15px; cursor: pointer; }
+  .tt-l { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .tt-k { min-width: 128px; font-size: 13.5px; color: var(--fg-2); }
+  .tt-l code { flex: 1 1 240px; font-family: var(--font-mono); font-size: 14px; padding: 6px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line-soft); overflow-wrap: anywhere; text-align: left; }
+  .tt-hl code { border-color: var(--blue); font-size: 15.5px; font-weight: 600; }
+  .tt-cnt { margin: -6px 0 0; padding-inline-start: 138px; }
+  .tt-can summary { cursor: pointer; font-size: 13.5px; color: var(--fg-2); padding: 4px 0; }
+  .tt-can[open] { display: grid; gap: 8px; }
+  @media (max-width: 600px) { .tt-k { min-width: 0; width: 100%; } .tt-cnt { padding-inline-start: 0; } }
 </style>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
@@ -143,6 +169,7 @@
 <script src="logic-exps.js"></script>
 <script src="figs.js"></script>
 <script>CV.shell.init({ active: "logic" });</script>
+<script src="tt.js"></script>
 <script src="logic.js"></script>
 </body>
 </html>

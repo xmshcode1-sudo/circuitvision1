@@ -82,6 +82,7 @@
     clearInterval(mTimer); mTimer = 0; var oldRef = document.getElementById("lg-ref"); if (oldRef) oldRef.remove();
     var mm = /^(free|exam|fault)(?:-(exp\d+))?$/.exec(id);
     if (mm) showMode(mm[1], mm[2]);
+    else if (id === "tt" && CV.tt) CV.tt.render(root);
     else if (e && !free(e)) showLocked(e); else if (e) showExp(e); else showIndex();
     window.scrollTo(0, 0);
   }
@@ -97,7 +98,7 @@
     document.title = "معمل التصميم المنطقي — CircuitVision";
     root.innerHTML = '<div class="lg-head"><span class="code">EE2111 · Logic Design Lab</span><h1>معمل التصميم المنطقي</h1>' +
       '<p>تجارب المعمل السبع كما في أوراق القسم. كل تجربة: الهدف والقطع، ثم الشرح خطوة بخطوة، ثم تحلّها بنفسك: تكمل جداولها، وتوصّلها على جهاز IC Trainer مطابق لجهاز المعمل، والموقع يفحص توصيلك بتجربة كل حالات المداخل.</p>' +
-      '<div class="lg-cta"><a class="btn btn-primary" href="#exp1">ابدأ بـ Lab#1</a><a class="btn btn-ghost" href="#free">🧪 المعمل الحر</a></div></div>' +
+      '<div class="lg-cta"><a class="btn btn-primary" href="#exp1">ابدأ بـ Lab#1</a><a class="btn btn-ghost" href="#free">🧪 المعمل الحر</a><a class="btn btn-ghost" href="#tt">▦ صانع جدول الحقيقة</a></div></div>' +
       '<div class="lg-grid">' + EXP.map(function (e) { var c = count(e); return '<a class="card lg-card" href="#' + e.id + '"><span class="n">' + (free(e) ? e.n : "🔒") + '</span><div><b class="ltr lg-sheet">Lab#' + e.n + ': ' + esc(e.en) + '</b><span>' + esc(e.title) + '</span><span class="chips ltr">' + e.chips.join(" · ") + '</span><span class="pg">' + c.d + ' من ' + c.t + ' تمارين</span></div></a>'; }).join("") + '</div>' +
       '<p class="muted small">ما زالت دروس النظرية لمقرر Logic Design قيد الإعداد؛ هذه الصفحة للجزء العملي.</p>';
     root.insertAdjacentHTML("beforeend", modeCards());
@@ -513,7 +514,8 @@ function labOpts(types, id) { return '<label class="md-f">التجربة <select
       labOpts(["build"], "md-fexp") +
       '<div class="lg-act"><button type="button" class="btn btn-primary" id="md-go-fault">ابدأ التدريب</button></div>' +
       (flog.length ? '<p class="muted small">صلّحت ' + flog.filter(function (x) { return x.ok; }).length + " من " + flog.length + " أعطال.</p>" : "") + '</section>' +
-      '<section class="card lg-sec md-card"><h2>🧪 المعمل الحر</h2><p>الجهاز بكل الشرائح، تركّب أي دائرة، وتقدر تتحقق منها مقابل أي تمرين توصيل من التجارب.</p><div class="lg-act"><a class="btn btn-primary" href="#free">افتح المعمل الحر</a><a class="btn btn-ghost" href="trainer.html">الجهاز فقط</a></div></section></div>';
+      '<section class="card lg-sec md-card"><h2>🧪 المعمل الحر</h2><p>الجهاز بكل الشرائح، تركّب أي دائرة، وتقدر تتحقق منها مقابل أي تمرين توصيل من التجارب.</p><div class="lg-act"><a class="btn btn-primary" href="#free">افتح المعمل الحر</a><a class="btn btn-ghost" href="trainer.html">الجهاز فقط</a></div></section>' +
+      '<section class="card lg-sec md-card"><h2>▦ صانع جدول الحقيقة</h2><p>اكتب أي تعبير منطقي (أو عبّئ الجدول، أو اكتب الـ minterms) ويطلع لك جدول الحقيقة كامل مع Σm و ΠM وأبسط SOP و POS.</p><div class="lg-act"><a class="btn btn-primary" href="#tt">افتح صانع الجدول</a></div></section></div>';
   }
   function wireModeCards() {
     var a = $("#md-go-exam"); if (!a) return;
