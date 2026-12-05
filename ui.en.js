@@ -66,6 +66,7 @@
   };
   bi.add(LESSONS);
   bi.add({
+    "→ رجوع": "← Back",
     "متغيرات الدائرة Circuit Variables": "Circuit Variables",
     "عناصر الدائرة Circuit Elements": "Circuit Elements",
     "دوائر المقاومات البسيطة Simple Resistive Circuits": "Simple Resistive Circuits",
