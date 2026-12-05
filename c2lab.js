@@ -88,7 +88,7 @@
         "الموجة المربعة تكرر الشحن والتفريغ: إذا كان نصف الدورة أطول من 5τ يكتمل الشحن (T = 15τ مثلًا)، وإذا قصر (T = 4τ) لا يكتمل.",
         "هنا: " + "<span class='ltr'>τ = 10 kΩ × 0.047 µF = 0.47 ms</span>" + " ونصف الدورة عند 200 Hz هو 2.5 ms ≈ 5.3τ، فيكتمل الشحن تقريبًا."
       ],
-      note: "الكتيب يترك أزمنة الجدول 1.1 فارغة بين 0 و 2.5 ms؛ اخترنا أزمنة تشمل τ نفسها. والقيمة «المقاسة» هي ما يعرضه الأوسيلوسكوب للموجة الدورية: المكثف لا يبدأ من الصفر تمامًا لأن التفريغ في النصف السابق لم يكتمل 100%.",
+      note: "أزمنة الجدول 1.1 هي أزمنة الكتيب نفسها (0 إلى 2.5 ms)، وتجد τ = 0.47 ms بمؤشر الزمن على الشاشة. والقيمة «المقاسة» هي ما يعرضه الأوسيلوسكوب للموجة الدورية: المكثف لا يبدأ من الصفر تمامًا لأن التفريغ في النصف السابق لم يكتمل 100%.",
       prelab: [
         { q: "مع Vs = 10 V و R = 10 kΩ: التيار الابتدائي i(0) عند غلق المفتاح (المكثف فارغ).", a: 10 / R, u: [["mA", 1e-3], ["A", 1]], sol: "i(0) = Vs/R = 10/10k = 1 mA، و vC(0) = 0." },
         { q: "ثابت الزمن τ = RC.", a: tau, u: [["ms", 1e-3], ["µs", 1e-6]], sol: "10 kΩ × 0.047 µF = 0.47 ms." },
@@ -104,7 +104,7 @@
         inst: { controls: [{ k: "t", label: "مؤشر الزمن t (ms)", min: 0, max: 2.5, step: 0.01, def: 0.47 }],
           read: function (p) { var t = p.t * 1e-3; return { meters: [["vC عند المؤشر", sig(W1.at(t), 3), "V"], ["vR = vs − vC", sig(10 - W1.at(t), 3), "V"]],
             scope: { x: [0, 5], y: [-1, 11], xl: "t (ms)", yl: "V", items: [{ ct: function (x) { return W1.src(x * 1e-3); }, c: 2, n: 800 }, { ct: function (x) { return W1.at(x * 1e-3); }, c: 1, n: 800 }, { vline: p.t, c: 3, dash: true }] } }; } },
-        tables: [{ title: "الجدول 1.1: جهد المكثف أثناء الشحن", rows: [0, 0.25, 0.47, 0.5, 0.75, 1, 1.5, 2, 2.5],
+        tables: [{ title: "الجدول 1.1: جهد المكثف أثناء الشحن", rows: [0, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5],
           cols: [{ h: "t (ms)", k: "t", src: "row" }, { h: "vC محسوب (V)", k: "cal", src: "calc" }, { h: "vC مقاس (V)", k: "meas", src: "meas" }, { h: "% Error", src: "%", of: ["cal", "meas"] }],
           model: function (t) { return { t: t, cal: 10 * (1 - exp(-t * 1e-3 / tau)), meas: sig(W1.at(t * 1e-3), 3) }; } },
           { title: "ثابت الزمن", rows: ["τ"], cols: [{ h: "", k: "n", src: "row" }, { h: "محسوب RC (ms)", k: "cal", src: "calc" }, { h: "من الشاشة (ms)", k: "meas", src: "meas" }, { h: "% Error", src: "%", of: ["cal", "meas"] }],
@@ -126,7 +126,7 @@
         "بعد τ ينزل الجهد والتيار إلى 37% من قيمتيهما الأوليين.",
         "مع موجة ±10 V: في النصف [T/2, T] يكون الدخل −10 V، فالمكثف لا يذهب إلى الصفر بل إلى −10 V: " + "<span class='ltr'>vC = −10 + (vC(T/2) + 10)e<sup>−(t−T/2)/τ</sup></span>" + "."
       ],
-      note: "الجدول 2.1 يبدأ من 2.5 ms (بداية التفريغ) وينتهي عند 5 ms، والأزمنة بينهما فارغة في الكتيب فاخترناها. «المحسوب» من الفقرة 3.2 (vC(T/2) = 9.90 V)، و«المقاس» من الموجة الدورية على الشاشة.",
+      note: "أزمنة الجدول 2.1 هي أزمنة الكتيب نفسها: من 2.5 ms (بداية التفريغ) إلى 5 ms. «المحسوب» من الفقرة 3.2 (vC(T/2) = 9.90 V)، و«المقاس» من الموجة الدورية على الشاشة.",
       prelab: [
         { q: "(3.1) مكثف مشحون إلى 10 V يتفرغ في R = 10 kΩ: مقدار التيار الابتدائي |i(0)|.", a: 1e-3, u: [["mA", 1e-3]], sol: "10/10k = 1 mA (بعكس اتجاه الشحن)." },
         { q: "الزمن t₁ الذي ينزل فيه vC إلى 37% من 10 V.", a: -tau * Math.log(0.37), u: [["ms", 1e-3]], tol: 0.02, sol: "e<sup>−t/τ</sup> = 0.37 ⇐ t ≈ τ = 0.47 ms." },
@@ -140,7 +140,7 @@
         inst: { controls: [{ k: "t", label: "مؤشر الزمن t (ms)", min: 2.5, max: 5, step: 0.01, def: 2.97 }],
           read: function (p) { var t = p.t * 1e-3; return { meters: [["vC عند المؤشر", sig(W2.at(t), 3), "V"], ["vR = vs − vC", sig(W2.src(t) - W2.at(t), 3), "V"]],
             scope: { x: [0, 5], y: [-11, 11], xl: "t (ms)", yl: "V", items: [{ ct: function (x) { return W2.src(x * 1e-3); }, c: 2, n: 800 }, { ct: function (x) { return W2.at(x * 1e-3); }, c: 1, n: 800 }, { vline: p.t, c: 3, dash: true }] } }; } },
-        tables: [{ title: "الجدول 2.1: جهد المكثف أثناء التفريغ", rows: [2.5, 2.75, 2.97, 3, 3.25, 3.5, 4, 4.5, 5],
+        tables: [{ title: "الجدول 2.1: جهد المكثف أثناء التفريغ", rows: [2.5, 2.75, 3, 3.25, 3.5, 3.75, 4, 4.25, 4.5, 5],
           cols: [{ h: "t (ms)", k: "t", src: "row" }, { h: "vC محسوب (V)", k: "cal", src: "calc" }, { h: "vC مقاس (V)", k: "meas", src: "meas" }, { h: "% Error", src: "%", of: ["cal", "meas"] }],
           model: function (t) { return { t: t, cal: -10 + (V1cal + 10) * exp(-(t - 2.5) * 1e-3 / tau), meas: sig(W2.at(t * 1e-3), 3) }; } },
           { title: "ثابت الزمن", rows: ["τ"], cols: [{ h: "", k: "n", src: "row" }, { h: "محسوب RC (ms)", k: "cal", src: "calc" }, { h: "من الشاشة (ms)", k: "meas", src: "meas" }, { h: "% Error", src: "%", of: ["cal", "meas"] }],
@@ -344,7 +344,7 @@
       return { fc: fc, H: H, model: function (row) { var fk = row === "cut" ? fc / 1e3 : row, h = H(fk), Vo = sig(Vrms * h.m, 3), dt = sig(Math.abs(h.th) / 360 / fk * 1e3, 3);
         return { f: row === "cut" ? "fc = " + sig(fc / 1e3, 4) : fk, Vs: sig(Vrms, 3), Vspp: sig(Vrms * 2 * Math.SQRT2, 3), Vo: Vo, Vopp: sig(Vo * 2 * Math.SQRT2, 3), dt: dt, th: (h.th < 0 ? -1 : 1) * dt * 360 * fk / 1e3, g: 20 * Math.log10(Vo / sig(Vrms, 3)) }; } };
     }
-    var LP = filt("lp", 5e3, 10e-9, 5), HP = filt("hp", 10e3, 10e-9, 5 / (2 * Math.SQRT2));
+    var LP = filt("lp", 5e3, 10e-9, 5 / (2 * Math.SQRT2)), HP = filt("hp", 10e3, 10e-9, 5 / (2 * Math.SQRT2));
     var cols = [{ h: "f (kHz)", k: "f", src: "row" }, { h: "Vs rms (V)", k: "Vs", src: "meas" }, { h: "Vs pp (V)", k: "Vspp", src: "meas" }, { h: "Vo rms (V)", k: "Vo", src: "meas" }, { h: "Vo pp (V)", k: "Vopp", src: "meas" }, { h: "Δt (µs)", k: "dt", src: "meas" }, { h: "θ (°)", k: "th", src: "calc" }, { h: "Gain (dB)", k: "g", src: "calc" }];
     function inst(Fl, Vrms) { return { controls: [{ k: "f", label: "تردد المولد (kHz)", opts: F.map(function (x) { return [String(x), String(x)]; }).concat([["cut", "تردد القطع"]]), def: "cut" }],
       read: function (p) { var r = Fl.model(p.f === "cut" ? "cut" : +p.f), fk = p.f === "cut" ? Fl.fc / 1e3 : +p.f, h = Fl.H(fk), A = Vrms * Math.SQRT2;
@@ -361,14 +361,14 @@
       note: "الكتيب يكتب صيغة الديسيبل للقدرة 20 log خطأً؛ الصحيح 10 log(Pout/Pin)، و 20 log للجهد والتيار. ونص الخطوات يقول من 500 Hz إلى 10 kHz بينما الجدول يصل 20 kHz؛ اتبعنا الجدول. ورسمة المرشح العالي معنونة «Low-pass» في الكتيب، وهي CR أي عالٍ.",
       prelab: [
         { q: "مرشح RC منخفض: R = 5 kΩ و C = 10 nF. تردد القطع.", a: LP.fc, u: [["Hz", 1], ["kHz", 1e3]], sol: "1/(2π × 5k × 10n) = 3183 Hz." },
-        { q: "Vo عند تردد القطع (Vs = 5 V rms).", a: 5 / Math.SQRT2, u: [["V", 1]], sol: "0.707 × 5 = 3.54 V rms." },
+        { q: "Vo عند تردد القطع (Vs = 5 Vpp كما في الكتيب): القيمة من القمة إلى القمة.", a: 5 / Math.SQRT2, u: [["Vpp", 1]], sol: "0.707 × 5 = 3.54 Vpp (أي 1.25 V rms)." },
         { q: "مرشح CR عالٍ: R = 10 kΩ و C = 10 nF. تردد القطع.", a: HP.fc, u: [["Hz", 1], ["kHz", 1e3]], sol: "1/(2π × 10k × 10n) = 1592 Hz." },
         { q: "الكسب (dB) للمنخفض عند 12 kHz.", a: 20 * Math.log10(LP.H(12).m), u: [["dB", 1]], tol: 0.01, sol: "|H| = 1/√(1 + (12/3.183)²) = 0.256 ⇐ −11.8 dB." }
       ],
       procs: [
-        { id: "p1", title: "الإجراء 1: مرشح التمرير المنخفض (R = 5 kΩ، C = 10 nF، Vs = 5 V rms)", steps: ["CH1 على المولد و CH2 على المكثف (الخرج).", "غيّر التردد حسب الجدول، واقرأ الجهدين و Δt بين القمتين.", "θ = −360 f Δt (الخرج متأخر)، و Gain = 20 log(Vo/Vs)."],
-          fig: fig(2, 3, [Gen([1, 0], [0, 0], "5 V rms"), E([0, 0], [0, 1], "R", "R", { vtext: "5 kΩ" }), Wr([0, 1], [0, 2]), E([0, 2], [1, 2], "C", "C", { vtext: "10 nF" }), Wr([1, 0], [1, 2])], { notes: [{ at: [0.5, 2], text: "Vo", dx: -36 }] }),
-          inst: inst(LP, 5), tables: [{ title: "الجدول 7.1", rows: F.concat(["cut"]), cols: cols, model: LP.model }], plot: { table: 0, x: "f", ys: ["g"], xl: "f (kHz)", yl: "Gain (dB)", logx: true } },
+        { id: "p1", title: "الإجراء 1: مرشح التمرير المنخفض (R = 5 kΩ، C = 10 nF، Vs = 5 Vpp)", steps: ["CH1 على المولد و CH2 على المكثف (الخرج).", "غيّر التردد حسب الجدول، واقرأ الجهدين و Δt بين القمتين.", "θ = −360 f Δt (الخرج متأخر)، و Gain = 20 log(Vo/Vs)."],
+          fig: fig(2, 3, [Gen([1, 0], [0, 0], "5 Vpp"), E([0, 0], [0, 1], "R", "R", { vtext: "5 kΩ" }), Wr([0, 1], [0, 2]), E([0, 2], [1, 2], "C", "C", { vtext: "10 nF" }), Wr([1, 0], [1, 2])], { notes: [{ at: [0.5, 2], text: "Vo", dx: -36 }] }),
+          inst: inst(LP, 5 / (2 * Math.SQRT2)), tables: [{ title: "الجدول 7.1", rows: F.concat(["cut"]), cols: cols, model: LP.model }], plot: { table: 0, x: "f", ys: ["g"], xl: "f (kHz)", yl: "Gain (dB)", logx: true } },
         { id: "p2", title: "الإجراء 2: مرشح التمرير العالي (C = 10 nF، R = 10 kΩ، Vs = 5 Vpp)", steps: ["بدّل موضعي R و C: الخرج على المقاومة.", "نفس القياسات؛ هنا الخرج متقدم: θ = +360 f Δt."],
           fig: fig(2, 3, [Gen([1, 0], [0, 0], "5 Vpp"), E([0, 0], [0, 1], "C", "C", { vtext: "10 nF" }), Wr([0, 1], [0, 2]), E([0, 2], [1, 2], "R", "R", { vtext: "10 kΩ" }), Wr([1, 0], [1, 2])], { notes: [{ at: [0.5, 2], text: "Vo", dx: -36 }] }),
           inst: inst(HP, 5 / (2 * Math.SQRT2)), tables: [{ title: "الجدول 7.2", rows: F.concat(["cut"]), cols: cols, model: HP.model }], plot: { table: 0, x: "f", ys: ["g"], xl: "f (kHz)", yl: "Gain (dB)", logx: true } }
@@ -560,7 +560,7 @@
   // Lab 7: low-pass (box R then C) and high-pass (C then box R); CH1 on the generator, CH2 on the output
   B(7, ["fg", "sc", "rb", "d1"], ["C10n", "C1n"], [
     [lay("L1", "منخفض RC", { "v:1:2": P("C10n", "C") }, [["fg.out", "rb.a"], ["rb.b", "t:1:2:3"], ["t:2:2:5", "fg.com"], ["sc.1", "fg.out"], ["sc.1g", "t:2:2:3"], ["sc.2", "t:1:2:1"], ["sc.2g", "t:2:2:7"]],
-      mix({ fg: { on: true, w: "sin", f: 3183 }, fgTerm: 5 * 2 * Math.SQRT2, rb: { d: [0, 5, 0, 0, 0] } }, SC(5, 5, 1e-4)), { rb: "R" })],
+      mix({ fg: { on: true, w: "sin", f: 3183 }, fgTerm: 5, rb: { d: [0, 5, 0, 0, 0] } }, SC(1, 1, 1e-4)), { rb: "R" })],
     [lay("L2", "عالٍ CR", { "h:1:1": P("C10n", "C") }, [["fg.out", "t:1:1:3"], ["t:1:2:5", "rb.a"], ["rb.b", "t:2:2:3"], ["t:2:2:5", "fg.com"], ["sc.1", "fg.out"], ["sc.1g", "t:2:2:1"], ["sc.2", "t:1:2:1"], ["sc.2g", "t:2:2:7"]],
       mix({ fg: { on: true, w: "sin", f: 1592 }, fgTerm: 5, rb: { d: [1, 0, 0, 0, 0] } }, SC(1, 1, 2e-4)), { rb: "R" })]]);
   // Lab 8: C1 (h:1:1), R1 (v:1:2), R2 (h:1:2), C2 (v:1:3), bottom bridge h:2:2

@@ -45,7 +45,7 @@ const PT = [
   ["الإجراءات 1–7: موجة مربعة 6 Vpp، والمكثف على CH1", "Procedures 1–7 · 6 Vpp square wave, capacitor on CH1"],
   ["الإجراء 1: R = 100 Ω، من 7.5 إلى 15 kHz بخطوة 300 Hz", "Procedure 1 · R = 100 Ω, 7.5 to 15 kHz"], ["الإجراء 2: R = 50 Ω، من 7.5 إلى 15 kHz بخطوة 300 Hz", "Procedure 2 · R = 50 Ω, 7.5 to 15 kHz"], ["الإجراء 3: R = 10 Ω، من 7.5 إلى 15 kHz بخطوة 300 Hz", "Procedure 3 · R = 10 Ω, 7.5 to 15 kHz"],
   ["الإجراء 1: القيم عند 1 kHz", "Procedure 1 · values at 1 kHz"], ["الإجراء 2: Z مع التردد (V = 2 V rms ثابت)", "Procedure 2 · Z against frequency (V = 2 V rms)"],
-  ["الإجراء 1: مرشح التمرير المنخفض (R = 5 kΩ، C = 10 nF، Vs = 5 V rms)", "Procedure 1 · low-pass filter (R = 5 kΩ, C = 10 nF)"], ["الإجراء 2: مرشح التمرير العالي (C = 10 nF، R = 10 kΩ، Vs = 5 Vpp)", "Procedure 2 · high-pass filter (C = 10 nF, R = 10 kΩ)"],
+  ["الإجراء 1: مرشح التمرير المنخفض (R = 5 kΩ، C = 10 nF، Vs = 5 Vpp)", "Procedure 1 · low-pass filter (R = 5 kΩ, C = 10 nF)"], ["الإجراء 2: مرشح التمرير العالي (C = 10 nF، R = 10 kΩ، Vs = 5 Vpp)", "Procedure 2 · high-pass filter (C = 10 nF, R = 10 kΩ)"],
   ["الخطوات 1–6: Vs = 5 Vpp", "Steps 1–6 · Vs = 5 Vpp"],
   ["الإجراء 1: منفذ 2 مفتوح (I2 = 0) ⇐ z11 و z21", "Procedure 1 · port 2 open (I2 = 0) → z11, z21"], ["الإجراء 2: منفذ 2 مقصور (V2 = 0) ⇐ y11 و y21", "Procedure 2 · port 2 shorted (V2 = 0) → y11, y21"],
   ["الإجراء 3: منفذ 1 مفتوح (I1 = 0) ⇐ z12 و z22", "Procedure 3 · port 1 open (I1 = 0) → z12, z22"], ["الإجراء 4: منفذ 1 مقصور (V1 = 0) ⇐ y12 و y22", "Procedure 4 · port 1 shorted (V1 = 0) → y12, y22"],
