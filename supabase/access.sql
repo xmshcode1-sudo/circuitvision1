@@ -477,3 +477,26 @@ revoke execute on function public.owner_set_require_approval(boolean) from publi
 grant execute on function public.approval_policy() to authenticated;
 grant execute on function public.owner_set_require_approval(boolean) to authenticated;
 grant execute on function public.admin_set_approval(uuid, text) to authenticated;
+
+-- ===== welcome_email_trigger (20261205) =====
+-- Every new account triggers the Edge Function supabase/functions/welcome-email (pg_net, async: never blocks a sign-up).
+-- The function stays silent until the secrets RESEND_API_KEY and WELCOME_FROM are set. Existing accounts are marked as already sent.
+alter table public.profiles add column if not exists welcome_sent_at timestamptz;
+update public.profiles set welcome_sent_at = coalesce(welcome_sent_at, now());
+create extension if not exists pg_net with schema extensions;
+create or replace function public.send_welcome_email() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  begin
+    perform net.http_post(
+      url := 'https://lftrvtaopymlqgdcsjdv.supabase.co/functions/v1/welcome-email',
+      body := jsonb_build_object('id', new.id),
+      headers := jsonb_build_object('Content-Type', 'application/json')
+    );
+  exception when others then
+    null; -- a failed welcome e-mail must never block a sign-up
+  end;
+  return new;
+end $$;
+revoke execute on function public.send_welcome_email() from public, anon, authenticated;
+drop trigger if exists on_profile_welcome_email on public.profiles;
+create trigger on_profile_welcome_email after insert on public.profiles for each row execute function public.send_welcome_email();
