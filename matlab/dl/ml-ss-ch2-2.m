@@ -76,4 +76,4 @@ xlabel('n')
 title('A moving-average filter')
 error_before = sqrt(mean((noisy - clean) .^ 2));
 error_after = sqrt(mean((smooth(3:end - 2) - clean(3:end - 2)) .^ 2));
-fprintf('error: noisy %.3f, filtered %.3f\n', error_before, error_after)
+fprintf('RMS error: noisy %.3f, filtered %.3f\n', error_before, error_after)
