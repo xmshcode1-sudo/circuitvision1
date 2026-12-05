@@ -134,11 +134,11 @@
 .ua-tb:hover { border-color: #00a1a8; color: #fff; }
 .ua-prog { height: 3px; background: #23272f; overflow: hidden; }
 .ua-prog div { height: 100%; width: 0; background: linear-gradient(90deg, #00a1a8, #4fe3d0); transition: width .25s ease; }
-.ua-ed { position: relative; display: flex; align-items: stretch; height: 440px; overflow: auto; background: #171a21; font: 400 14px/1.6 var(--font-mono); tab-size: 2; }
+.ua-ed { text-align: left; position: relative; display: flex; align-items: stretch; height: 440px; overflow: auto; background: #171a21; font: 400 14px/1.6 var(--font-mono); tab-size: 2; }
 .ua-gut { position: sticky; left: 0; z-index: 2; flex: none; min-width: 44px; padding: 10px 10px 10px 6px; text-align: right; color: #5b6372; background: #171a21; border-right: 1px solid #262b36; white-space: pre; user-select: none; }
 .ua-gut .err { color: #ff5d6c; font-weight: 700; }
 .ua-code { position: relative; flex: 1; min-width: 0; }
-.ua-hl, #ua-ta { margin: 0; padding: 10px 14px; font: inherit; white-space: pre; tab-size: 2; letter-spacing: 0; word-spacing: 0; }
+.ua-hl, #ua-ta { text-align: left; direction: ltr; margin: 0; padding: 10px 14px; font: inherit; white-space: pre; tab-size: 2; letter-spacing: 0; word-spacing: 0; }
 .ua-hl { position: absolute; inset: 0 auto auto 0; pointer-events: none; color: #dfe3ea; min-width: 100%; }
 #ua-ta { position: relative; display: block; width: 100%; min-height: 100%; border: 0; outline: 0; resize: none; overflow: hidden; background: transparent; color: transparent; caret-color: #fff; -webkit-text-fill-color: transparent; }
 #ua-ta::selection { background: rgba(0, 161, 168, .35); -webkit-text-fill-color: transparent; }
